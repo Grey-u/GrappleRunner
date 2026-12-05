@@ -1,4 +1,4 @@
-# NOW (updated 14 Nov 2026, afternoon)
+# NOW (updated 5 Dec 2026)
 
 ## Works
 - Rule (Grey): only rocks that are solid all the way round, never open-backed scans or flat slabs.
@@ -8,6 +8,8 @@
 - 8,709 plants swapped to Project Nature photoscans in four colour zones, 680 glowing at night.
 
 ## Half done
+- **Real arms on the blades (5 Dec), written but NOT compiled or seen yet:** close Unreal, double-click `Tools/Rebuild.bat`, Play L_Endless with the blades (key 1). Check the fists close round the grips, knuckles on top, forearms running back to you, elbows down. Tune live with `gr.Fist` (fingers, thumb, twist, elbows) and `gr.Blades` (stance). If it fails to compile or the arms look wrong, set `bRealArmsOnBlades` off on GRArsenal to get the old hands back.
+- **New blade model v2 (28 Nov):** `Art/Weapons/v2/SM_ODMSword.fbx` + renders, not imported; waiting for Grey's yes.
 - **Grass works (15 Nov, checked in the editor by Claude):** bake_grass.py gave L_FloatingIslands_2 532,493 clumps and L_Endless 24,259 (StyleHex grass, flowers, bushes, pebbles, foot height). To re-bake after moving islands: run `Scripts/bake_grass.py`, or put a file `Saved/bake_grass_on_start.flag` and reopen Unreal. `Scripts/gr_look.py` counts the grass and flies the camera to it. Next: check frame rate in VR with this much grass (raise GrassSpacing if needed); endless rocks/islands spawned during play are dressed at runtime (now that movable counts as ground) - check in Play.
 - **Anime world v2 (14 Nov late):** rebuild (`Tools/Rebuild.bat`), then run `Scripts/anime_world.py`, Play. Check the sky, the toon look, that grass is on the islands near you, and that no paper rocks are left (the log lists each PAPER mesh).
 - **Anime world v1 (14 Nov night):** close Unreal, double-click `Tools/Rebuild.bat`, then paste `exec(open("C:/Users/User/Documents/Unreal Projects/GrappleRunner/Scripts/import_stylized.py").read())` and press Play. Check: log line "Stylized nature: N grass clumps..."; grass sways; birds face the way they fly (else set BirdYawOffset 90); frame rate OK (else raise GrassSpacing). Old photoscan plants may now clash with the anime grass: Grey to decide whether to remove them.
