@@ -30,6 +30,7 @@
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/PoseableMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Animation/AnimationAsset.h"
 #include "Animation/AnimSequenceBase.h"
@@ -119,6 +120,27 @@ static FAutoConsoleCommandWithWorldAndArgs GRBladesCmd(TEXT("gr.Blades"), TEXT("
 				It->GripFix = FRotator(FCString::Atof(*A[8]), FCString::Atof(*A[9]), FCString::Atof(*A[10]));
 			}
 			It->TuneBlades(L, T, A.Num() > 6 ? FCString::Atof(*A[6]) : It->GripSlide, A.Num() > 7 ? FCString::Atof(*A[7]) : It->GripTwist);
+		}
+	}));
+
+//    gr.Fist Knuckle Middle Tip  Thumb1 Thumb2 Thumb3  [GripTwist ElbowOut] - how tightly the real
+//    arms' fingers close round the blade grips, the thumb wrap, the turn of the fist on the grip,
+//    and how far the elbows point outwards. Example: gr.Fist 72 88 55 30 30 35 0 0.6
+static FAutoConsoleCommandWithWorldAndArgs GRFistCmd(TEXT("gr.Fist"), TEXT("gr.Fist Knuckle Middle Tip Thumb1 Thumb2 Thumb3 [GripTwist ElbowOut]"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& A, UWorld* W)
+	{
+		if (!W || A.Num() < 6)
+		{
+			return;
+		}
+		for (TActorIterator<AGRArsenal> It(W); It; ++It)
+		{
+			It->FingerCurl = FVector(FCString::Atof(*A[0]), FCString::Atof(*A[1]), FCString::Atof(*A[2]));
+			It->ThumbCurl = FVector(FCString::Atof(*A[3]), FCString::Atof(*A[4]), FCString::Atof(*A[5]));
+			if (A.Num() > 6) { It->ArmsGripTwist = FCString::Atof(*A[6]); }
+			if (A.Num() > 7) { It->ElbowOut = FCString::Atof(*A[7]); }
+			UE_LOG(LogTemp, Log, TEXT("Grapple Runner tuning: fist %s thumb %s twist %.0f elbow %.2f"),
+				*It->FingerCurl.ToString(), *It->ThumbCurl.ToString(), It->ArmsGripTwist, It->ElbowOut);
 		}
 	}));
 
@@ -1251,6 +1273,20 @@ void AGRArsenal::UpdateHands(float Dt)
 			}
 		}
 	}
+	if (bBlades && bRealArmsOnBlades && !R->IsUsingVR() && UpdateBladeArms())
+	{
+		// The real arms hold the blades: the template hands step aside.
+		for (USkeletalMeshComponent* H : { HandR.Get(), HandL.Get(), HandLM.Get() })
+		{
+			if (H) { H->SetHiddenInGame(true); }
+		}
+		if (HeldMag) { HeldMag->SetHiddenInGame(true); }
+		return;
+	}
+	for (USceneComponent* C : { static_cast<USceneComponent*>(BladeArms.Get()), static_cast<USceneComponent*>(BladeGloves.Get()) })
+	{
+		if (C) { C->SetHiddenInGame(true); }   // not holding blades (or in VR): put the blade arms away
+	}
 	if (bBlades)
 	{
 		MakeHand(HandR, RightHandModel);
@@ -1726,6 +1762,264 @@ void AGRArsenal::AnimateSwords(float Dt, const FVector& ExtraLoc, const FRotator
 //     the index finger and thumb. The middle knuckles say which way the sharp edge faces
 //     (sword fighters line the edge up with them).
 //  3. Move and turn the hand so that this "fist line" sits exactly on the sword's grip.
+// =====================================================================================
+//  REAL ARMS ON THE BLADES
+//  How it works, in plain words:
+//   1. Start from the arms' rest pose (every bone's position relative to its parent).
+//   2. Bend each finger joint towards the palm, and the thumb over the fingers: a fist.
+//   3. Measure the hollow inside that fist (where a handle would go) in the hand's own frame.
+//   4. Work out where the hand must be so that hollow sits exactly round the blade's grip,
+//      knuckles facing the sharp edge, index finger next to the guard.
+//   5. Bend the shoulder and elbow so the hand reaches that spot (two-bone IK). The elbow
+//      is pushed down and a little outwards, like a real arm.
+//   6. Hand the finished pose to the arms mesh; the gloves copy it.
+// =====================================================================================
+namespace
+{
+	// Component-space transforms (each bone relative to the mesh) from the local ones.
+	void GRFillCS(const FReferenceSkeleton& Ref, const TArray<FTransform>& Local, TArray<FTransform>& CS)
+	{
+		CS.SetNum(Local.Num());
+		for (int32 i = 0; i < Local.Num(); ++i)
+		{
+			const int32 P = Ref.GetParentIndex(i);
+			CS[i] = P == INDEX_NONE ? Local[i] : Local[i] * CS[P];
+		}
+	}
+
+	// Give bone I a new rotation in component space, keeping its position (writes the local one).
+	void GRSetCSRot(const FReferenceSkeleton& Ref, TArray<FTransform>& Local, TArray<FTransform>& CS, int32 I, const FQuat& NewRot)
+	{
+		const int32 P = Ref.GetParentIndex(I);
+		const FQuat ParentRot = P == INDEX_NONE ? FQuat::Identity : CS[P].GetRotation();
+		Local[I].SetRotation((ParentRot.Inverse() * NewRot).GetNormalized());
+		GRFillCS(Ref, Local, CS);
+	}
+
+	// Turn bone I so the direction from it to point From now points to point To.
+	void GRAim(const FReferenceSkeleton& Ref, TArray<FTransform>& Local, TArray<FTransform>& CS, int32 I, const FVector& From, const FVector& To)
+	{
+		const FVector P = CS[I].GetLocation();
+		const FVector A = (From - P).GetSafeNormal(), B = (To - P).GetSafeNormal();
+		if (A.IsNearlyZero() || B.IsNearlyZero())
+		{
+			return;
+		}
+		GRSetCSRot(Ref, Local, CS, I, FQuat::FindBetweenNormals(A, B) * CS[I].GetRotation());
+	}
+
+	FVector GRCircumcentre(const FVector& A, const FVector& B, const FVector& C)
+	{
+		const FVector AB = A - C, BC = B - C;
+		const FVector N = FVector::CrossProduct(AB, BC);
+		const double Den = 2.0 * N.SizeSquared();
+		if (Den < 1e-6)
+		{
+			return (A + B + C) / 3.f;
+		}
+		return C + FVector::CrossProduct(BC * AB.SizeSquared() - AB * BC.SizeSquared(), N) / Den;
+	}
+}
+
+bool AGRArsenal::UpdateBladeArms()
+{
+	AGrappleRig* R = Rig.Get();
+	if (!R || !R->GetEyes() || !RightMesh)
+	{
+		return false;
+	}
+	USkeletalMesh* Mesh = ArmsModel.LoadSynchronous();
+	if (!Mesh)
+	{
+		return false;
+	}
+	const FReferenceSkeleton& Ref = Mesh->GetRefSkeleton();
+	if (Ref.FindBoneIndex(TEXT("hand_r")) == INDEX_NONE || Ref.FindBoneIndex(TEXT("upperarm_l")) == INDEX_NONE)
+	{
+		return false;   // not the arms we expect
+	}
+	if (!BladeArms)
+	{
+		BladeArms = NewObject<UPoseableMeshComponent>(this);
+		BladeArms->SetCastShadow(false);
+		BladeArms->RegisterComponent();
+		AddInstanceComponent(BladeArms);
+		BladeArms->SetSkinnedAssetAndUpdate(Mesh);
+		BladeArms->AttachToComponent(R->GetEyes(), FAttachmentTransformRules::KeepRelativeTransform);
+		BladeGloves = NewObject<USkeletalMeshComponent>(this);
+		BladeGloves->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		BladeGloves->SetCastShadow(false);
+		BladeGloves->RegisterComponent();
+		AddInstanceComponent(BladeGloves);
+		BladeGloves->SetSkeletalMesh(GlovesModel.LoadSynchronous());
+		BladeGloves->AttachToComponent(BladeArms, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+		BladeGloves->SetLeaderPoseComponent(BladeArms);   // the gloves copy every bone of the arms
+	}
+	// Same place as the rifle arms (already lined up with the eyes).
+	BladeArms->SetRelativeLocationAndRotation(ArmsOffset, ArmsTurn);
+	BladeArms->SetHiddenInGame(false);
+	BladeGloves->SetHiddenInGame(false);
+
+	// 1. rest pose
+	TArray<FTransform> Local = Ref.GetRefBonePose();
+	TArray<FTransform> CS;
+	GRFillCS(Ref, Local, CS);
+	// 2-5 for each arm
+	const bool bLeft = LeftMesh && LeftMesh->IsVisible() && !LeftMesh->bHiddenInGame;
+	if (!RightMesh->bHiddenInGame)
+	{
+		SolveBladeArm(true, RightMesh, Local, CS);
+	}
+	if (bLeft)
+	{
+		SolveBladeArm(false, LeftMesh, Local, CS);
+	}
+	// 6. hand the pose to the mesh
+	if (BladeArms->BoneSpaceTransforms.Num() == Local.Num())
+	{
+		BladeArms->BoneSpaceTransforms = Local;
+		BladeArms->MarkRefreshTransformDirty();
+	}
+	return true;
+}
+
+void AGRArsenal::SolveBladeArm(bool bRight, const UStaticMeshComponent* Blade, TArray<FTransform>& Local, TArray<FTransform>& CS)
+{
+	const FReferenceSkeleton& Ref = BladeArms->GetSkinnedAsset()->GetRefSkeleton();
+	const TCHAR* Sx = bRight ? TEXT("r") : TEXT("l");
+	auto Bone = [&](const TCHAR* Name) { return Ref.FindBoneIndex(FName(*FString::Printf(TEXT("%s_%s"), Name, Sx))); };
+	const int32 U = Bone(TEXT("upperarm")), L = Bone(TEXT("lowerarm")), H = Bone(TEXT("hand"));
+	if (U == INDEX_NONE || L == INDEX_NONE || H == INDEX_NONE)
+	{
+		return;
+	}
+
+	// ---- 2. the fist: bend fingers towards the palm ----
+	const TCHAR* Fingers[4] = { TEXT("index"), TEXT("middle"), TEXT("ring"), TEXT("pinky") };
+	const int32 IdxMc = Bone(TEXT("index_metacarpal")), PinkyMc = Bone(TEXT("pinky_metacarpal")), Mid1 = Bone(TEXT("middle_01"));
+	if (IdxMc == INDEX_NONE || PinkyMc == INDEX_NONE || Mid1 == INDEX_NONE)
+	{
+		return;
+	}
+	const FVector HandP = CS[H].GetLocation();
+	const FVector Along = (CS[Mid1].GetLocation() - HandP).GetSafeNormal();                         // wrist -> fingers
+	const FVector Across = (CS[PinkyMc].GetLocation() - CS[IdxMc].GetLocation()).GetSafeNormal();   // index -> little finger
+	// Which side is the palm: for a right hand it's -(fingers x across), for a left hand +(...).
+	const FVector PalmInHand = CS[H].GetRotation().UnrotateVector(FVector::CrossProduct(Along, Across) * (bRight ? -1.f : 1.f)).GetSafeNormal();
+	auto Curl = [&](int32 J, int32 Child, float Degrees)
+	{
+		if (J == INDEX_NONE || Child == INDEX_NONE || FMath::IsNearlyZero(Degrees))
+		{
+			return;
+		}
+		const FVector Palm = CS[H].GetRotation().RotateVector(PalmInHand);
+		const FVector Dir = (CS[Child].GetLocation() - CS[J].GetLocation()).GetSafeNormal();
+		const FVector Axis = FVector::CrossProduct(Dir, Palm).GetSafeNormal();
+		if (Axis.IsNearlyZero())
+		{
+			return;
+		}
+		// Bend whichever way moves the finger towards the palm (avoids guessing the sign).
+		const FQuat Qa(Axis, FMath::DegreesToRadians(Degrees)), Qb(Axis, -FMath::DegreesToRadians(Degrees));
+		const FQuat Q = FVector::DotProduct(Qa.RotateVector(Dir), Palm) >= FVector::DotProduct(Qb.RotateVector(Dir), Palm) ? Qa : Qb;
+		GRSetCSRot(Ref, Local, CS, J, Q * CS[J].GetRotation());
+	};
+	FVector Centres[4];
+	FVector Knuckles = FVector::ZeroVector;
+	for (int32 F = 0; F < 4; ++F)
+	{
+		const int32 J1 = Bone(*FString::Printf(TEXT("%s_01"), Fingers[F]));
+		const int32 J2 = Bone(*FString::Printf(TEXT("%s_02"), Fingers[F]));
+		const int32 J3 = Bone(*FString::Printf(TEXT("%s_03"), Fingers[F]));
+		if (J1 == INDEX_NONE || J2 == INDEX_NONE || J3 == INDEX_NONE)
+		{
+			return;
+		}
+		Curl(J1, J2, FingerCurl.X);
+		Curl(J2, J3, FingerCurl.Y);
+		// the tip joint has no child bone: bend it the same way as its parent
+		const FVector Palm = CS[H].GetRotation().RotateVector(PalmInHand);
+		const FVector D3 = (CS[J3].GetLocation() - CS[J2].GetLocation()).GetSafeNormal();
+		const FVector Ax3 = FVector::CrossProduct(D3, Palm).GetSafeNormal();
+		if (!Ax3.IsNearlyZero())
+		{
+			const FQuat Qa(Ax3, FMath::DegreesToRadians(FingerCurl.Z)), Qb(Ax3, -FMath::DegreesToRadians(FingerCurl.Z));
+			const FQuat Q = FVector::DotProduct(Qa.RotateVector(D3), Palm) >= FVector::DotProduct(Qb.RotateVector(D3), Palm) ? Qa : Qb;
+			GRSetCSRot(Ref, Local, CS, J3, Q * CS[J3].GetRotation());
+		}
+		Centres[F] = GRCircumcentre(CS[J1].GetLocation(), CS[J2].GetLocation(), CS[J3].GetLocation());
+		Knuckles += CS[J2].GetLocation() / 4.f;
+	}
+	const int32 T1 = Bone(TEXT("thumb_01")), T2 = Bone(TEXT("thumb_02")), T3 = Bone(TEXT("thumb_03"));
+	Curl(T1, T2, ThumbCurl.X);
+	Curl(T2, T3, ThumbCurl.Y);
+	if (T3 != INDEX_NONE && T2 != INDEX_NONE)
+	{
+		const FVector Palm = CS[H].GetRotation().RotateVector(PalmInHand);
+		const FVector D = (CS[T3].GetLocation() - CS[T2].GetLocation()).GetSafeNormal();
+		const FVector Ax = FVector::CrossProduct(D, Palm).GetSafeNormal();
+		if (!Ax.IsNearlyZero())
+		{
+			const FQuat Qa(Ax, FMath::DegreesToRadians(ThumbCurl.Z)), Qb(Ax, -FMath::DegreesToRadians(ThumbCurl.Z));
+			const FQuat Q = FVector::DotProduct(Qa.RotateVector(D), Palm) >= FVector::DotProduct(Qb.RotateVector(D), Palm) ? Qa : Qb;
+			GRSetCSRot(Ref, Local, CS, T3, Q * CS[T3].GetRotation());
+		}
+	}
+
+	// ---- 3. the hollow of the fist, in the hand's own frame ----
+	const FVector Origin = (Centres[0] + Centres[1] + Centres[2] + Centres[3]) / 4.f;
+	const FVector Axis = (Centres[0] - Centres[3]).GetSafeNormal();                    // little finger -> index finger
+	FVector Edge = Knuckles - Origin;
+	Edge = (Edge - Axis * FVector::DotProduct(Edge, Axis)).GetSafeNormal();           // towards the knuckles
+	const FTransform FistCS(FRotationMatrix::MakeFromXZ(Axis, -Edge).ToQuat(), Origin);
+	const FTransform FistInHand = FistCS.GetRelativeTransform(CS[H]);
+
+	// ---- 4. where the hand must be (world), then in the arms' own space ----
+	const FQuat Grip = Blade->GetComponentQuat() * SwordFrame(Blade)
+		* FQuat(FVector::XAxisVector, FMath::DegreesToRadians(bRight ? -ArmsGripTwist : ArmsGripTwist));
+	const FTransform GripWorld(Grip, Blade->GetComponentLocation() + Grip.GetAxisX() * GripSlide);
+	const FTransform HandWorld = FistInHand.Inverse() * GripWorld;
+	const FTransform HandTarget = HandWorld.GetRelativeTransform(BladeArms->GetComponentTransform());
+
+	// ---- 5. two-bone IK: shoulder and elbow ----
+	const FVector S = CS[U].GetLocation();
+	const float A = (CS[L].GetLocation() - S).Size();
+	const float B = (CS[H].GetLocation() - CS[L].GetLocation()).Size();
+	FVector T = HandTarget.GetLocation();
+	FVector ToT = T - S;
+	float D = ToT.Size();
+	if (D < 1.f || A < 1.f || B < 1.f)
+	{
+		return;
+	}
+	D = FMath::Clamp(D, FMath::Abs(A - B) + 0.5f, A + B - 0.5f);   // can't reach further than the arm is long
+	const FVector N = ToT.GetSafeNormal();
+	T = S + N * D;
+	// Pole: the elbow points down and a bit outwards (away from the body's middle).
+	const int32 Clav = Bone(TEXT("clavicle"));
+	const FVector Mid = Clav != INDEX_NONE ? CS[Ref.GetParentIndex(Clav)].GetLocation() : FVector::ZeroVector;
+	FVector Out = S - Mid;
+	Out.Z = 0.f;
+	FVector Pole = FVector(0, 0, -1) + Out.GetSafeNormal() * ElbowOut;
+	Pole = (Pole - N * FVector::DotProduct(Pole, N)).GetSafeNormal();
+	const float CosA = FMath::Clamp((A * A + D * D - B * B) / (2.f * A * D), -1.f, 1.f);
+	const FVector Elbow = S + N * (A * CosA) + Pole * (A * FMath::Sqrt(FMath::Max(0.f, 1.f - CosA * CosA)));
+	GRAim(Ref, Local, CS, U, CS[L].GetLocation(), Elbow);
+	GRAim(Ref, Local, CS, L, CS[H].GetLocation(), T);
+	// Share the wrist's twist with the forearm, so the wrist doesn't look wrung out.
+	{
+		const FVector ForeAxis = (CS[H].GetLocation() - CS[L].GetLocation()).GetSafeNormal();
+		const FQuat Rel = CS[L].GetRotation().Inverse() * HandTarget.GetRotation();
+		const FVector LocalAxis = CS[L].GetRotation().UnrotateVector(ForeAxis);
+		FQuat Swing, Twist;
+		Rel.ToSwingTwist(LocalAxis, Swing, Twist);
+		const float Angle = Twist.GetAngle() * ((FVector::DotProduct(Twist.GetRotationAxis(), LocalAxis) >= 0.f) ? 1.f : -1.f);
+		GRSetCSRot(Ref, Local, CS, L, FQuat(ForeAxis, Angle * 0.5f) * CS[L].GetRotation());
+	}
+	// The hand itself: exactly the rotation that puts the fist round the grip.
+	GRSetCSRot(Ref, Local, CS, H, HandTarget.GetRotation());
+}
+
 void AGRArsenal::FitHandToBlade(USkeletalMeshComponent* Hand, const UStaticMeshComponent* Blade)
 {
 	if (!Hand || !Blade)

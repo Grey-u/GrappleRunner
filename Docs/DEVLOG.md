@@ -346,3 +346,11 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - Last fix: the grip ran through the back of the hand (the pommel poked out of it). A 90-degree correction (`GripFix 90,0,0`) makes the grip run through the fist with the fingers wrapped over it. Stance raised a little (`46,24,-17 / -6,8,0`). Checked in Play: both fists closed round the grips, gloved, blades forward and slightly out.
 - Grey: asked for a NEW blade model, not just hand work, and says the hands look worse. New model built in the cloud workspace (no PC needed): `Art/Weapons/make_odm_blade_v2.py` -> `Art/Weapons/v2/` (real blade cross-section with a ground bevel and polished micro-bevel, snap grooves cut into the steel, chisel tip, clamp with bolts, shaped oval grip angled like a pistol grip, D-shaped trigger guard, cable swivel). Not in the game yet: waiting for Grey's approval of the renders.
 - Grey (evening): still getting complaints, wants normal hand placement. Re-tuned live in Play: fists held low in front, back of each hand facing outwards, fingers wrapped round the grip on the inside, pommels pointing down and back, blades rising forward out of the top of the fist. Baked in: `HipOffset 42,22,-14`, `HipTurn 22,6,0`, `GripTwist 115`, `GripFix 90,0,0`.
+
+### 5 Dec 2026: real arms hold the blades
+- Grey's verdict on 28 Nov: the template VR hands are too stiff (one baked grab pose, no forearms), so they can never hold a handle like a real hand. Her reference: knuckles on top, handle across the palm, wrist running back to the body.
+- New in `GRArsenal` (written without the PC, not compiled yet): when the blades are out on desktop, the realistic first-person arms (the rifle pack's female arms + half gloves) hold them instead:
+  1. every finger joint is bent towards the palm and the thumb wraps over (`FingerCurl 72/88/55`, `ThumbCurl 30/30/35`);
+  2. the hollow of that fist is measured and lined up with each blade's grip (knuckles toward the sharp edge, index finger by the guard);
+  3. shoulder and elbow bend to reach it (two-bone IK, elbows down and slightly out, `ElbowOut 0.6`), and the forearm takes half the wrist twist so the wrist doesn't look wrung.
+- Live tuning: `gr.Fist Knuckle Middle Tip Thumb1 Thumb2 Thumb3 [GripTwist ElbowOut]`. `bRealArmsOnBlades` off = the old hands. VR still uses the controller hands.

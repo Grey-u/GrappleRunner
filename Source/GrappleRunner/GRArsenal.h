@@ -203,6 +203,11 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Arsenal|Arms") TMap<FName, TSoftObjectPtr<class UAnimSequenceBase>> GunAnims;     // Idle, Fire, Reload, ReloadEmpty
 
 	// ---- Twin blades: how the hands hold them, and how fast a VR swing must be to cut ----
+	UPROPERTY(EditAnywhere, Category = "Arsenal|Blades") bool bRealArmsOnBlades = true;   // hold the blades with the realistic arms (false = old template hands)
+	UPROPERTY(EditAnywhere, Category = "Arsenal|Blades") FVector FingerCurl = FVector(72.f, 88.f, 55.f);   // degrees each finger joint bends (knuckle, middle, tip) to close the fist
+	UPROPERTY(EditAnywhere, Category = "Arsenal|Blades") FVector ThumbCurl = FVector(30.f, 30.f, 35.f);    // degrees each thumb joint bends to wrap over the fingers
+	UPROPERTY(EditAnywhere, Category = "Arsenal|Blades") float ArmsGripTwist = 0.f;    // turn the real fists round the grips (0 = knuckles face the sharp edge, like a normal katana grip)
+	UPROPERTY(EditAnywhere, Category = "Arsenal|Blades") float ElbowOut = 0.6f;        // how much the elbows point outwards (0 = straight down)
 	UPROPERTY(EditAnywhere, Category = "Arsenal|Blades") float GripSlide = 0.f;      // move both hands along the grip (cm, + = toward the blade); 0 = fist centred on the grip
 	UPROPERTY(EditAnywhere, Category = "Arsenal|Blades") float GripTwist = 115.f;    // turn the hands round the grip (degrees; the left hand turns the opposite way). 115 = back of each hand facing outwards, fingers wrapped on the inside, like a normal sword grip
 	UPROPERTY(EditAnywhere, Category = "Arsenal|Blades") FRotator GripFix = FRotator(90.f, 0.f, 0.f);   // extra turn of the fists on the grips (pitch, yaw, roll in the grip frame); 90 pitch = grip runs through the fist, lined up live 28 Nov
@@ -278,7 +283,16 @@ private:
 	void VRReload();              // the manual VR reload (headset only)
 
 	// ---- Twin blades ----
-	UPROPERTY() TObjectPtr<class USkeletalMeshComponent> HandLM;   // left hand on the blades: the right hand mirrored (so it gets the same grasp pose)
+	UPROPERTY() TObjectPtr<class USkeletalMeshComponent> HandLM;
+	// ---- Real arms on the blades (28 Nov / 5 Dec) ----------------------------------
+	// The template VR hands have one stiff grab pose and no forearms, so they could never hold
+	// a handle properly. Instead the blades are held by the realistic first-person arms (the same
+	// arms the rifle uses): every finger and the thumb are bent into a fist by code, and each arm
+	// reaches its grip by bending the shoulder and elbow (two-bone IK). See UpdateBladeArms.
+	UPROPERTY() TObjectPtr<class UPoseableMeshComponent> BladeArms;   // arms we pose bone by bone
+	UPROPERTY() TObjectPtr<class USkeletalMeshComponent> BladeGloves; // the half gloves, copying the arms
+	bool UpdateBladeArms();                                           // false = couldn't (missing mesh/bones): fall back to the old hands
+	void SolveBladeArm(bool bRight, const UStaticMeshComponent* Blade, TArray<FTransform>& Local, TArray<FTransform>& CS);   // left hand on the blades: the right hand mirrored (so it gets the same grasp pose)
 	TWeakObjectPtr<AGRCutter> Cutter;                              // does the actual cutting
 	FVector BladePrev[2][2];                                       // [left/right][handle end, tip] last frame
 	bool bBladePrevValid[2] = { false, false };
