@@ -1,0 +1,43 @@
+build,file,part,qty,print/buy,material,volume_cm3,mass_g_each
+hilt,pommel,Pommel,1,print,PETG,34.4,34.4
+hilt,insert,1/4-20 heat-set insert,1,buy,,0.2,1.3
+hilt,motor,N20 motor with M3 x 100 lead screw,1,buy,,3.7,7.4
+hilt,railplate_lo,Rail plate (bottom),1,print,PETG,1.2,1.2
+hilt,switch,6 mm tactile switch (home),1,buy,,0.1,0.3
+hilt,rod_l,"3 mm steel guide rod, 95 mm",2,buy,,0.7,5.3
+hilt,slug,"Tungsten slug 18 x 12 x 28, drilled",1,buy,tungsten,5.4,102.7
+hilt,railplate_hi,Rail plate (top),1,print,PETG,1.2,1.2
+hilt,shell_f,"Grip shell, front half",1,print,PETG,11.1,11.1
+hilt,shell_b,"Grip shell, back half",1,print,PETG,11.1,11.1
+hilt,trigger,6 mm button (trigger),1,buy,,0.2,0.3
+hilt,head,Head block,1,print,PETG,23.5,23.5
+hilt,bar_l,"Steel weight bar 6 x 26 x 28, tapped M2",2,buy,steel,4.4,34.2
+hilt,exciter,25 mm voice-coil exciter,1,buy,,3.8,11.3
+hilt,battery,1S LiPo 702535 (~500 mAh),1,buy,,6.1,13.5
+hilt,board,"Carrier: XIAO ESP32-S3, DRV8833, PAM8302",1,buy,,3.6,6.4
+hilt,thumb,6 mm button (thumb),1,buy,,0.2,0.3
+hilt,lid,Head lid,1,print,PETG,4.0,4.0
+hilt,tracker,VR tracker,1,buy,,106.4,
+glove,gbase,Glove base plate,1,print,PETG,14.2,14.2
+glove,servo0,MG90S metal-gear servo,5,buy,,6.8,10.2
+glove,spool0,Spool unit (pot + spring + ratchet),5,print,PETG,3.4,3.4
+glove,ring0,Finger ring,5,print,PETG,1.0,1.0
+glove,cover,Glove cover,1,print,PETG,32.3,32.3
+glove,pod,Wrist pod (XIAO ESP32-S3 + battery),1,print,PETG,5.1,5.1
+glove,pad,Palm pad (TPU),1,print,TPU,6.1,7.4
+glove,lra,10 mm LRA buzzer,1,buy,,0.2,0.7
+knee,thighbar,Thigh bar (from the brace),1,buy,aluminium,10.6,28.5
+knee,shinbar,Shin bar (from the brace),1,buy,aluminium,10.1,27.3
+knee,pin,6 mm hinge pin,1,buy,,0.7,5.8
+knee,magnet,6 x 2.5 mm magnet,1,buy,,0.1,0.5
+knee,as5600,AS5600 angle sensor board,1,buy,,0.9,1.6
+knee,cap,Sensor cap,1,print,PETG,3.0,3.0
+knee,hub,Brake hub (D-bore),1,print,PETG or nylon,6.4,6.4
+knee,brake,Magnetic-particle brake ~2 N.m,1,buy,,72.3,289.3
+knee,bracket,Brake bracket,1,print,PETG-CF or aluminium,16.1,16.1
+knee,cuff_t,Thigh cuff (from the brace),1,buy,,49.4,49.4
+knee,cuff_s,Shin cuff (from the brace),1,buy,,49.4,49.4
+knee,pod_t,Sensor pod (thigh),2,print,PETG,5.4,5.4
+knee,sol,Solenoid pod (shin tap),1,print,PETG,22.5,22.5
+foot,insole,Foam insole,1,buy,,82.1,16.4
+foot,fsr_heel,FSR 406 (heel),2,buy,,1.0,1.2

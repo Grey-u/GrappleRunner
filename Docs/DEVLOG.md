@@ -354,3 +354,11 @@ One entry per work session: what was built, what broke, and what was learned. Ne
   2. the hollow of that fist is measured and lined up with each blade's grip (knuckles toward the sharp edge, index finger by the guard);
   3. shoulder and elbow bend to reach it (two-bone IK, elbows down and slightly out, `ElbowOut 0.6`), and the forearm takes half the wrist twist so the wrist doesn't look wrung.
 - Live tuning: `gr.Fist Knuckle Middle Tip Thumb1 Thumb2 Thumb3 [GripTwist ElbowOut]`. `bRealArmsOnBlades` off = the old hands. VR still uses the controller hands.
+
+## 5 Dec 2026 (late): Suit CAD, LEGO-style build pictures, SDK plan
+- New folder `Art/SuitCAD/`: every part of the hilt, glove, knee module and insole modelled in **CadQuery** (code CAD) at real size. `python3 build_all.py` makes STEP files (Fusion/SolidWorks/FreeCAD), STL files for printing, a parts list with masses (`bom.csv`), LEGO-style step pictures (24) and dimensioned 3-view drawings of 14 printed parts (`suit_drawings.pdf`).
+- Step pictures are rendered with PyVista: real CAD edges as black outlines, already-built parts faded, new parts floating with arrows, a parts box with counts. Drawings use hidden-line projection (solid = visible, dashed = hidden), third-angle, with a title block.
+- `diagrams.py` draws the SDK stack (firmware core, protocol, Suit Runtime, libarcsuit + Unreal plugin, effect format + designer), the road from suit to brain software (EMG, then EEG via BrainFlow and LSL), and the hilt wiring.
+- **What the CAD caught:** a 150-250 g steel slug can't fit a 26 mm grip and still travel 60 mm, so the slug is now tungsten (18 x 12 x 28, ~100 g). The 2000 mAh cell didn't fit; now a 702535 LiPo charged by the XIAO itself (TP4056 dropped). Build guide tab corrected.
+- All of it is in the Claude Doc, new tab "Build drawings and SDK".
+
