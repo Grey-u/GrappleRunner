@@ -354,3 +354,4 @@ One entry per work session: what was built, what broke, and what was learned. Ne
   2. the hollow of that fist is measured and lined up with each blade's grip (knuckles toward the sharp edge, index finger by the guard);
   3. shoulder and elbow bend to reach it (two-bone IK, elbows down and slightly out, `ElbowOut 0.6`), and the forearm takes half the wrist twist so the wrist doesn't look wrung.
 - Live tuning: `gr.Fist Knuckle Middle Tip Thumb1 Thumb2 Thumb3 [GripTwist ElbowOut]`. `bRealArmsOnBlades` off = the old hands. VR still uses the controller hands.
+

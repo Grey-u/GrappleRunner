@@ -65,3 +65,5 @@ Content/Fab/
 
 # A second copy of the repo cloned inside the project folder: not part of the game
 /GrappleRunner/
+Art/SuitCAD/out/suit_cad.zip
+Art/SuitCAD/__pycache__/
