@@ -30,7 +30,7 @@ def plotter(size=(1400, 1600), bg="white"):
     p = pv.Plotter(off_screen=True, window_size=size)
     p.set_background(bg)
     p.enable_parallel_projection()
-    p.enable_anti_aliasing("ssaa")
+    p.enable_anti_aliasing("msaa")
     return p
 
 def add_rig(p, parts, edge=True, opacity=1.0):

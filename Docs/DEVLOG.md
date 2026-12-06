@@ -369,3 +369,9 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - Knee build steps rewritten: 7 close-up steps with the bolts in the parts boxes, inside-of-knee steps seen from the inside, plain captions.
 - All of it is in the main tab of the Claude Doc, new section "The haptic kit on your EXIT SUIT".
 
+## 6 Dec 2026 (later): Redrawn in the project-book style
+- Grey said the coloured diagrams looked tacky and the figure looked bad. Everything is now drawn like the assembly pages of her Bartlett project book: white page, black line axonometrics, earlier parts in grey line, exploded parts on dashed drop lines, headings in TeX Gyre Schola small caps over rules, condensed Roboto for notes.
+- New `Art/SuitCAD/style.py` holds the look (fonts, line weights, the figure). Line weights needed MSAA: SSAA thinned every line to a hairline.
+- The figure is an architectural scale figure: the MakeHuman body smoothed, eye and mouth holes filled, no lines on it except an outer outline traced from a separate figure-only render.
+- Step pages now have the instruction and a parts list down the left. The getting-in storyboard draws only the layer added in each step in black, like a LEGO book.
+

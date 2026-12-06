@@ -24,6 +24,11 @@ import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib import font_manager as _fm
+for _f in ("/usr/share/fonts/opentype/inter/Inter-Regular.otf", "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf",
+           "/usr/share/texmf/fonts/opentype/public/tex-gyre/texgyreschola-regular.otf"):
+    _fm.fontManager.addfont(_f)
+plt.rcParams["font.family"] = "Inter"
 from matplotlib.backends.backend_pdf import PdfPages
 import cadquery as cq
 from OCP.HLRBRep import HLRBRep_Algo, HLRBRep_HLRToShape
@@ -78,21 +83,21 @@ def bbox(polys):
 def dim(ax, p1, p2, offset, text, horizontal=True):
     """A dimension: two extension lines, a double arrow, and the size."""
     (x1, y1), (x2, y2) = p1, p2
-    kw = dict(color="#1d4f91", lw=0.7)
+    kw = dict(color="#111111", lw=0.7)
     if horizontal:
         y = offset
         ax.plot([x1, x1], [y1, y], **kw)
         ax.plot([x2, x2], [y2, y], **kw)
-        ax.annotate("", (x1, y), (x2, y), arrowprops=dict(arrowstyle="<|-|>", color="#1d4f91", lw=0.8, shrinkA=0, shrinkB=0, mutation_scale=7))
+        ax.annotate("", (x1, y), (x2, y), arrowprops=dict(arrowstyle="<|-|>", color="#111111", lw=0.8, shrinkA=0, shrinkB=0, mutation_scale=7))
         ax.text((x1 + x2) / 2, y + (2.2 if y > y1 else -2.2), text, ha="center",
-                va="bottom" if y > y1 else "top", fontsize=7.5, color="#1d4f91")
+                va="bottom" if y > y1 else "top", fontsize=7.5, color="#111111")
     else:
         x = offset
         ax.plot([x1, x], [y1, y1], **kw)
         ax.plot([x2, x], [y2, y2], **kw)
-        ax.annotate("", (x, y1), (x, y2), arrowprops=dict(arrowstyle="<|-|>", color="#1d4f91", lw=0.8, shrinkA=0, shrinkB=0, mutation_scale=7))
+        ax.annotate("", (x, y1), (x, y2), arrowprops=dict(arrowstyle="<|-|>", color="#111111", lw=0.8, shrinkA=0, shrinkB=0, mutation_scale=7))
         ax.text(x - 2.2, (y1 + y2) / 2, text, ha="right", va="center", rotation=90,
-                fontsize=7.5, color="#1d4f91")
+                fontsize=7.5, color="#111111")
 
 
 def fmt(v):
@@ -204,7 +209,7 @@ def sheet(part, iso_view, scale_note=""):
         tb.plot([0, 1], [yy, yy], color="black", lw=0.8)
     tb.plot([0.6, 0.6], [0, 0.5], color="black", lw=0.8)
     vol = part.shape.val().Volume() / 1000.0
-    tb.text(0.02, 0.72, part.name.upper(), fontsize=11, weight="bold", va="center")
+    tb.text(0.02, 0.72, part.name.upper(), fontsize=11, family="TeX Gyre Schola", va="center")
     tb.text(0.02, 0.25, f"Material: {part.material or 'see BOM'}   Qty per build: {max(part.qty, 1)}\n"
                         f"Volume {vol:.1f} cm3  (~{vol * part.density:.0f} g)", fontsize=7.5, va="center")
     tb.text(0.62, 0.25, f"Arcadium / Grapple Runner suit\nDrawn {datetime.date(2026, 12, 5):%d %b %Y}  Units: mm\n"

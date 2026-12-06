@@ -98,31 +98,26 @@ def to_meshes(shape, key):
     return mesh, edges
 
 
-def soften(hexcol, amt=0.55):
-    """Blend a colour towards white (for parts already built)."""
-    h = hexcol.lstrip("#")
-    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
-    return tuple(int(c + (255 - c) * amt) / 255 for c in (r, g, b))
+import vtk
+import style as ST
+
+BG = ST.PAPER
 
 
 def new_plotter(size):
     p = pv.Plotter(off_screen=True, window_size=size)
-    p.set_background([c / 255 for c in BG])
+    p.set_background("white")
     p.enable_parallel_projection()
+    p.enable_anti_aliasing("msaa")
     return p
 
 
-def add_part(p, part, offset=(0, 0, 0), soft=False, edge_w=2.2):
+def add_part(p, part, offset=(0, 0, 0), soft=False, edge_w=None):
     mesh, edges = to_meshes(part.shape, part.key)
     m = mesh.translate(offset, inplace=False)
-    col = soften(part.color) if soft else part.color
-    p.add_mesh(m, color=col, smooth_shading=True, split_sharp_edges=True,
-               feature_angle=35, ambient=0.38, diffuse=0.72, specular=0.08,
-               show_edges=False)
-    if edges is not None:
-        e = edges.translate(offset, inplace=False)
-        p.add_mesh(e, color=(0.35, 0.37, 0.4) if soft else "black",
-                   line_width=edge_w * (0.7 if soft else 1.0), render_lines_as_tubes=False)
+    e = edges.translate(offset, inplace=False) if edges is not None else None
+    kind = "old" if soft else ("tone" if part.color in ("#30343a", "#5b5f66", "#3b3f46", "#2b2d31", "#5a5f68") else "new")
+    ST.add_line(p, m, kind, edges=e)
 
 
 def frame_camera(p, view, bounds, zoom=1.0):
@@ -144,44 +139,12 @@ def union_bounds(meshes):
     return [b[:, 0].min(), b[:, 1].max(), b[:, 2].min(), b[:, 3].max(), b[:, 4].min(), b[:, 5].max()]
 
 
-def arrow(p, start, end):
-    """Dark arrow from start to end (tube + cone head)."""
-    start, end = np.array(start, float), np.array(end, float)
-    v = end - start
-    L = np.linalg.norm(v)
-    if L < 1:
-        return
-    u = v / L
-    head = min(12.0, L * 0.35)
-    shaft_end = end - u * head
-    p.add_mesh(pv.Tube(pointa=start, pointb=shaft_end, radius=1.3), color="#1d4f91",
-               ambient=0.6, diffuse=0.4)
-    p.add_mesh(pv.Cone(center=shaft_end + u * head / 2, direction=u, height=head,
-                       radius=4.0, resolution=24), color="#1d4f91", ambient=0.6, diffuse=0.4)
-
-
-def smart_arrow(p, q, view):
-    """Arrow from where a part floats to where it goes. If the part is too
-    close to its home for an arrow to fit in the gap, run it alongside."""
-    mesh, _ = to_meshes(q.shape, q.key)
-    b = np.array(mesh.bounds).reshape(3, 2)
-    size = b[:, 1] - b[:, 0]
-    final_c = b.mean(axis=1)
-    expl_c = final_c + np.array(q.explode, float)
-    v = final_c - expl_c
-    L = np.linalg.norm(v)
-    u = v / L
-    h = 0.5 * np.abs(u) @ size
-    gap = L - 2 * h - 12
-    if gap > 22:
-        arrow(p, expl_c + u * (h + 6), final_c - u * (h + 6))
-    else:
-        vd = np.array(view, float) / np.linalg.norm(view)
-        side = np.cross(u, vd)
-        side /= np.linalg.norm(side)
-        w = 0.5 * np.abs(side) @ size + 14
-        a = expl_c + side * w - u * 10
-        arrow(p, a, a + u * max(L, 45))
+def project(p, size, pt):
+    c = vtk.vtkCoordinate()
+    c.SetCoordinateSystemToWorld()
+    c.SetValue(*[float(v) for v in pt])
+    x, y = c.GetComputedDoubleDisplayValue(p.renderer)
+    return x, size[1] - y
 
 
 def centroid(part, offset=(0, 0, 0)):
@@ -189,13 +152,10 @@ def centroid(part, offset=(0, 0, 0)):
     return np.array(mesh.center) + np.array(offset)
 
 
-# ----------------------------------------------------------------------
-# Pictures
-# ----------------------------------------------------------------------
 def thumb(part, view, px=230, zoom=1.15):
-    """A small picture of one part on its own, for the parts box."""
+    """A small line drawing of one part on its own, for the parts list."""
     p = new_plotter((px, px))
-    add_part(p, part, edge_w=1.6)
+    add_part(p, part)
     mesh, _ = to_meshes(part.shape, part.key)
     frame_camera(p, view, mesh.bounds, zoom=zoom)
     img = p.screenshot(return_img=True)
@@ -203,89 +163,89 @@ def thumb(part, view, px=230, zoom=1.15):
     return Image.fromarray(img)
 
 
-def step_picture(asm, parts, k, view, size=(1500, 1150)):
-    view = VIEW_STEP.get(asm, {}).get(k, view)       # some steps are seen from the other side
+def render_with_drops(parts_old, parts_new, view, size, bounds=None, exploded=True):
+    """Draw old parts in grey line, new parts in black line, then dashed drop
+    lines from where each new part floats to where it goes."""
+    p = new_plotter(size)
+    for q in parts_old:
+        add_part(p, q, soft=True)
+    for q in parts_new:
+        add_part(p, q, offset=q.explode if exploded else (0, 0, 0))
+    allm = [to_meshes(q.shape, q.key)[0] for q in parts_old] + \
+           [to_meshes(q.shape, q.key)[0].translate(q.explode if exploded else (0, 0, 0), inplace=False) for q in parts_new]
+    frame_camera(p, view, bounds or union_bounds(allm), zoom=1.08)
+    img = Image.fromarray(p.screenshot(return_img=True))
+    drops = []
+    if exploded:
+        for q in parts_new:
+            if np.linalg.norm(q.explode) > 1:
+                a = project(p, size, centroid(q, q.explode))
+                b = project(p, size, centroid(q))
+                drops.append((a, b))
+    p.close()
+    d = ImageDraw.Draw(img)
+    for a, b in drops:
+        ST.dashed(d, a, b, fill=ST.INK, width=1)
+        ST.tick_arrow(d, (b[0] + (a[0] - b[0]) * 0.12, b[1] + (a[1] - b[1]) * 0.12), b, width=2, head=12)
+    return img
+
+
+def step_picture(asm, parts, k, view, size=(1360, 1180)):
+    view = VIEW_STEP.get(asm, {}).get(k, view)
     old = [q for q in parts if q.step < k]
     new = [q for q in parts if q.step == k]
-    p = new_plotter(size)
-    for q in old:
-        add_part(p, q, soft=True)
-    for q in new:
-        add_part(p, q, offset=q.explode)
-        if np.linalg.norm(q.explode) > 1:
-            smart_arrow(p, q, view)
-    allm = [to_meshes(q.shape, q.key)[0].translate(q.explode if q.step == k else (0, 0, 0), inplace=False)
-            for q in old + new]
-    bounds = union_bounds(allm)
+    bounds = None
     if asm in CLOSE and k in CLOSE[asm]:
-        # zoom on the area being worked on (the long bars run out of frame)
         newm = [to_meshes(q.shape, q.key)[0].translate(q.explode, inplace=False) for q in new]
         bounds = union_bounds([pv.Box(bounds=CLOSE[asm][k])] + newm)
-    frame_camera(p, view, bounds, zoom=1.05)
-    img = Image.fromarray(p.screenshot(return_img=True))
-    p.close()
+    img = render_with_drops(old, new, view, size, bounds)
     return compose(img, asm, k, new, view)
 
 
 def compose(img, asm, k, new, view):
     W_, H_ = img.size
-    COL = 330                                   # width of the parts column
-    page = Image.new("RGB", (W_ + COL, H_ + 120), BG)
-    page.paste(img, (COL, 120))
+    COL = 440
+    page = Image.new("RGB", (W_ + COL + 40, H_ + 60), "white")
+    page.paste(img, (COL + 20, 40))
     d = ImageDraw.Draw(page)
-    fb = ImageFont.truetype(FONT_B, 92)
-    f = ImageFont.truetype(FONT, 30)
-    fs = ImageFont.truetype(FONT, 22)
-    fq = ImageFont.truetype(FONT_B, 30)
-    d.text((40, 18), str(k), font=fb, fill=(20, 20, 20))
-    import textwrap as _tw
-    cap = _tw.wrap(CAPTIONS[asm][k], 88)
-    for i, ln in enumerate(cap[:3]):
-        d.text((150, 22 + 36 * i if len(cap) > 1 else 44), ln, font=f, fill=(30, 30, 30))
-    # Parts box: one tile per kind of new part, stacked down the left
+    x0, w = 40, COL - 60
+    ST.header(d, x0, 40, TITLES_SHORT[asm], w, size=26)
+    y = 125
+    d.text((x0, y), f"Step {k}", font=ST.body_b(34), fill=ST.INK)
+    y += 50
+    for ln in ST.wrap(d, CAPTIONS[asm][k], ST.body(23), w):
+        d.text((x0, y), ln, font=ST.body(23), fill=ST.INK)
+        y += 30
+    y += 26
+    d.line([(x0, y), (x0 + w, y)], fill=ST.INK, width=1)
+    d.text((x0, y + 10), "PARTS", font=ST.body_b(18), fill=ST.GREY)
+    y += 44
     tiles = [q for q in new if q.qty > 0]
-    th = 270
-    bx, by = 30, 150
-    if tiles:
-        d.rounded_rectangle([bx, by, bx + COL - 50, by + len(tiles) * th + 20], radius=18,
-                            fill=(255, 255, 255), outline=(150, 170, 195), width=3)
-    import textwrap
-    for i, q in enumerate(tiles):
-        cx, cy = bx + 10, by + 10 + i * th
-        t = thumb(q, view, px=190).convert("RGB")
-        arr = np.array(t)
-        mask = (np.abs(arr.astype(int) - np.array(BG)).sum(axis=2) < 12)
-        arr[mask] = 255
-        page.paste(Image.fromarray(arr), (cx + 45, cy))
-        d.text((cx + 8, cy + 190), f"{q.qty}x", font=fq, fill=(20, 20, 20))
-        lines = textwrap.wrap(q.name, 18)[:3]
-        for j, ln in enumerate(lines):
-            d.text((cx + 66, cy + 188 + 24 * j), ln, font=fs, fill=(60, 60, 60))
+    tsz = 150 if len(tiles) <= 3 else 120
+    for q in tiles:
+        t = thumb(q, view, px=tsz).convert("RGB")
+        page.paste(t, (x0, y))
+        d.text((x0 + tsz + 14, y + tsz / 2 - 30), f"{q.qty} \u00d7", font=ST.body_b(26), fill=ST.INK)
+        for j, ln in enumerate(ST.wrap(d, q.name, ST.body(20), w - tsz - 20)[:3]):
+            d.text((x0 + tsz + 14, y + tsz / 2 + 2 + 24 * j), ln, font=ST.body(20), fill=ST.INK)
+        y += tsz + 8
+        d.line([(x0, y), (x0 + w, y)], fill=ST.LIGHT, width=1)
+        y += 8
+    d.text((x0, H_ + 20), "Grey line: built in earlier steps.  Black line: new in this step.  Dashed: where it goes.",
+           font=ST.light(17), fill=ST.GREY)
     return page
 
 
 def cover_picture(asm, parts, view, title):
-    """Finished build on the left, everything exploded on the right."""
     size = (1000, 1150)
-    imgs = []
-    for exploded in (False, True):
-        p = new_plotter(size)
-        meshes = []
-        for q in parts:
-            off = np.array(q.explode) * (1.0 if exploded else 0.0)
-            add_part(p, q, offset=tuple(off))
-            meshes.append(to_meshes(q.shape, q.key)[0].translate(off, inplace=False))
-        frame_camera(p, view, union_bounds(meshes), zoom=1.05)
-        imgs.append(Image.fromarray(p.screenshot(return_img=True)))
-        p.close()
-    page = Image.new("RGB", (2000, 1270), BG)
-    page.paste(imgs[0], (0, 120))
-    page.paste(imgs[1], (1000, 120))
+    a = render_with_drops([], parts, view, size, exploded=False)
+    b = render_with_drops([], parts, view, size, exploded=True)
+    page = Image.new("RGB", (2040, 1290), "white")
     d = ImageDraw.Draw(page)
-    d.text((40, 30), title, font=ImageFont.truetype(FONT_B, 54), fill=(20, 20, 20))
-    f = ImageFont.truetype(FONT, 30)
-    d.text((40, 1215), "Built", font=f, fill=(60, 60, 60))
-    d.text((1040, 1215), "Exploded (every part, where it comes from)", font=f, fill=(60, 60, 60))
+    ST.header(d, 40, 30, title, 1960, size=32)
+    page.paste(a, (20, 120)); page.paste(b, (1020, 120))
+    d.text((60, 1240), "Assembled", font=ST.body_b(22), fill=ST.INK)
+    d.text((1060, 1240), "Exploded: every part on its drop line", font=ST.body_b(22), fill=ST.INK)
     return page
 
 
@@ -293,10 +253,12 @@ VIEW_STEP = {"knee": {2: (-1, 0.75, 0.32), 3: (-1, 0.75, 0.32)}}   # inside of t
 
 CLOSE = {"knee": {k: (-60, 60, -45, 45, -70, 95) for k in range(1, 7)}}
 
-TITLES = {"hilt": "Weighted hilt: what you are building",
-          "glove": "Force-feedback glove: what you are building",
-          "knee": "Knee brake module: what you are building",
-          "foot": "Insole: what you are building"}
+TITLES_SHORT = {"hilt": "Weighted hilt", "glove": "Force-feedback glove", "knee": "Knee brake module", "foot": "Insole"}
+
+TITLES = {"hilt": "Weighted hilt",
+          "glove": "Force-feedback glove",
+          "knee": "Knee brake module",
+          "foot": "Insole"}
 
 
 def run(which=None):

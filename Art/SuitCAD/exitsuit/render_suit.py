@@ -23,45 +23,90 @@ def layers():
         _cache["rigsens"] = [i for i in pk if i["name"].startswith("rig_")]
     return _cache
 
-def add_items(p, items, edges=True, opacity=1.0):
-    for it in items:
-        p.add_mesh(it["mesh"], color=it["color"], smooth_shading=True, split_sharp_edges=True,
-                   ambient=0.3, diffuse=0.75, specular=0.2, opacity=opacity)
-        if edges and it["mesh"].n_cells < 60000:
-            fe = it["mesh"].extract_feature_edges(50, boundary_edges=True, non_manifold_edges=False)
-            if fe.n_points:
-                p.add_mesh(fe, color="black", line_width=1.2, opacity=opacity)
-        if "edge" in it and it["edge"].n_points:
-            p.add_mesh(it["edge"], color=F.STITCH, line_width=2.5)
+import sys as _sys, os as _os
+_sys.path.insert(0, _os.path.join(_os.path.dirname(__file__), ".."))
+import style as ST
 
-def scene(show=("rig", "body", "harness", "skin", "sensors", "knee", "hands", "packs", "rigsens"),
-          view=(0.6, -1, 0.3), focus=(0, 0, 1130), scale=1000, size=(1400, 1700), body_color=S.SKIN,
-          skin_opacity=1.0, path=None, extra=None):
+KIT = ("harness", "skin", "sensors", "knee", "hands", "packs", "rigsens")
+_mann = {}
+
+
+def kind_for(layer, it, emph):
+    if layer not in emph:
+        return "old"
+    if layer == "skin":
+        return "tone"
+    if layer == "harness" and it.get("name") != "bolts":
+        return "dark"
+    if it.get("color") in ("#30343a", "#3a3d42", "#2b2d31", "#5a5f68", "#3b3f46"):
+        return "dark"
+    return "new"
+
+
+def add_items(p, layer, items, emph, opacity=1.0):
+    for it in items:
+        k = kind_for(layer, it, emph)
+        if opacity < 1 and layer == "skin":
+            p.add_mesh(it["mesh"], color=(0.9, 0.9, 0.9), opacity=opacity, smooth_shading=True,
+                       ambient=0.8, diffuse=0.2)
+            if "edge" in it and it["edge"].n_points:
+                p.add_mesh(it["edge"], color=(0.1, 0.1, 0.1), line_width=1.6)
+            continue
+        e = it.get("edge")
+        if layer == "skin" and e is not None:
+            ST.add_line(p, it["mesh"], k, edges=e)
+        else:
+            ST.add_line(p, it["mesh"], k)
+
+
+def scene(show=("rig", "body") + KIT, emph=KIT, view=(0.6, -1, 0.3), focus=(0, 0, 1130), scale=1000,
+          size=(1400, 1700), skin_opacity=1.0, path=None, extra=None, **_):
     L = layers()
     p = S.plotter(size)
-    p.add_light(pv.Light(position=(2000, -3000, 4000), light_type="scene light", intensity=0.5))
     if "rig" in show:
-        S.add_rig(p, L["rig"])
+        for q in L["rig"]:
+            ST.add_line(p, q["mesh"], "old" if "rig" not in emph else "new")
     if "body" in show:
-        p.add_mesh(L["body"], color=body_color, smooth_shading=True, ambient=0.25, diffuse=0.8, specular=0.05)
-    for k in ("harness", "knee", "hands", "packs", "rigsens", "sensors"):
+        if "m" not in _mann:
+            _mann["m"] = ST.mannequin(L["body"])
+        ST.add_line(p, _mann["m"], "figure")      # outline added afterwards, from the picture
+    for k in KIT:
         if k in show:
-            add_items(p, L[k])
-    if "skin" in show:
-        add_items(p, L["skin"], edges=False, opacity=skin_opacity)
+            add_items(p, k, L[k], emph, skin_opacity if k == "skin" else 1.0)
     if extra:
         extra(p)
     S.camera(p, view, focus, scale)
-    img = p.screenshot(path, return_img=True)
-    cam = p.camera
-    def project(pt):
-        import vtk
-        c = vtk.vtkCoordinate(); c.SetCoordinateSystemToWorld(); c.SetValue(*pt)
-        x, y = c.GetComputedDoubleDisplayValue(p.renderer)
-        return x, size[1] - y
-    pts = {}
-    p._project = project
+    img = p.screenshot(None, return_img=True)
+    if "body" in show:
+        img = figure_outline(img, view, focus, scale, size)
+    if path:
+        from PIL import Image as _I
+        _I.fromarray(img).save(path)
     return p, img
+
+
+def figure_outline(img, view, focus, scale, size):
+    """Draw the figure's outer outline only (no face or body detail): render
+    the figure alone, take the edge of its shape, and draw that edge wherever
+    the figure is the thing you can see."""
+    import numpy as np
+    from scipy import ndimage
+    q = S.plotter(size)
+    q.add_mesh(_mann["m"], color="white", ambient=1.0, diffuse=0.0, specular=0.0)
+    S.camera(q, view, focus, scale)
+    q.set_background((0, 0, 0))
+    alone = q.screenshot(None, return_img=True)
+    q.close()
+    mask = alone.mean(axis=2) > 128
+    edge = mask & ~ndimage.binary_erosion(mask, iterations=3)
+    # draw it only where the figure itself is what you see (its warm-white fill)
+    I = img.astype(int)
+    warm = ((I[:, :, 0] - I[:, :, 2]) > 4) & (I[:, :, 0] > 170)
+    draw = edge & ndimage.binary_dilation(warm, iterations=2)
+    out = img.copy()
+    out[draw] = (90, 90, 90)
+    return out
+
 
 if __name__ == "__main__":
     p, _ = scene(path=os.path.join(OUT, "test_front.png")); p.close()
