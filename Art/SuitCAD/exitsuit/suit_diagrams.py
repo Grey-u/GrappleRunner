@@ -1,0 +1,360 @@
+"""
+suit_diagrams.py - the labelled pictures of the kit ON the EXIT SUIT.
+=====================================================================
+
+Makes, in ../out/suit/:
+  01_what_gets_added.png   the whole suit with every addition numbered
+  02_how_it_fits.png       front, side and back
+  03_fit_closeups.png      knee brake, harness bolts, glove, skin cut-away
+  04_sensor_map.png        where every sensor and tapper sits, front and back
+  05_getting_in.png        how a player gets in and plays, step by step
+Run:  python3 suit_diagrams.py
+"""
+import os, math, textwrap
+import numpy as np
+import pyvista as pv
+import vtk
+from PIL import Image, ImageDraw, ImageFont
+import render_suit as R
+import fit as F
+import scene as S
+
+OUT = R.OUT
+FB = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+FR = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+BLUE = (29, 79, 145)
+
+
+def font(sz, bold=False):
+    return ImageFont.truetype(FB if bold else FR, sz)
+
+
+def project(p, size, pt):
+    c = vtk.vtkCoordinate()
+    c.SetCoordinateSystemToWorld()
+    c.SetValue(*[float(v) for v in pt])
+    x, y = c.GetComputedDoubleDisplayValue(p.renderer)
+    return x, size[1] - y
+
+
+def render(size, anchors=None, **kw):
+    p, img = R.scene(size=size, **kw)
+    pts = {k: project(p, size, v) for k, v in (anchors or {}).items()}
+    p.close()
+    return Image.fromarray(img), pts
+
+
+def item(name):
+    L = R.layers()
+    for k in ("harness", "skin", "sensors", "knee", "hands", "packs", "rigsens"):
+        for it in L[k]:
+            if it.get("name") == name:
+                return np.array(it["mesh"].center)
+    raise KeyError(name)
+
+
+def vis_point(name, view, z=None, zwin=25, nth=0):
+    """A point on part 'name' that faces the camera (so a label dot lands on it)."""
+    L = R.layers()
+    meshes = [it["mesh"] for k in ("harness", "skin", "sensors", "knee", "hands", "packs") for it in L[k]
+              if it.get("name") == name]
+    P = np.asarray(meshes[nth].points)
+    if z is not None:
+        sel = P[np.abs(P[:, 2] - z) < zwin]
+        P = sel if len(sel) else P
+    v = np.array(view, float); v /= np.linalg.norm(v)
+    return P[np.argmax(P @ v)]
+
+
+def num_badge(d, xy, n, r=22, fill=BLUE):
+    x, y = xy
+    d.ellipse([x - r, y - r, x + r, y + r], fill=fill, outline="white", width=3)
+    f = font(24, True)
+    w = d.textlength(str(n), font=f)
+    d.text((x - w / 2, y - 15), str(n), font=f, fill="white")
+
+
+def callouts(img, pts, labels, left_ids=None, right_ids=None, margin=520, title=None, subtitle=None):
+    """Numbered labels down both sides, each with a leader line to its part.
+    labels: {n: (anchor key, bold title, plain description)}. Sides are picked
+    from where the part is on the picture, so lines don't cross the body."""
+    W, H = img.size
+    page = Image.new("RGB", (W + 2 * margin, H + 150), "white")
+    page.paste(img, (margin, 150))
+    d = ImageDraw.Draw(page)
+    if title:
+        d.text((40, 30), title, font=font(48, True), fill=(20, 20, 20))
+    if subtitle:
+        d.text((40, 95), subtitle, font=font(24), fill=(90, 90, 90))
+    ids = list(labels)
+    L = [i for i in ids if pts[labels[i][0]][0] < W / 2]
+    Rr = [i for i in ids if i not in L]
+    for side, grp in (("L", L), ("R", Rr)):
+        grp = sorted(grp, key=lambda i: pts[labels[i][0]][1])
+        ys = np.linspace(240, H + 80, len(grp)) if len(grp) > 1 else [H / 2]
+        for y, i in zip(ys, grp):
+            key, t, desc = labels[i]
+            ax, ay = pts[key]
+            ax += margin; ay += 150
+            bx = margin - 40 if side == "L" else W + margin + 40
+            d.line([(ax, ay), (bx, y)], fill=BLUE, width=3)
+            d.ellipse([ax - 6, ay - 6, ax + 6, ay + 6], fill=BLUE)
+            num_badge(d, (bx, y), i)
+            lines = [(t, True)] + [(ln, False) for ln in textwrap.wrap(desc, 34)]
+            yy = y - 16
+            for j, (ln, b) in enumerate(lines):
+                f = font(25 if b else 22, b)
+                if side == "L":
+                    w = d.textlength(ln, font=f)
+                    d.text((bx - 34 - w, yy + 28 * j), ln, font=f, fill=(25, 25, 25) if b else (70, 70, 70))
+                else:
+                    d.text((bx + 34, yy + 28 * j), ln, font=f, fill=(25, 25, 25) if b else (70, 70, 70))
+    return page
+
+
+# ----------------------------------------------------------------------
+def what_gets_added():
+    m, J = F.get_body()
+    anchors = {
+        "belt": item("belt") + [0, -170, 0],
+        "legloop": item("legloop_l") + [40, -70, 0],
+        "shoulder": item("shoulder_1"),
+        "bolts": np.array([150, 75, 1150]),
+        "skin": item("forearm_l") if False else item("thigh_l") + [40, -80, 0],
+        "imu": item("imu_shin_l"),
+        "tap": item("tap_shin_r"),
+        "buzz": np.array([60, -170, 1540]),
+        "emg": item("emg_r"),
+        "glove": item("glove_cover_l"),
+        "wrist": item("wristpod_r"),
+        "knee": item("knee_brake_l"),
+        "pack": item("legpack") if True else None,
+        "hilt": item("hilt_head_r"),
+        "rigrot": np.array([0, -60, 278]),
+        "riglean": np.array([0, -30, 905]),
+    }
+    labels = {
+        1: ("shoulder", "Shoulder straps", "Crossed; hold your chest against the spine"),
+        2: ("belt", "Padded belt", "Carries your weight on the pelvis cradle"),
+        3: ("legloop", "Leg loops", "Stop you sliding up out of the belt"),
+        4: ("bolts", "Bolts + D-rings", "M8 bolts tie the harness to the frame"),
+        5: ("skin", "Haptic skin", "Leather panels; sensors ride in pockets inside"),
+        6: ("imu", "Motion sensors (orange)", "10 pods: every limb segment"),
+        7: ("tap", "Impact tappers (red)", "Solenoids: you feel kicks and hits land"),
+        8: ("buzz", "Chest buzzers", "4 LRAs: hits and heartbeat"),
+        9: ("emg", "Muscle sensors", "Inside each forearm sleeve"),
+        10: ("glove", "Force-feedback gloves", "On the back of each hand"),
+        11: ("wrist", "Wrist pods", "Each glove's board and battery"),
+        12: ("knee", "Knee brake modules", "One on the outside of each knee"),
+        13: ("pack", "Leg packs", "On the belt: boards + 12 V battery"),
+        14: ("hilt", "Weighted hilts", "Holstered at the hips"),
+        15: ("riglean", "Lean + crouch sensors", "On the pole: read how you move the rig"),
+        16: ("rigrot", "Rotation sensor", "On the base bearing: which way you face"),
+    }
+    size = (1300, 1600)
+    img, pts = render(size, anchors, view=(0.55, -1, 0.28), focus=(0, 0, 1120), scale=930)
+    page = callouts(img, pts, labels, margin=560,
+                    title="What gets added to your EXIT SUIT",
+                    subtitle="Your rig from '3d model of rig.3dm' (black frame, orange vertebrae, birch base) with a 1.75 m player. Everything in colour is new.")
+    page.save(os.path.join(OUT, "01_what_gets_added.png"))
+
+
+def how_it_fits():
+    size = (900, 1500)
+    ims = []
+    for v in [(0.1, -1, 0.12), (1, 0.15, 0.1), (-0.25, 1, 0.15)]:
+        im, _ = render(size, view=v, focus=(0, 30, 1120), scale=920)
+        ims.append(im)
+    page = Image.new("RGB", (2700, 1660), "white")
+    d = ImageDraw.Draw(page)
+    d.text((40, 30), "How it fits: front, side and back", font=font(48, True), fill=(20, 20, 20))
+    for i, (im, t) in enumerate(zip(ims, ["Front", "Side (left)", "Back: spine, harness bolts, belt"])):
+        page.paste(im, (i * 900, 140))
+        d.text((i * 900 + 40, 1610), t, font=font(28, True), fill=(40, 40, 40))
+    page.save(os.path.join(OUT, "02_how_it_fits.png"))
+
+
+def closeups():
+    m, J = F.get_body()
+    tiles = []
+    size = (900, 900)
+    # A: knee
+    kn = J["l-knee"]
+    anchors = {"brake": item("knee_brake_l"), "bracket": item("knee_bracket_l"), "hub": item("knee_hub_l"),
+               "thighbar": vis_point("knee_thighbar_l", (1, -0.35, 0.15), kn[2] + 110), "cuff": vis_point("cuff_l", (1, -0.35, 0.15), None, nth=1), "tap": item("tap_shin_l"),
+               "imu": item("imu_shin_l")}
+    im, pts = render(size, anchors, view=(1, -0.35, 0.15), focus=tuple(kn + [60, 0, 20]), scale=200)
+    tiles.append(("A  Knee brake module, outside of the left knee", im, pts,
+                  [("brake", "Brake"), ("bracket", "Bracket"), ("hub", "Hub"), ("thighbar", "Brace bar"),
+                   ("cuff", "Brace cuff"), ("tap", "Tapper"), ("imu", "Motion sensor")]))
+    # B: harness to frame
+    R.layers()
+    ba = F.BOLT_AT["l"]
+    anchors = {"bolt": ba + [0, 0, 18], "ring": F.BOLT_AT["ring_l"] + [0, 0, -12], "belt": ba + [-40, -90, 0],
+               "cradle": ba + [10, 60, 60], "leg": item("legloop_l") + [60, 0, 0]}
+    im, pts = render(size, anchors, view=(1, 0.55, 0.25), focus=tuple(ba + [0, 0, -40]), scale=200)
+    tiles.append(("B  Harness to frame: belt bolted to the pelvis cradle", im, pts,
+                  [("bolt", "M8 bolt + washer"), ("ring", "D-ring"), ("belt", "Padded belt"),
+                   ("cradle", "Pelvis cradle"), ("leg", "Leg loop")]))
+    # C: hand
+    ha = J["r-hand"]
+    anchors = {"glove": item("glove_cover_r"), "wrist": item("wristpod_r"), "ring": item("ring_3_r"),
+               "imu": item("imu_forearm_r")}
+    im, pts = render(size, anchors, view=(-0.6, -1, 0.8), focus=tuple(ha + [0, 0, 10]), scale=170)
+    tiles.append(("C  Right hand: glove unit, strings, wrist pod", im, pts,
+                  [("glove", "Glove unit (5 servos + spools)"), ("wrist", "Wrist pod"), ("ring", "Finger ring + string"),
+                   ("imu", "Forearm sensor")]))
+    # D: skin cut-away on the right shin/thigh
+    kn = J["r-knee"]
+
+    def cut(p):
+        pass
+    sk = [it for it in R.layers()["skin"] if it["name"] == "shin_r"][0]["mesh"].points
+    sk = sk[np.abs(sk[:, 2] - (kn[2] - 260)) < 15]
+    anchors = {"skin": sk[np.argmin(sk[:, 1] + 0.4 * sk[:, 0])], "tap": item("tap_shin_r"), "imu": item("imu_shin_r")}
+    im, pts = render(size, anchors, view=(-0.4, -1, 0.2), focus=tuple(kn + [0, 0, -170]), scale=230, skin_opacity=0.35)
+    tiles.append(("D  Skin see-through: pods sit in pockets on the inside", im, pts,
+                  [("skin", "Leather panel"), ("tap", "Tapper pocket"), ("imu", "Sensor pocket")]))
+    page = Image.new("RGB", (1840, 2000), "white")
+    d = ImageDraw.Draw(page)
+    d.text((40, 30), "Close-ups: how each part sits on the body", font=font(46, True), fill=(20, 20, 20))
+    for i, (t, im, pts, labs) in enumerate(tiles):
+        ox, oy = 20 + (i % 2) * 910, 120 + (i // 2) * 940
+        page.paste(im, (ox, oy + 30))
+        d.text((ox + 10, oy), t, font=font(24, True), fill=(30, 30, 30))
+        tw, th = 900, 900
+        vis = [(k, lab) for k, lab in labs if 0 <= pts[k][0] <= tw and 0 <= pts[k][1] <= th]
+        for side in ("L", "R"):
+            grp = [(k, lab) for k, lab in vis if (pts[k][0] < tw / 2) == (side == "L")]
+            grp.sort(key=lambda t: pts[t[0]][1])
+            n = len(grp)
+            prev = 40
+            for j, (k, lab) in enumerate(grp):
+                x, y = pts[k]
+                ly = min(max(y - 12, prev + 52), th - 40 - (n - 1 - j) * 52)
+                prev = ly
+                f = font(22, True)
+                w = d.textlength(lab, font=f)
+                lx = 25 if side == "L" else tw - 25 - w
+                X, Y = x + ox, y + oy + 30
+                LX, LY = lx + ox, ly + oy + 30
+                end = (LX + w + 6, LY + 12) if side == "L" else (LX - 6, LY + 12)
+                d.line([(X, Y), end], fill=BLUE, width=2)
+                d.ellipse([X - 6, Y - 6, X + 6, Y + 6], fill=BLUE)
+                d.rectangle([LX - 6, LY - 4, LX + w + 6, LY + 28], fill="white", outline=BLUE)
+                d.text((LX, LY), lab, font=f, fill=(25, 25, 25))
+    page.save(os.path.join(OUT, "03_fit_closeups.png"))
+
+
+def sensor_map():
+    size = (1000, 1500)
+    ims = []
+    for v in [(0.0, -1, 0.05), (0.0, 1, 0.05)]:
+        im, _ = render(size, show=("body", "skin", "sensors", "knee", "hands", "packs"), view=v,
+                       focus=(0, 0, 1130), scale=900, skin_opacity=0.45)
+        ims.append(im)
+    page = Image.new("RGB", (2800, 1660), "white")
+    d = ImageDraw.Draw(page)
+    d.text((40, 30), "Where the sensors go (skin shown see-through)", font=font(46, True), fill=(20, 20, 20))
+    page.paste(ims[0], (0, 140)); page.paste(ims[1], (1000, 140))
+    d.text((40, 1610), "Front", font=font(28, True), fill=(40, 40, 40))
+    d.text((1040, 1610), "Back", font=font(28, True), fill=(40, 40, 40))
+    rows = [("#f2a33a", "Motion sensor ICM-45686", "10: thighs, shins, feet, forearms, upper arms (+1 on the rig's pole)"),
+            ("#d94a3d", "Impact tapper (solenoid)", "4: front of each thigh and shin"),
+            ("#3b3f46", "Buzzer (LRA)", "4 on the chest panel"),
+            ("#2f8a4b", "Muscle sensor MyoWare 2.0", "2: inside each forearm sleeve"),
+            ("#4a8fd8", "Wrist pod", "2: glove board + battery"),
+            ("#30343a", "Leg pack on the belt", "2: leg boards, MOSFETs, 12 V battery"),
+            ("#4a8fd8", "Knee brake + angle sensor", "2: one per knee (AS5600 inside)"),
+            ("#f2a33a", "Glove units", "2: 5 servos + 5 finger sensors each")]
+    y = 200
+    for col, a, b in rows:
+        d.rounded_rectangle([2040, y, 2080, y + 40], radius=8, fill=col, outline="black")
+        d.text((2100, y - 2), a, font=font(26, True), fill=(25, 25, 25))
+        for j, ln in enumerate(textwrap.wrap(b, 34)):
+            d.text((2100, y + 32 + 28 * j), ln, font=font(22), fill=(70, 70, 70))
+        y += 150
+    page.save(os.path.join(OUT, "04_sensor_map.png"))
+
+
+def arc_arrow(d, center, r, a0, a1, color=(217, 74, 61), width=8):
+    pts = [(center[0] + r * math.cos(math.radians(a)), center[1] + r * math.sin(math.radians(a)))
+           for a in np.linspace(a0, a1, 30)]
+    d.line(pts, fill=color, width=width)
+    (x1, y1), (x2, y2) = pts[-2], pts[-1]
+    ang = math.atan2(y2 - y1, x2 - x1)
+    h = 26
+    d.polygon([(x2 + h * math.cos(ang), y2 + h * math.sin(ang)),
+               (x2 + h * 0.6 * math.cos(ang + 2.2), y2 + h * 0.6 * math.sin(ang + 2.2)),
+               (x2 + h * 0.6 * math.cos(ang - 2.2), y2 + h * 0.6 * math.sin(ang - 2.2))], fill=color)
+
+
+def straight_arrow(d, a, b, color=(217, 74, 61), width=8):
+    d.line([a, b], fill=color, width=width)
+    ang = math.atan2(b[1] - a[1], b[0] - a[0])
+    h = 26
+    d.polygon([(b[0] + h * math.cos(ang), b[1] + h * math.sin(ang)),
+               (b[0] + h * 0.6 * math.cos(ang + 2.2), b[1] + h * 0.6 * math.sin(ang + 2.2)),
+               (b[0] + h * 0.6 * math.cos(ang - 2.2), b[1] + h * 0.6 * math.sin(ang - 2.2))], fill=color)
+
+
+def getting_in():
+    m, J = F.get_body()
+    steps = [
+        (("rig", "body"), "Step onto the disc", "Stand with your back to the spine, the pole between your legs. Lower the seat with the crouch lever so the cradle sits at your hips."),
+        (("rig", "body", "harness"), "Harness on", "Step into the leg loops, close the belt, clip both shoulder straps across your chest. Pull each strap until you can hang your weight on it."),
+        (("rig", "body", "harness", "skin", "sensors"), "Haptic skin on", "Velcro the sleeves and leg panels over your clothes, chest panel last. Each pod sits in its pocket; plug its lead into the nearest pack."),
+        (("rig", "body", "harness", "skin", "sensors", "knee", "packs"), "Knee braces on", "Line the brake up with the side of each knee, strap the thigh cuff, then the shin cuff. Bend the knee: it should move freely."),
+        (("rig", "body", "harness", "skin", "sensors", "knee", "packs", "hands"), "Gloves, hilts, headset", "Gloves and wrist pods on, hilts in the holsters, headset on. Switch on the packs: every pod's light turns green."),
+        (("rig", "body", "harness", "skin", "sensors", "knee", "packs", "hands"), "Calibrate, then play", "Stand straight, arms out, for 3 seconds. Then: lean to run, turn to steer, crouch, slash, kick (red arrows)."),
+    ]
+    size = (700, 1050)
+    tiles = []
+    for i, (show, t, txt) in enumerate(steps):
+        anchors = {"head": J["head-2"], "pole": np.array([0, 0, 900]), "base": np.array([0, -650, 270]),
+                   "rhand": J["r-hand"], "lknee": J["l-knee"], "lfoot": J["l-ankle"], "pelvis": J["pelvis"],
+                   "crouch": np.array([60, -40, 620])}
+        im, pts = render(size, anchors, show=show, view=(0.45, -1, 0.3), focus=(0, 0, 1100), scale=980)
+        tiles.append((t, txt, im, pts))
+    page = Image.new("RGB", (2160, 2560), "white")
+    d = ImageDraw.Draw(page)
+    d.text((40, 30), "How a player gets in and plays", font=font(48, True), fill=(20, 20, 20))
+    for i, (t, txt, im, pts) in enumerate(tiles):
+        ox, oy = 20 + (i % 3) * 710, 120 + (i // 3) * 1220
+        page.paste(im, (ox, oy + 80))
+        dd = ImageDraw.Draw(page)
+        num_badge(dd, (ox + 34, oy + 28), i + 1, r=26)
+        dd.text((ox + 74, oy + 10), t, font=font(30, True), fill=(20, 20, 20))
+        for j, ln in enumerate(textwrap.wrap(txt, 50)):
+            dd.text((ox + 10, oy + 80 + 1050 + 6 + 28 * j), ln, font=font(22), fill=(50, 50, 50))
+        P = {k: (x + ox, y + oy + 80) for k, (x, y) in pts.items()}
+        if i == 0:
+            px, py = P["pole"]
+            straight_arrow(dd, (px + 30, py - 120), (px + 30, py - 10))
+            dd.text((px + 50, py - 110), "lower the seat\n(crouch lever\non the pole)", font=font(20, True), fill=(217, 74, 61))
+        if i == 5:
+            # lean, turn, crouch, slash, kick
+            hx, hy = P["head"]
+            straight_arrow(dd, (hx + 40, hy + 60), (hx + 140, hy + 120))
+            dd.text((hx + 150, hy + 90), "lean = run", font=font(22, True), fill=(217, 74, 61))
+            bx, by = P["base"]
+            arc_arrow(dd, (bx, by - 30), 90, 200, 340)
+            dd.text((bx + 100, by - 40), "turn", font=font(22, True), fill=(217, 74, 61))
+            rx, ry = P["rhand"]
+            arc_arrow(dd, (rx + 40, ry - 40), 70, 180, 300)
+            dd.text((rx - 60, ry - 150), "slash", font=font(22, True), fill=(217, 74, 61))
+            kx, ky = P["lknee"]
+            arc_arrow(dd, (kx - 10, ky + 40), 80, 90, -10)
+            dd.text((kx + 60, ky + 70), "kick", font=font(22, True), fill=(217, 74, 61))
+    page.save(os.path.join(OUT, "05_getting_in.png"))
+
+
+if __name__ == "__main__":
+    import sys
+    which = sys.argv[1:] or ["added", "fits", "close", "map", "getin"]
+    if "added" in which: what_gets_added()
+    if "fits" in which: how_it_fits()
+    if "close" in which: closeups()
+    if "map" in which: sensor_map()
+    if "getin" in which: getting_in()
+    print("done")

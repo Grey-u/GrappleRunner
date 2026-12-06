@@ -56,11 +56,13 @@ CAPTIONS = {
               4: "Tie each string to its finger ring; adjust so the spool is just tight with a flat hand.",
               5: "Clip the cover on; strings out through the front holes.",
               6: "Wrist pod (ESP32 + battery) on the wrist strap; buzzer in the palm pad."},
-    "knee": {1: "Brace hinge: thigh bar, shin bar, 6 mm pin. The stop pin runs in the arc slot (0-130 deg).",
-             2: "Inside of the knee: magnet on the pin end, sensor board in the cap, 1.5 mm gap.",
-             3: "Outside: bolt the hub to the shin bar (2 x M4). It must turn with the shin.",
-             4: "Slide the brake shaft into the hub; bolt the brake to the bracket, bracket to the thigh bar.",
-             5: "Cuffs on. Strap a sensor pod to each cuff and the solenoid pod to the front of the shin."},
+    "knee": {1: "Lay the thigh bar on the shin bar, holes lined up. Push the 6 mm pin through both. The small stop pin must sit in the curved slot.",
+             2: "Inside of the knee: put a drop of superglue on the end of the pin and stick the magnet on, centred. Wait 5 minutes.",
+             3: "Push the sensor board into the cap, chip facing the knee. Screw the cap to the thigh bar's round plate. The chip sits 1.5 mm from the magnet.",
+             4: "Outside of the knee: hold the hub against the shin bar, holes lined up. Bolt it on with 2 x M4 x 20 bolts and nuts. Tighten firmly.",
+             5: "Slide the brake's shaft into the hub. Turn it until the flat side of the shaft meets the flat inside the hub, then push it fully in.",
+             6: "Screw the bracket to the back of the brake (3 x M3), then bolt it to the thigh bar (2 x M4). Now bend the knee by hand: it must move freely.",
+             7: "Fit the cuffs back on the bars. Strap a sensor pod to each cuff and the solenoid pod to the front of the shin cuff."},
     "foot": {1: "Glue the two force pads into the insole (heel and ball of foot), tails out at the instep."},
 }
 
@@ -202,6 +204,7 @@ def thumb(part, view, px=230, zoom=1.15):
 
 
 def step_picture(asm, parts, k, view, size=(1500, 1150)):
+    view = VIEW_STEP.get(asm, {}).get(k, view)       # some steps are seen from the other side
     old = [q for q in parts if q.step < k]
     new = [q for q in parts if q.step == k]
     p = new_plotter(size)
@@ -213,7 +216,12 @@ def step_picture(asm, parts, k, view, size=(1500, 1150)):
             smart_arrow(p, q, view)
     allm = [to_meshes(q.shape, q.key)[0].translate(q.explode if q.step == k else (0, 0, 0), inplace=False)
             for q in old + new]
-    frame_camera(p, view, union_bounds(allm), zoom=1.05)
+    bounds = union_bounds(allm)
+    if asm in CLOSE and k in CLOSE[asm]:
+        # zoom on the area being worked on (the long bars run out of frame)
+        newm = [to_meshes(q.shape, q.key)[0].translate(q.explode, inplace=False) for q in new]
+        bounds = union_bounds([pv.Box(bounds=CLOSE[asm][k])] + newm)
+    frame_camera(p, view, bounds, zoom=1.05)
     img = Image.fromarray(p.screenshot(return_img=True))
     p.close()
     return compose(img, asm, k, new, view)
@@ -230,7 +238,10 @@ def compose(img, asm, k, new, view):
     fs = ImageFont.truetype(FONT, 22)
     fq = ImageFont.truetype(FONT_B, 30)
     d.text((40, 18), str(k), font=fb, fill=(20, 20, 20))
-    d.text((150, 44), CAPTIONS[asm][k], font=f, fill=(30, 30, 30))
+    import textwrap as _tw
+    cap = _tw.wrap(CAPTIONS[asm][k], 88)
+    for i, ln in enumerate(cap[:3]):
+        d.text((150, 22 + 36 * i if len(cap) > 1 else 44), ln, font=f, fill=(30, 30, 30))
     # Parts box: one tile per kind of new part, stacked down the left
     tiles = [q for q in new if q.qty > 0]
     th = 270
@@ -277,6 +288,10 @@ def cover_picture(asm, parts, view, title):
     d.text((1040, 1215), "Exploded (every part, where it comes from)", font=f, fill=(60, 60, 60))
     return page
 
+
+VIEW_STEP = {"knee": {2: (-1, 0.75, 0.32), 3: (-1, 0.75, 0.32)}}   # inside of the knee
+
+CLOSE = {"knee": {k: (-60, 60, -45, 45, -70, 95) for k in range(1, 7)}}
 
 TITLES = {"hilt": "Weighted hilt: what you are building",
           "glove": "Force-feedback glove: what you are building",

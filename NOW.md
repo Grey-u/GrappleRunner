@@ -8,6 +8,7 @@
 - 8,709 plants swapped to Project Nature photoscans in four colour zones, 680 glowing at night.
 
 ## Half done
+- **Kit on the EXIT SUIT (6 Dec):** `Art/SuitCAD/exitsuit/` renders the kit on Grey's rig model; needs her rig .3dm path and `/tmp/mh/base.obj` (MakeHuman CC0). Open questions for Grey: her height, where the real cradle bolt holes are, how her leg loops attach.
 - **Suit CAD (5 Dec late):** `Art/SuitCAD/` models, step pictures, drawings, STEP/STL. Not printed or test-fitted yet. Before printing: check the real sizes of the bought parts (N20 motor, exciter, brake, servos) against the model and change `suit_parts.py` if they differ, then re-run `build_all.py`. The knee brake's weight is a guess.
 - **Real arms on the blades (5 Dec), written but NOT compiled or seen yet:** close Unreal, double-click `Tools/Rebuild.bat`, Play L_Endless with the blades (key 1). Check the fists close round the grips, knuckles on top, forearms running back to you, elbows down. Tune live with `gr.Fist` (fingers, thumb, twist, elbows) and `gr.Blades` (stance). If it fails to compile or the arms look wrong, set `bRealArmsOnBlades` off on GRArsenal to get the old hands back.
 - **New blade model v2 (28 Nov):** `Art/Weapons/v2/SM_ODMSword.fbx` + renders, not imported; waiting for Grey's yes.

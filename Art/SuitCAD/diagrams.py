@@ -21,14 +21,14 @@ INK = "#1b1f24"
 BLUE, ORANGE, GREEN, GREY, PURPLE = "#4a8fd8", "#f2a33a", "#2f8a4b", "#9aa3ad", "#7a5cc4"
 
 
-def card(ax, x, y, w, h, title, body="", color=BLUE, fs=11, bfs=8.6, light=True):
+def card(ax, x, y, w, h, title, body="", color=BLUE, fs=11, bfs=8.6, light=True, gap=None):
     """A rounded box with a bold title and a smaller body."""
     face = color + ("2a" if light else "")
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.008,rounding_size=0.012",
                                 fc=face, ec=color, lw=1.6))
     ax.text(x + 0.012, y + h - 0.016, title, fontsize=fs, weight="bold", va="top", color=INK)
     if body:
-        ax.text(x + 0.012, y + h - 0.016 - fs * 0.0042, body, fontsize=bfs, va="top",
+        ax.text(x + 0.012, y + h - 0.016 - (fs * 0.0042 if gap is None else gap), body, fontsize=bfs, va="top",
                 color="#33393f", linespacing=1.35)
 
 
@@ -159,8 +159,116 @@ def hilt_wiring():
     plt.close(fig)
 
 
+# ----------------------------------------------------------------------
+# 4. How the whole suit runs
+# ----------------------------------------------------------------------
+def suit_runs():
+    fig, ax = new(18, 12.5)
+    ax.text(0.02, 0.975, "How the suit runs", fontsize=22, weight="bold", va="top")
+    ax.text(0.02, 0.945, "Top: your body moves the rig, the rig's sensors tell the game. Middle: every module on your body talks to the PC "
+            "over Wi-Fi. Bottom: one sword hit, millisecond by millisecond.", fontsize=11, color="#555", va="top")
+    RED = "#d94a3d"
+    # --- Row 1: the rig's mechanics -> sensors -> game
+    ax.text(0.02, 0.905, "1  MOVING THE RIG", fontsize=12, weight="bold", color="#555")
+    mech = [("Lean", "Tilt gimbal under the pole,\nspring-centred (your R&D log)", "Motion sensor on the pole top\n(ICM-45686)", "Lean forward = run.\nLean back = slow / back up."),
+            ("Turn", "Free 360 deg bearing\n+ slip ring for the cables", "Rotary encoder on a rubber\nwheel against the disc rim", "Which way you face\nin the game."),
+            ("Crouch", "Office-chair gas spring\ninside the pole, lever release", "Laser distance sensor\n(VL53L1X) on the pole", "Crouch, slide,\nduck under things.")]
+    for i, (t, a, b, c) in enumerate(mech):
+        y = 0.79 - i * 0.085
+        ax.text(0.02, y + 0.035, t, fontsize=13, weight="bold", va="center")
+        card(ax, 0.09, y, 0.2, 0.072, "Mechanism", a, GREY, fs=9.5, bfs=8.6, gap=0.018)
+        card(ax, 0.33, y, 0.2, 0.072, "Sensor", b, ORANGE, fs=9.5, bfs=8.6, gap=0.018)
+        card(ax, 0.57, y, 0.2, 0.072, "In the game", c, GREEN, fs=9.5, bfs=8.6, gap=0.018)
+        arrow(ax, (0.29, y + 0.033), (0.33, y + 0.033))
+        arrow(ax, (0.53, y + 0.033), (0.57, y + 0.033))
+    card(ax, 0.80, 0.62, 0.18, 0.242, "Rig board", "1 ESP32-S3 in the base, mains\npowered (no battery).\nReads all three rig sensors\n100x a second and sends\nthem with the others.\n\nThe rig itself stays passive:\nno motors move you.", BLUE, fs=11, bfs=9, gap=0.022)
+    # --- Row 2: body modules -> PC -> headset
+    ax.text(0.02, 0.585, "2  THE BODY KIT AND THE PC", fontsize=12, weight="bold", color="#555")
+    mods = [("Hilts x2", "IN: buttons\nOUT: sliding weight, exciter", "own 1S battery"),
+            ("Gloves x2 (+ wrist pods)", "IN: 5 finger angles\nOUT: 5 finger brakes, palm buzz", "1S in the wrist pod"),
+            ("Skin (via leg packs + wrist pods)", "IN: 10 motion sensors, 2 muscle sensors\nOUT: 4 tappers, 4 chest buzzers", "leg packs"),
+            ("Knee modules x2", "IN: knee angle, foot pressure\nOUT: knee brake, shin tap", "3S in the leg packs"),
+            ("Rig board", "IN: lean, turn, crouch", "mains, in the base")]
+    for i, (t, b, pw) in enumerate(mods):
+        y = 0.505 - i * 0.074
+        card(ax, 0.02, y, 0.29, 0.066, t, b, ORANGE, fs=10, bfs=8.4, gap=0.018)
+        ax.text(0.325, y + 0.03, pw, fontsize=8.5, color="#777", va="center")
+        arrow(ax, (0.395, y + 0.03), (0.44, 0.40), color="#999", style="-")
+    card(ax, 0.44, 0.33, 0.13, 0.14, "Wi-Fi router", "Its own 5 GHz network\nfor the suit only.\nUp: readings 100x/s\nDown: commands +\nheartbeat every 100 ms", BLUE, fs=11, bfs=8.8, gap=0.022)
+    arrow(ax, (0.57, 0.40), (0.61, 0.40), style="<|-|>")
+    card(ax, 0.61, 0.25, 0.17, 0.30, "PC: Suit Runtime", "Finds every module\nApplies each player's limits\nMixes effects, 500x/s\nCalibration (T-pose)\nRecords + LSL streams\n\nIf the game stops, the heartbeat\nstops, and every module lets go\nwithin 0.3 s.", ORANGE, fs=11, bfs=8.8, gap=0.022)
+    arrow(ax, (0.78, 0.40), (0.81, 0.40), style="<|-|>")
+    card(ax, 0.81, 0.30, 0.17, 0.25, "Grapple Runner (Unreal)", "GRSuitLink plugin\nBody pose -> your avatar\nLean/turn/crouch -> movement\nBlade + kick hits -> effects\n\n-> headset (OpenXR)", GREEN, fs=11, bfs=8.8, gap=0.022)
+    # --- Row 3: timeline of a hit
+    ax.text(0.02, 0.175, "3  ONE SWORD HIT (target: under 20 ms from the hit to the feeling)", fontsize=12, weight="bold", color="#555")
+    ax.plot([0.04, 0.96], [0.1, 0.1], color=INK, lw=2)
+    evts = [(0, "0 ms", "Blade enters the enemy\nin the game (GRCutter)"), (2, "2 ms", "Runtime turns it into\ncommands, checks limits"),
+            (7, "7 ms", "Commands arrive at\nhilt, glove, wrist pod"), (9, "9 ms", "Exciter buzz starts:\nthe bite of the cut"),
+            (14, "14 ms", "Finger brakes lock:\nthe blade feels stuck"), (20, "20 ms", "Muscle sensor sees you\npull: blade pulls free")]
+    for t, lab, txt in evts:
+        x = 0.04 + t / 20 * 0.92
+        ax.plot([x], [0.1], "o", color=RED, ms=9)
+        ax.text(x, 0.125, lab, ha="center", fontsize=10, weight="bold")
+        ax.text(x, 0.085, txt, ha="center", va="top", fontsize=8.6, color="#333")
+    fig.savefig(os.path.join(OUT, "suit_runs.png"), dpi=130)
+    plt.close(fig)
+
+
+# ----------------------------------------------------------------------
+# 5. The haptic skin, in cross-section
+# ----------------------------------------------------------------------
+def skin_section():
+    from matplotlib.patches import Rectangle, FancyBboxPatch as FB
+    fig, ax = new(16, 8.5)
+    ax.text(0.02, 0.965, "Inside the haptic skin (a shin panel cut through)", fontsize=20, weight="bold", va="top")
+    ax.text(0.02, 0.915, "Like Willie's suit: leather panels over the body. Ours carry the electronics in pockets on the inside, "
+            "so the outside stays clean and wipeable.", fontsize=11, color="#555", va="top")
+    X0, X1 = 0.05, 0.62
+    layers = [  # (name, y, h, colour)
+        ("Leather outer, 1.5 mm (veg-tan or PU leather)", 0.70, 0.035, "#d88a64"),
+        ("Closed-cell foam, 3 mm (spreads the taps, stops rattles)", 0.62, 0.08, "#efe3a6"),
+        ("Pocket layer: Lycra with Velcro flaps", 0.555, 0.065, "#c9d6ea"),
+        ("Breathable mesh liner (washable, against your clothes)", 0.52, 0.035, "#e6e6e6"),
+    ]
+    for name, y, h, col in layers:
+        ax.add_patch(Rectangle((X0, y), X1 - X0, h, fc=col, ec="#555", lw=1))
+    ax.add_patch(Rectangle((X0, 0.38), X1 - X0, 0.14, fc="#d9d4cf", ec="#999", lw=1, hatch="//"))
+    ax.text((X0 + X1) / 2, 0.45, "your leg (over normal sportswear)", ha="center", fontsize=11, color="#555")
+    # pods in pockets
+    pods = [(0.12, "#f2a33a", "Motion sensor pod\n26 x 34 x 11 mm"), (0.30, "#d94a3d", "Tapper pod: solenoid\npushes the foam in"),
+            (0.48, "#3b3f46", "Buzzer (LRA)\n10 mm")]
+    for x, col, lab in pods:
+        w = 0.07 if col != "#3b3f46" else 0.035
+        ax.add_patch(FB((x, 0.57), w, 0.045, boxstyle="round,pad=0.003", fc=col, ec="black", lw=1.2))
+        ax.text(x + w / 2, 0.80, lab, ha="center", fontsize=9.5)
+        ax.plot([x + w / 2, x + w / 2], [0.785, 0.62], color="#1d4f91", lw=1)
+    # the tapper's travel
+    ax.annotate("", (0.335, 0.62), (0.335, 0.66), arrowprops=dict(arrowstyle="<->", color="#d94a3d", lw=1.6))
+    # wire channel
+    ax.plot([X0 + 0.01, X1 - 0.01], [0.538, 0.538], color="#c8352b", lw=2.5)
+    ax.text(X1 - 0.01, 0.505, "flat cable in a channel to the nearest pack", ha="right", fontsize=9, color="#c8352b")
+    for name, y, h, col in layers:
+        ax.plot([X1, X1 + 0.03], [y + h / 2, y + h / 2], color="#555", lw=0.8)
+        ax.text(X1 + 0.035, y + h / 2, name, va="center", fontsize=10.5)
+    card(ax, 0.66, 0.06, 0.32, 0.36, "How a panel goes on and comes off",
+         "1  Each panel has two elastic straps\n    with Velcro: wrap, press, done.\n"
+         "2  Pods unclip from their pockets, so\n    the leather can be wiped or\n    replaced without touching the\n    electronics.\n"
+         "3  One flat cable per panel, with a\n    plug, to the leg pack or wrist pod.\n"
+         "4  Sizes S / M / L per panel; the\n    pods stay the same.", ORANGE, fs=12, bfs=10.5, gap=0.05)
+    card(ax, 0.02, 0.06, 0.6, 0.26, "Panels on the full suit",
+         "Forearm sleeves x2: motion sensor, muscle sensor (MyoWare 2.0) against the skin through a window\n"
+         "Upper-arm sleeves x2: motion sensor\n"
+         "Thigh panels x2: motion sensor + tapper     Shin panels x2: motion sensor + tapper\n"
+         "Chest panel: 4 buzzers (hits, heartbeat)     Feet: motion sensor on a shoe clip + insole pads\n"
+         "The back stays bare: it rests against the spine, so nothing hard goes there.", GREEN, fs=12, bfs=10, gap=0.05)
+    fig.savefig(os.path.join(OUT, "skin_section.png"), dpi=130)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     sdk_stack()
     brain_path()
     hilt_wiring()
+    suit_runs()
+    skin_section()
     print("diagrams ->", OUT)

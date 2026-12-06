@@ -67,3 +67,5 @@ Content/Fab/
 /GrappleRunner/
 Art/SuitCAD/out/suit_cad.zip
 Art/SuitCAD/__pycache__/
+Art/SuitCAD/exitsuit/__pycache__/
+*.3dm

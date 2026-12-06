@@ -362,3 +362,10 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **What the CAD caught:** a 150-250 g steel slug can't fit a 26 mm grip and still travel 60 mm, so the slug is now tungsten (18 x 12 x 28, ~100 g). The 2000 mAh cell didn't fit; now a 702535 LiPo charged by the XIAO itself (TP4056 dropped). Build guide tab corrected.
 - All of it is in the Claude Doc, new tab "Build drawings and SDK".
 
+## 6 Dec 2026: The kit on the real EXIT SUIT
+- `Art/SuitCAD/exitsuit/`: loads Grey's rig model (`Documents/exit suit/3d model of rig.3dm`, read with rhino3dm) and stands a 1.75 m MakeHuman body (CC0) in it: feet on the top disc, back on the vertebrae.
+- `fit.py` builds the additions on that body: belt, leg loops and crossed shoulder straps (cut from slices of the body), M8 bolts and D-rings where the belt meets the pelvis cradle, Willie-style leather skin panels (clipped from the body surface so the edges are smooth), 10 motion sensors, 4 tappers, 4 chest buzzers, 2 muscle sensors, gloves with finger strings, wrist pods, hilt holsters, leg packs, both knee brake modules (our CAD, lined up on each knee), and new rig sensors for lean, turn and crouch.
+- `suit_diagrams.py` makes labelled pictures: what gets added, front/side/back, close-ups, the sensor map, and getting in and playing in six steps. `diagrams.py` adds "how the suit runs" and a skin cross-section.
+- Knee build steps rewritten: 7 close-up steps with the bolts in the parts boxes, inside-of-knee steps seen from the inside, plain captions.
+- All of it is in the main tab of the Claude Doc, new section "The haptic kit on your EXIT SUIT".
+

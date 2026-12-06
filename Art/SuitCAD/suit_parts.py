@@ -505,21 +505,48 @@ def glove_parts():
     return P
 
 
+def hex_bolt(d, length, head_x, y, z, inward=-1):
+    """BOUGHT: a hex bolt lying along X. Head's inner face at head_x; the
+    shank goes towards -X (inward=-1) or +X."""
+    af = {3: 5.5, 4: 7.0}[d]
+    hh = 0.7 * d
+    head = W("YZ").polygon(6, af / math.cos(math.radians(30))).extrude(hh)
+    head = head.translate((head_x if inward < 0 else head_x - hh, y, z))
+    shank = cyl(d, length, at=(head_x - length if inward < 0 else head_x, y, z), axis="X")
+    return head.union(shank)
+
+
+def nut(d, face_x, y, z):
+    af = {3: 5.5, 4: 7.0}[d]
+    n = W("YZ").polygon(6, af / math.cos(math.radians(30))).extrude(0.8 * d).translate((face_x - 0.8 * d, y, z))
+    return n.cut(cyl(d, 10, at=(face_x - 5, y, z), axis="X"))
+
+
 def knee_parts():
+    """Build order is the step number. Explode = where it floats from in that step's picture."""
     P = [Part("thighbar", "Thigh bar (from the brace)", brace_bar(True), C_STEEL, 1, (0, 0, 40), 1, material="aluminium", density=ALU),
          Part("shinbar", "Shin bar (from the brace)", brace_bar(False), C_STEEL, 1, (0, 0, -40), 1, material="aluminium", density=ALU),
-         Part("pin", "6 mm hinge pin", hinge_pin(), "#5b5f66", 1, (-60, 0, 0), 1, density=STEEL)]
-    P += [Part("magnet", "6 x 2.5 mm magnet", magnet(), C_RED, 2, (-30, 0, 0), 1, density=7.5),
-          Part("as5600", "AS5600 angle sensor board", as5600_board(), C_BOARD, 2, (-50, 0, 0), 1, density=1.8),
-          Part("cap", "Sensor cap", sensor_cap(), C_PRINT2, 2, (-75, 0, 0), 1, True, "PETG", PETG)]
-    P += [Part("hub", "Brake hub (D-bore)", knee_hub(), C_PRINT, 3, (45, 0, 0), 1, True, "PETG or nylon", PETG)]
-    P += [Part("brake", "Magnetic-particle brake ~2 N.m", brake(), "#30343a", 4, (70, 0, 0), 1, density=4.0),
-          Part("bracket", "Brake bracket", brake_bracket(), C_PRINT2, 4, (110, 0, 0), 1, True, "PETG-CF or aluminium", PETG)]
-    P += [Part("cuff_t", "Thigh cuff (from the brace)", cuff(True), "#d9d4c7", 5, (-40, 0, 30), 1, density=1.0),
-          Part("cuff_s", "Shin cuff (from the brace)", cuff(False), "#d9d4c7", 5, (-40, 0, -30), 1, density=1.0),
-          Part("pod_t", "Sensor pod (thigh)", sensor_pod().rotate((0, 0, 0), (0, 0, 1), -50).translate((-66 + 72 * math.cos(math.radians(50)), 72 * math.sin(math.radians(50)), 112)), C_PRINT, 5, (30, 40, 0), 2, True, "PETG", PETG),
-          Part("pod_s", "Sensor pod (shin)", sensor_pod().rotate((0, 0, 0), (0, 0, 1), -50).translate((-66 + 72 * math.cos(math.radians(50)), 72 * math.sin(math.radians(50)), -128)), C_PRINT, 5, (30, 40, 0), 0, True, "PETG", PETG),
-          Part("sol", "Solenoid pod (shin tap)", solenoid_pod().translate((-66, 72, -95)), C_RED, 5, (0, 50, 0), 1, True, "PETG", PETG)]
+         Part("pin", "6 mm hinge pin, 26 mm long", hinge_pin(), "#5b5f66", 1, (-70, 0, 0), 1, density=STEEL)]
+    P += [Part("magnet", "6 x 2.5 mm round magnet", magnet(), C_RED, 2, (-40, 0, 0), 1, density=7.5)]
+    P += [Part("as5600", "AS5600 angle sensor board", as5600_board(), C_BOARD, 3, (-45, 0, 0), 1, density=1.8),
+          Part("cap", "Sensor cap (printed)", sensor_cap(), C_PRINT2, 3, (-80, 0, 0), 1, True, "PETG", PETG)]
+    P += [Part("hub", "Brake hub (printed)", knee_hub(), C_PRINT, 4, (50, 0, 0), 1, True, "PETG or nylon", PETG),
+          Part("hubbolt1", "M4 x 20 bolt + nut", hex_bolt(4, 20, 14, 0, -14).union(nut(4, 0, 0, -14)), "#8a9099", 4, (75, 0, 0), 2, density=STEEL),
+          Part("hubbolt2", "M4 x 20 bolt + nut", hex_bolt(4, 20, 14, 0, -28).union(nut(4, 0, 0, -28)), "#8a9099", 4, (75, 0, 0), 0, density=STEEL)]
+    P += [Part("brake", "Magnetic-particle brake, ~2 N.m", brake(), "#30343a", 5, (70, 0, 0), 1, density=4.0)]
+    P += [Part("bracket", "Brake bracket (printed)", brake_bracket(), C_PRINT2, 6, (60, 0, 0), 1, True, "PETG-CF or aluminium", PETG)]
+    for i, a in enumerate((90, 210, 330)):
+        r = math.radians(a)
+        P.append(Part(f"brscrew{i}", "M3 x 10 screw", hex_bolt(3, 10, 56, 15 * math.cos(r), 15 * math.sin(r)),
+                      "#8a9099", 6, (95, 0, 0), 3 if i == 0 else 0, density=STEEL))
+    for i, z in enumerate((35, 60)):
+        P.append(Part(f"brbolt{i}", "M4 x 16 bolt + nut", hex_bolt(4, 16, 7, 0, z).union(nut(4, 0, 0, z)),
+                      "#8a9099", 6, (45, 0, 0), 2 if i == 0 else 0, density=STEEL))
+    P += [Part("cuff_t", "Thigh cuff (from the brace)", cuff(True), "#d9d4c7", 7, (-40, 0, 30), 1, density=1.0),
+          Part("cuff_s", "Shin cuff (from the brace)", cuff(False), "#d9d4c7", 7, (-40, 0, -30), 1, density=1.0),
+          Part("pod_t", "Sensor pod (thigh)", sensor_pod().rotate((0, 0, 0), (0, 0, 1), -50).translate((-66 + 72 * math.cos(math.radians(50)), 72 * math.sin(math.radians(50)), 112)), C_PRINT, 7, (30, 40, 0), 2, True, "PETG", PETG),
+          Part("pod_s", "Sensor pod (shin)", sensor_pod().rotate((0, 0, 0), (0, 0, 1), -50).translate((-66 + 72 * math.cos(math.radians(50)), 72 * math.sin(math.radians(50)), -128)), C_PRINT, 7, (30, 40, 0), 0, True, "PETG", PETG),
+          Part("sol", "Solenoid pod (shin tap)", solenoid_pod().translate((-66, 72, -95)), C_RED, 7, (0, 50, 0), 1, True, "PETG", PETG)]
     return P
 
 
