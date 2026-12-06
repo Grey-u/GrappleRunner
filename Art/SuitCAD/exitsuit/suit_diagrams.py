@@ -160,8 +160,8 @@ def what_gets_added():
     size = (1300, 1600)
     img, pts = render(size, anchors, view=(0.55, -1, 0.28), focus=(0, 0, 1120), scale=930)
     page = callouts(img, pts, labels, margin=560,
-                    title="What gets added to your EXIT SUIT",
-                    subtitle="Your rig from '3d model of rig.3dm' in grey line, with a 1.75 m figure. Everything drawn in black is new.")
+                    title="What gets added to the EXIT SUIT",
+                    subtitle="My rig (from 3d model of rig.3dm) in grey line, with a 1.75 m figure. Everything drawn in black is new.")
     page.save(os.path.join(OUT, "01_what_gets_added.png"))
 
 
