@@ -1,4 +1,6 @@
-# NOW (updated 5 Dec 2026)
+# NOW (updated 20 Dec 2026)
+
+Handover for a fresh chat: Claude project doc `claude/grapple-runner-handover.md` (rules, state, what went wrong, start order). First job: compile and test the real arms on the blades.
 
 ## Works
 - Rule (Grey): only rocks that are solid all the way round, never open-backed scans or flat slabs.
