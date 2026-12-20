@@ -173,7 +173,7 @@ void AGRGasGauge::Tick(float DeltaSeconds)
 		UKismetMaterialLibrary::SetVectorParameterValue(this, ToonP, TEXT("GasWarn"), Warn);
 	}
 
-	// Where it goes. VR: on the left wrist. Desktop: low in front of your body.
+	// Where it goes. VR: on the left wrist. Desktop: on your left hip (look down to read it).
 	const FVector EyeAt = Eyes->GetComponentLocation();
 	FVector At;
 	if (R->IsUsingVR() && R->GetHand(0))

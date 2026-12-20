@@ -1,0 +1,4 @@
+GR_Cave_SBend    faces= 250000 open_edges=0 size_m=(59.4, 37.0, 31.0) sockets={'Mouth': 1, 'Exit': 1, 'Fall': 1, 'Vine': 4, 'Water': 0}
+GR_Cave_Fork     faces= 250000 open_edges=0 size_m=(63.3, 63.7, 31.0) sockets={'Mouth': 1, 'Exit': 2, 'Fall': 0, 'Vine': 5, 'Water': 0}
+GR_Cave_Cavern   faces= 249998 open_edges=1 size_m=(75.5, 53.3, 39.8) sockets={'Mouth': 1, 'Exit': 1, 'Fall': 2, 'Water': 1, 'Vine': 5}
+GR_Cave_Twist    faces= 249992 open_edges=0 size_m=(68.1, 33.1, 27.4) sockets={'Mouth': 1, 'Exit': 1, 'Fall': 0, 'Vine': 4, 'Water': 0}

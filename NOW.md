@@ -1,6 +1,12 @@
-# NOW (updated 20 Dec 2026)
+# NOW (updated 20 Dec 2026, evening)
 
-Handover for a fresh chat: Claude project doc `claude/grapple-runner-handover.md` (rules, state, what went wrong, start order). First job: compile and test the real arms on the blades.
+Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grapple-runner-design-bible.md`.
+
+## This session (20 Dec)
+- Realism pass done in scripts + code (see DEVLOG 20 Dec): real sky, green mixed-height grass, real plants, solid rocks only (0 paper pieces in the running game), caves v2 (5 shapes, lakes, waterfalls, vines, fork reward branch), gas gauge on the hip.
+- To apply after pulling: close Unreal, run `Tools/Rebuild.bat`, then paste `Scripts/run_all.py`'s path in the Python box. It does NOT save the level: Ctrl+S in L_Endless if happy.
+- Half done: arm stubs at the bottom of the view (test cameras now fixed to look at them); cave mouths a bit pipe-like; AC Odyssey colour / level design / UI / living-world research to fold into the design bible and build.
+- Paper meshes: report in `Saved/paper_audit.txt`. Nothing moved or deleted yet: Grey to decide (quarantine option in `paper_audit.py`).
 
 ## Works
 - Rule (Grey): only rocks that are solid all the way round, never open-backed scans or flat slabs.

@@ -8,11 +8,17 @@
 #include "GRLootOrb.h"          // loot orbs along the swing paths
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
+#include "Engine/PointLight.h"
+#include "Components/PointLightComponent.h"
+#include "NiagaraComponent.h"
+#include "Engine/StaticMeshSocket.h"
 
 #include "Components/StaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
+#include "Materials/MaterialInterface.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/GameModeBase.h"
@@ -20,6 +26,59 @@
 #include "GrappleRig.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/Paths.h"
+
+namespace
+{
+	// ---- PAPER -> SOLID swap table (see Solidify) ----
+	// Old piece (mesh name)  ->  up to three solid pieces to pick from, and whether it HANGS
+	// (keeps its top where the old top was) or STANDS (keeps its bottom on the ground).
+	struct FSolidSwap { const TCHAR* Old; const TCHAR* New[3]; bool bHang; };
+	const FSolidSwap SolidSwaps[] = {
+		{ TEXT("S_Stalagtite_01"), { TEXT("SM_GR_HangRock_A"), TEXT("SM_GR_HangRock_B"), TEXT("SM_GR_HangRock_C") }, true },
+		{ TEXT("S_Stalagtite_02"), { TEXT("SM_GR_HangRock_B"), TEXT("SM_GR_HangRock_C"), nullptr }, true },
+		{ TEXT("S_Roots_01"), { TEXT("SM_GR_Roots_A"), TEXT("SM_GR_Roots_B"), nullptr }, true },
+		{ TEXT("S_Roots_02"), { TEXT("SM_GR_Roots_B"), TEXT("SM_GR_Roots_A"), nullptr }, true },
+		{ TEXT("S_Roots_03"), { TEXT("SM_GR_Roots_A"), nullptr, nullptr }, true },
+		{ TEXT("S_Overgrowth_01"), { TEXT("SM_GR_Roots_B"), TEXT("SM_GR_Roots_A"), nullptr }, true },
+		{ TEXT("S_Overgrowth_02"), { TEXT("SM_GR_Roots_A"), TEXT("SM_GR_Roots_B"), nullptr }, true },
+		{ TEXT("wgxjfhr_tier_1"), { TEXT("SM_GR_Roots_A"), TEXT("SM_GR_Roots_B"), nullptr }, true },
+		{ TEXT("S_Cliff_Spiky_01"), { TEXT("SM_GR_Crag_A"), TEXT("SM_GR_Crag_B"), nullptr }, false },
+		{ TEXT("S_Cliff_Spiky_02"), { TEXT("SM_GR_Crag_B"), TEXT("SM_GR_Crag_A"), nullptr }, false },
+		{ TEXT("S_Rock_03"), { TEXT("SM_GR_Crag_A"), nullptr, nullptr }, false },
+		{ TEXT("S_Rock_06"), { TEXT("SM_GR_Crag_B"), nullptr, nullptr }, false },
+		{ TEXT("plFhY_tier_1"), { TEXT("SM_GR_Crag_A"), nullptr, nullptr }, false },
+		{ TEXT("rivav_tier_1"), { TEXT("SM_GR_Crag_B"), nullptr, nullptr }, false },
+		{ TEXT("venrdcgga_tier_1"), { TEXT("SM_GR_Crag_A"), nullptr, nullptr }, false },
+	};
+
+	UStaticMesh* LoadSolid(const TCHAR* Name)
+	{
+		return Name ? LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/GrappleRunner/SolidRocks/%s.%s"), Name, Name)) : nullptr;
+	}
+
+	// Where the solid piece goes for one old piece: the same middle (seen from above), one
+	// even scale (no stretching: as tall as the old piece, and at least 70% as wide), a random
+	// turn, and its top (hanging) or bottom (standing) exactly where the old one's was.
+	FTransform FitSolid(const FTransform& Old, const UStaticMesh* OldMesh, const UStaticMesh* NewMesh, bool bHang, FRandomStream& Rng)
+	{
+		const FBox OB = OldMesh->GetBoundingBox();
+		FBox W(ForceInit);
+		for (int32 c = 0; c < 8; ++c)
+		{
+			W += Old.TransformPosition(FVector((c & 1) ? OB.Max.X : OB.Min.X, (c & 2) ? OB.Max.Y : OB.Min.Y, (c & 4) ? OB.Max.Z : OB.Min.Z));
+		}
+		const FBox NB = NewMesh->GetBoundingBox();
+		const FVector NS = NB.GetSize();
+		const FVector WS = W.GetSize();
+		const double K = FMath::Max(WS.Z / FMath::Max(1.0, NS.Z), 0.7 * FMath::Max(WS.X, WS.Y) / FMath::Max(1.0, FMath::Max(NS.X, NS.Y)));
+		const FQuat Turn = FRotator(0.f, Rng.FRandRange(0.f, 360.f), 0.f).Quaternion();
+		const FVector Mid = Turn.RotateVector(NB.GetCenter() * K);     // the new piece's middle, from its pivot
+		const FVector C = W.GetCenter();
+		const double Half = NS.Z * K * 0.5;
+		const double MidZ = bHang ? W.Max.Z - Half : W.Min.Z + Half;
+		return FTransform(Turn, FVector(C.X - Mid.X, C.Y - Mid.Y, MidZ - Mid.Z), FVector(K));
+	}
+}
 
 AGREndlessSpawner::AGREndlessSpawner()
 {
@@ -32,31 +91,21 @@ AGREndlessSpawner::AGREndlessSpawner()
 		IslandTypes.Add(TSoftClassPtr<AActor>(FSoftObjectPath(FString::Printf(
 			TEXT("/Game/Brushify/Meshes/FloatingIslands/FloatingIsland_0%d/BP_FloatingIsland_0%d.BP_FloatingIsland_0%d_C"), i, i, i))));
 	}
-	// Trees and bushes: our own painterly anime ones (make_painterly_trees.py), not photoscans.
-	for (const TCHAR* T : { TEXT("SM_GR_Tree_A"), TEXT("SM_GR_Tree_B"), TEXT("SM_GR_Tree_C") })
+	// Trees and ferns: REAL photoscanned plants (20 Dec 2026, design bible: realistic scenery).
+	// European Beech trees and Project Nature ferns, not the cartoon StyleHex / painterly ones.
+	for (const TCHAR* T : { TEXT("SM_EuropeanBeech_Forest_01"), TEXT("SM_EuropeanBeech_Forest_02"), TEXT("SM_EuropeanBeech_Forest_04"), TEXT("SM_EuropeanBeech_Sapling_01") })
 	{
-		TreeMeshes.Add(TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/GrappleRunner/Nature/%s.%s"), T, T))));
+		TreeMeshes.Add(TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/EuropeanBeech/Geometry/SimpleWind/%s.%s"), T, T))));
 	}
-	for (const TCHAR* B : { TEXT("SM_GR_LeafBush_A"), TEXT("SM_GR_LeafBush_B") })
+	for (const TCHAR* F : { TEXT("fern_06_06"), TEXT("fern_02_03"), TEXT("fern_06_04"), TEXT("fern_01_03") })
 	{
-		FernMeshes.Add(TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/GrappleRunner/Nature/%s.%s"), B, B))));
+		FernMeshes.Add(TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/PN_Fern/Meshes/%s.%s"), F, F))));
 	}
-	// ...plus the StyleHex Stylized Forest pack Grey added (14 Nov): birch and broadleaf trees, bushes.
-	const FString SH = TEXT("/Game/StyleHex_Studio/Free_Packs/FREE_Stylized_Forest_Sample/Meshes/");
-	for (const TCHAR* T : { TEXT("Trees/SM_Tree_Birch_1"), TEXT("Trees/SM_Tree_Birch_2"), TEXT("Trees/SM_Tree_Broadleaf_1"), TEXT("Trees/SM_Tree_Broadleaf_2") })
+	// Hanging roots: our own SOLID root clusters (Art/Caves/make_solid_rocks.py). The Brushify
+	// roots were spiky cartoon shapes and the scanned roots are open shells (paper).
+	for (const TCHAR* R : { TEXT("SM_GR_Roots_A"), TEXT("SM_GR_Roots_B") })
 	{
-		const FString Name = FPaths::GetBaseFilename(T);
-		TreeMeshes.Add(TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(SH + T + TEXT(".") + Name)));
-	}
-	for (const TCHAR* B : { TEXT("Foliage/SM_Fol_Bush_1"), TEXT("Foliage/SM_Fol_Bush_2") })
-	{
-		const FString Name = FPaths::GetBaseFilename(B);
-		FernMeshes.Add(TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(SH + B + TEXT(".") + Name)));
-	}
-	for (int32 i = 1; i <= 3; ++i)
-	{
-		RootMeshes.Add(TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(FString::Printf(
-			TEXT("/Game/Brushify/Meshes/FloatingIslands/Dressing/Roots_0%d/S_Roots_0%d.S_Roots_0%d"), i, i, i))));
+		RootMeshes.Add(TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/GrappleRunner/SolidRocks/%s.%s"), R, R))));
 	}
 	const TCHAR* Ruins[] = { TEXT("SM_Plains_Column_Large_Broken_01"), TEXT("SM_Plains_Column_Large_Broken_02"),
 		TEXT("SM_Plains_CastleWall_Ruin_02"), TEXT("SM_Plains_CastleArch_Ruin_01") };
@@ -65,19 +114,12 @@ AGREndlessSpawner::AGREndlessSpawner()
 		RuinMeshes.Add(TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(FString::Printf(
 			TEXT("/Game/InfinityBladeGrassLands/Environments/Plains/Env_Plains_Ruins/StaticMesh/%s.%s"), R, R))));
 	}
-	// Caves are built from Brushify's cliffs and rocks (solid all the way round).
-	// (Only rocks that are solid all the way round. The Granite and Nordic "cliff" scans are
-	// open at the back, so from behind they look like paper: Grey, 14 Nov. Not used.)
-	// (anime_world.py measured them: these Brushify cliffs and rocks have no open edges. The
-	// Megascans scans, including the mossy rock formation, are open shells.)
-	const TCHAR* CaveParts[] = {
-		TEXT("/Game/Brushify/Meshes/Cliffs/Meshes/Cliff_Spiky_01/S_Cliff_Spiky_01.S_Cliff_Spiky_01"),
-		TEXT("/Game/Brushify/Meshes/Cliffs/Meshes/Cliff_Spiky_02/S_Cliff_Spiky_02.S_Cliff_Spiky_02"),
-		TEXT("/Game/Brushify/Meshes/Cliffs/Meshes/Cliff_Large_02/S_Cliff_Large_02.S_Cliff_Large_02"),
-		TEXT("/Game/Brushify/Materials/Landscape/ProceduralMeshes/Rocks/Rock_01/S_Rock_01.S_Rock_01") };
-	for (const TCHAR* Path : CaveParts)
+	// Caves: five different SOLID caves made in Blender (Art/Caves/make_caves_v2.py): an S-bend,
+	// a fork with two ways out, a cavern with skylights and a lake, a short rock tunnel, a
+	// rising twist. Each carries markers (sockets) for its waterfalls, lake and vines.
+	for (const TCHAR* Path : { TEXT("SM_GR_Cave_SBend"), TEXT("SM_GR_Cave_Fork"), TEXT("SM_GR_Cave_Cavern"), TEXT("SM_GR_Cave_Arch"), TEXT("SM_GR_Cave_Twist") })
 	{
-		CaveMeshes.Add(TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(Path)));
+		CaveMeshes.Add(TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/GrappleRunner/SolidRocks/%s.%s"), Path, Path))));
 	}
 	// RockMeshes is filled in BeginPlay from the grapple rocks already in the level, so the new
 	// ones look the same.
@@ -87,6 +129,16 @@ void AGREndlessSpawner::BeginPlay()
 {
 	Super::BeginPlay();
 	Rng.Initialize(FDateTime::Now().GetMillisecond() + 7919 * FDateTime::Now().GetSecond());
+
+	// No paper in any level (Grey, 20 Dec 2026): swap every open-shell / flat piece for a
+	// solid one, in whatever level this spawner is in, before anything else happens.
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		if (*It != this)
+		{
+			Solidify(*It);
+		}
+	}
 
 	// Which mode did the menu pick? ("?mode=endless" travels with the level.)
 	const AGameModeBase* GM = GetWorld()->GetAuthGameMode();
@@ -293,8 +345,12 @@ bool AGREndlessSpawner::GroundOn(AActor* Island, float X, float Y, FVector& OutP
 void AGREndlessSpawner::BuildChunk()
 {
 	FChunk C;
+	// Is this gap a cave? Decided first: a cave gap is made longer so the cave fits between
+	// the islands without cutting into them.
+	++ChunkCount;
+	const bool bCave = CaveEvery > 0 && ChunkCount % CaveEvery == 0 && CaveMeshes.Num() > 0;
 	// ---- where the next island goes
-	const float X = LastTop.X + Rng.FRandRange(IslandGap.X, IslandGap.Y);
+	const float X = LastTop.X + Rng.FRandRange(IslandGap.X, IslandGap.Y) + (bCave ? CaveGapExtra : 0.f);
 	const float Y = FMath::Clamp(static_cast<float>(LastTop.Y) + Rng.FRandRange(-1500.f, 1500.f), static_cast<float>(StartTop.Y) - SideDrift, static_cast<float>(StartTop.Y) + SideDrift);
 	const float Z = FMath::Max(static_cast<float>(LastTop.Z) + Rng.FRandRange(Rise.X, Rise.Y), static_cast<float>(StartTop.Z) - 1500.f);
 	C.X = X;
@@ -321,6 +377,7 @@ void AGREndlessSpawner::BuildChunk()
 	Island->GetActorBounds(false, O, E);
 	Island->AddActorWorldOffset(FVector(0.f, 0.f, Z - static_cast<float>(O.Z + E.Z)));
 	Island->Tags.Add(FName(TEXT("LandingIsland")));
+	Solidify(Island);   // its stalactites, roots and overgrowth sheets become solid pieces
 	C.Actors.Add(Island);
 	if (AGRStylizedNature* Nature = AGRStylizedNature::Get())
 	{
@@ -331,9 +388,7 @@ void AGREndlessSpawner::BuildChunk()
 	// ---- grapple rocks along the gap, 11-21 m above the line between the islands
 	//      (every CaveEvery-th gap is a floating cave instead of open rocks)
 	const float Span = static_cast<float>(Top.X - LastTop.X);
-	++ChunkCount;
-	const bool bCave = CaveEvery > 0 && ChunkCount % CaveEvery == 0 && CaveMeshes.Num() > 0;
-	const float CaveFrom = 0.25f, CaveTo = 0.75f;   // the cave fills the middle half of the gap
+	const float CaveFrom = 0.15f, CaveTo = 0.85f;   // the cave fills the middle of the gap
 	for (float T = Rng.FRandRange(AnchorSpacing.X, AnchorSpacing.Y); T < Span - 600.f; T += Rng.FRandRange(AnchorSpacing.X, AnchorSpacing.Y))
 	{
 		if (bCave && T > Span * CaveFrom - 300.f && T < Span * CaveTo + 300.f)
@@ -428,8 +483,14 @@ void AGREndlessSpawner::BuildChunk()
 		{
 			FVector RO, RE;
 			Ruin->GetActorBounds(false, RO, RE);
-			SpawnMesh(Pick(RootMeshes), FVector(RO.X, RO.Y, RO.Z + RE.Z * 0.7f), FRotator(0.f, Rng.FRandRange(0.f, 360.f), 0.f),
-				-2.3f * static_cast<float>(FMath::Max(RE.X, RE.Y)), false, C);
+			if (AActor* Hang = SpawnMesh(Pick(RootMeshes), FVector(RO.X, RO.Y, RO.Z), FRotator(0.f, Rng.FRandRange(0.f, 360.f), 0.f),
+				-1.6f * static_cast<float>(FMath::Max(RE.X, RE.Y)), false, C))
+			{
+				// lift it so the knot of the roots sits on top of the ruin and the roots drape down it
+				FVector HO, HE;
+				Hang->GetActorBounds(false, HO, HE);
+				Hang->AddActorWorldOffset(FVector(0.f, 0.f, static_cast<float>((RO.Z + RE.Z) - (HO.Z + HE.Z)) + 20.f));
+			}
 		}
 	}
 	if (TreeSpots.Num() >= 2)
@@ -478,58 +539,265 @@ void AGREndlessSpawner::AddAnchorRock(UStaticMesh* Mesh, const FVector& At, floa
 	}
 }
 
-// A FLOATING CAVE: a tube of cliff rock from From to To that you swing through.
-//   - rings of big rocks every ~5 m along the tube, each ring a circle of 9 rocks
-//     (the bottom of the circle left open, so a wrong move drops you out, not into a wall)
-//   - the ceiling rocks are grapple anchors: you hook the roof as you fly through
-//   - mossy roots hang inside, and a few rocks stick out on the outside so it reads as a
-//     lump of floating mountain, not a pipe
+// SOLIDIFY: swap every paper piece in an actor for a solid one (see the table at the top
+// of this file), give island bodies real stone, and hide flat mist cards. Runs in the
+// running game, so Blueprint islands can't put the old pieces back.
+void AGREndlessSpawner::Solidify(AActor* Actor)
+{
+	if (!Actor)
+	{
+		return;
+	}
+	UMaterialInterface* IslandLook = IslandRockMaterial.LoadSynchronous();
+	TArray<UStaticMeshComponent*> Parts;
+	Actor->GetComponents<UStaticMeshComponent>(Parts);
+	for (UStaticMeshComponent* P : Parts)
+	{
+		UStaticMesh* Mesh = P ? P->GetStaticMesh() : nullptr;
+		if (!Mesh)
+		{
+			continue;
+		}
+		const FString Name = Mesh->GetName();
+		// Mist cards: huge flat planes (paper). The volumetric haze does their job now.
+		// (Our cave lakes are planes too, but water, tagged GRLake: those stay.)
+		if (!Actor->ActorHasTag(FName(TEXT("GRLake"))) && Mesh->GetPathName().StartsWith(TEXT("/Engine/BasicShapes/Plane")) && P->GetComponentScale().GetMax() > 20.0)
+		{
+			P->SetVisibility(false);
+			P->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			continue;
+		}
+		// Island bodies: real scanned stone wrapped on (cones underneath included).
+		if (IslandLook && Name.StartsWith(TEXT("S_FloatingMountain")))
+		{
+			for (int32 Slot = 0; Slot < P->GetNumMaterials(); ++Slot)
+			{
+				P->SetMaterial(Slot, IslandLook);
+			}
+			continue;
+		}
+		const FSolidSwap* Rule = nullptr;
+		for (const FSolidSwap& S : SolidSwaps)
+		{
+			if (Name == S.Old)
+			{
+				Rule = &S;
+				break;
+			}
+		}
+		if (!Rule)
+		{
+			continue;
+		}
+		TArray<UStaticMesh*> Choices;
+		for (const TCHAR* N : Rule->New)
+		{
+			if (UStaticMesh* M = LoadSolid(N))
+			{
+				Choices.Add(M);
+			}
+		}
+		if (Choices.Num() == 0)
+		{
+			continue;   // the solid pieces aren't imported yet (run Scripts/import_solid_rocks.py)
+		}
+		UStaticMesh* New = Choices[Rng.RandRange(0, Choices.Num() - 1)];
+		P->SetMobility(EComponentMobility::Movable);   // a mesh can only be changed while playing if it may move
+		if (UInstancedStaticMeshComponent* Set = Cast<UInstancedStaticMeshComponent>(P))
+		{
+			// a grouped set (many copies in one component): refit every copy
+			TArray<FTransform> Fits;
+			for (int32 k = 0; k < Set->GetInstanceCount(); ++k)
+			{
+				FTransform W;
+				if (Set->GetInstanceTransform(k, W, true))
+				{
+					Fits.Add(FitSolid(W, Mesh, New, Rule->bHang, Rng));
+				}
+			}
+			Set->SetStaticMesh(New);
+			Set->EmptyOverrideMaterials();               // drop the old paint so the real stone shows
+			if (Fits.Num())
+			{
+				Set->BatchUpdateInstancesTransforms(0, Fits, true, true, true);
+			}
+		}
+		else
+		{
+			const FTransform Fit = FitSolid(P->GetComponentTransform(), Mesh, New, Rule->bHang, Rng);
+			P->SetStaticMesh(New);
+			P->EmptyOverrideMaterials();
+			P->SetWorldTransform(Fit);
+		}
+		P->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	}
+}
+
 void AGREndlessSpawner::BuildCave(const FVector& From, const FVector& To, FChunk& Into)
 {
-	const FVector Mid = (From + To) * 0.5f + FVector(0.f, 0.f, 900.f);   // the tube runs ~9 m above the line between islands
+	// ONE whole cave per cave gap, picked from five different shapes, sized to fill the gap,
+	// then DRESSED from its markers (sockets, made in Blender):
+	//   Water_n  -> a lake surface      Fall_n -> a waterfall pouring down from a skylight
+	//   Vine_n   -> vines draped across the ceiling and hanging down (you can swing on them)
+	//   Mouth_n  -> sometimes a waterfall curtain over the entrance to fly through
+	//   Exit_n   -> each way out; side ways out (the fork) get gas canisters as a reward
+	// The cave is also planted (moss, ferns, grass on its ledges) and the whole cave is a
+	// grapple anchor (hook the ceiling, swing through).
 	const FVector Dir = (To - From).GetSafeNormal2D();
-	const FVector Right = FVector::CrossProduct(FVector::UpVector, Dir);
 	const float Length = static_cast<float>(FVector::Dist2D(From, To));
-	const float Radius = Rng.FRandRange(1700.f, 2100.f);                 // 34-42 m across inside (was 18-24: too tight)
+	const FVector Mid = (From + To) * 0.5f + FVector(0.f, 0.f, 900.f);
 	CaveCentres.Add(Mid);
-	for (float S = -Length * 0.5f; S <= Length * 0.5f; S += 520.f)
+	UStaticMesh* Mesh = Pick(CaveMeshes);
+	if (!Mesh)
 	{
-		const FVector RingCentre = Mid + Dir * S;
-		for (int32 k = 0; k < 9; ++k)
+		return;
+	}
+	const FBox B = Mesh->GetBoundingBox();
+	const float Scale = FMath::Clamp(Length / FMath::Max(100.f, static_cast<float>(B.GetSize().X)), static_cast<float>(CaveScale.X), static_cast<float>(CaveScale.Y));
+	const bool bMirror = Rng.FRand() < 0.5f;                 // a mirrored copy: the fork turns the other way
+	const FRotator Turn(0.f, Dir.Rotation().Yaw, 0.f);       // never rolled: lakes stay level, falls fall down
+	const FVector Size(Scale, bMirror ? -Scale : Scale, Scale);
+	const FVector At = Mid - Turn.RotateVector(FVector(B.GetCenter().X, 0.0, 0.0) * Scale);
+	AStaticMeshActor* A = GetWorld()->SpawnActor<AStaticMeshActor>(At, Turn);
+	if (!A)
+	{
+		return;
+	}
+	UStaticMeshComponent* C = A->GetStaticMeshComponent();
+	C->SetMobility(EComponentMobility::Movable);
+	C->SetStaticMesh(Mesh);
+	C->SetCollisionProfileName(TEXT("BlockAll"));
+	A->SetActorScale3D(Size);
+	A->Tags.Add(FName(TEXT("GrappleAnchor")));
+	A->Tags.Add(FName(TEXT("GRCave")));
+	if (Rig.IsValid())
+	{
+		Rig->AddAnchor(A);
+	}
+	Into.Actors.Add(A);
+	const FTransform T = A->GetActorTransform();
+
+	// gather the markers by kind
+	TMap<FString, TArray<FVector>> Marks;
+	for (const UStaticMeshSocket* S : Mesh->Sockets)
+	{
+		if (!S)
 		{
-			// Angle round the ring: 0 = straight up, going round both sides; skip the bottom gap.
-			const float A = FMath::DegreesToRadians(-150.f + k * 37.5f);
-			const FVector Out = FVector::UpVector * FMath::Cos(A) + Right * FMath::Sin(A);
-			const float Size = Rng.FRandRange(900.f, 1400.f);
-			const FVector At = RingCentre + Out * (Radius + Size * 0.6f);
-			// lay each rock's long side ALONG the ring (not pointing inward), so the opening stays clear
-			const FVector Round = FVector::CrossProduct(Dir, Out);
-			const FRotator Lie = FRotationMatrix::MakeFromZX(Round, Out).Rotator() + FRotator(0.f, 0.f, Rng.FRandRange(-20.f, 20.f));
-			AActor* Part = SpawnMesh(Pick(CaveMeshes), At, Lie, -Size, true, Into);
-			if (!Part)
+			continue;
+		}
+		FString Kind, Rest;
+		if (!S->SocketName.ToString().Split(TEXT("_"), &Kind, &Rest))
+		{
+			Kind = S->SocketName.ToString();
+		}
+		Marks.FindOrAdd(Kind).Add(T.TransformPosition(S->RelativeLocation));
+	}
+
+	// lakes
+	UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
+	UMaterialInterface* WaterLook = WaterMaterial.LoadSynchronous();
+	for (const FVector& W : Marks.FindRef(TEXT("Water")))
+	{
+		AStaticMeshActor* Lake = GetWorld()->SpawnActor<AStaticMeshActor>(W, FRotator::ZeroRotator);
+		if (Lake && Plane)
+		{
+			Lake->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
+			Lake->GetStaticMeshComponent()->SetStaticMesh(Plane);
+			if (WaterLook)
 			{
-				continue;
+				Lake->GetStaticMeshComponent()->SetMaterial(0, WaterLook);
 			}
-			FVector PO, PE;
-			Part->GetActorBounds(false, PO, PE);
-			Part->AddActorWorldOffset(At - PO);
-			if (FMath::Abs(k - 4) <= 2)   // the 5 rocks across the top of the ring = the ceiling
+			Lake->GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Lake->SetActorScale3D(FVector(18.f * Scale, 18.f * Scale, 1.f));   // the plane is 1 m: the lake is ~18 m x scale across
+			Lake->Tags.Add(FName(TEXT("GRLake")));
+			Into.Actors.Add(Lake);
+		}
+	}
+	// waterfalls from skylights (they fall onto the lake / cave floor)
+	UNiagaraSystem* FallFX = WaterfallFX.LoadSynchronous();
+	UNiagaraSystem* CurtainFX = WaterfallCurtainFX.LoadSynchronous();
+	for (const FVector& F : Marks.FindRef(TEXT("Fall")))
+	{
+		if (FallFX)
+		{
+			UNiagaraFunctionLibrary::SpawnSystemAttached(FallFX, C, NAME_None, F, FRotator::ZeroRotator,
+				FVector(Scale * 0.5f), EAttachLocation::KeepWorldPosition, true, ENCPoolMethod::None);
+		}
+	}
+	// sometimes a waterfall curtain over the entrance: you fly through the water into the cave
+	if (CurtainFX && Rng.FRand() < CurtainChance)
+	{
+		for (const FVector& M : Marks.FindRef(TEXT("Mouth")))
+		{
+			const FVector Over = M + FVector(0.f, 0.f, 650.f * Scale) - Dir * (150.f * Scale);
+			UNiagaraFunctionLibrary::SpawnSystemAttached(CurtainFX, C, NAME_None, Over, FRotator::ZeroRotator,
+				FVector(Scale * 0.6f), EAttachLocation::KeepWorldPosition, true, ENCPoolMethod::None);
+		}
+	}
+	// vines: draped from one ceiling marker to the next, plus some hanging straight down
+	const TArray<FVector> Vines = Marks.FindRef(TEXT("Vine"));
+	for (int32 k = 0; k < Vines.Num(); ++k)
+	{
+		if (k + 1 < Vines.Num())
+		{
+			if (AGRVine* V = GetWorld()->SpawnActorDeferred<AGRVine>(AGRVine::StaticClass(), FTransform(Vines[k])))
 			{
-				Part->Tags.Add(FName(TEXT("GrappleAnchor")));
+				V->EndPoint = Vines[k + 1] - Vines[k];
+				V->Sag = Rng.FRandRange(250.f, 500.f) * Scale * 0.5f;
+				V->Segments = 8;
+				V->FinishSpawning(FTransform(Vines[k]));
+				Into.Actors.Add(V);
 				if (Rig.IsValid())
 				{
-					Rig->AddAnchor(Part);
+					Rig->AddVine(V);   // it can snap when you fly through it, like the other vines
 				}
 			}
 		}
-		// Roots hanging from the roof.
-		if (Rng.FRand() < 0.6f)
+		if (Rng.FRand() < 0.7f)
 		{
-			SpawnMesh(Pick(RootMeshes), RingCentre + FVector(0.f, 0.f, Radius - 250.f), FRotator(180.f, Rng.FRandRange(0.f, 360.f), 0.f),
-				-Rng.FRandRange(500.f, 800.f), false, Into);
+			if (AGRVine* V = GetWorld()->SpawnActorDeferred<AGRVine>(AGRVine::StaticClass(), FTransform(Vines[k])))
+			{
+				V->EndPoint = FVector(Rng.FRandRange(-100.f, 100.f), Rng.FRandRange(-100.f, 100.f), -Rng.FRandRange(500.f, 1100.f) * Scale * 0.5f);
+				V->Sag = 30.f;
+				V->Segments = 6;
+				V->FinishSpawning(FTransform(Vines[k]));
+				Into.Actors.Add(V);
+				if (Rig.IsValid())
+				{
+					Rig->AddVine(V);   // it can snap when you fly through it, like the other vines
+				}
+			}
 		}
 	}
-	// A canister deep inside, as a reward for going through.
+	// side ways out (the fork's second branch): gas canisters down it as a reward for the risk
+	const TArray<FVector> Exits = Marks.FindRef(TEXT("Exit"));
+	for (int32 k = 1; k < Exits.Num(); ++k)
+	{
+		for (int32 n = 1; n <= 3; ++n)
+		{
+			const FVector P = FMath::Lerp(Mid, Exits[k], n / 4.f);
+			if (AGRGasPod* Pod = GetWorld()->SpawnActor<AGRGasPod>(P, FRotator::ZeroRotator))
+			{
+				Into.Actors.Add(Pod);
+			}
+		}
+	}
+	// a soft light in the middle so the inside reads in VR (the sun through the skylights does the drama)
+	if (APointLight* L = GetWorld()->SpawnActor<APointLight>(Mid, FRotator::ZeroRotator))
+	{
+		L->PointLightComponent->SetMobility(EComponentMobility::Movable);
+		L->PointLightComponent->SetIntensity(CaveFillLight);
+		L->PointLightComponent->SetAttenuationRadius(1500.f * Scale);
+		L->PointLightComponent->SetLightColor(FLinearColor(0.75f, 0.85f, 1.0f));   // cool cave light
+		L->PointLightComponent->SetCastShadows(false);
+		Into.Actors.Add(L);
+	}
+	// moss, ferns and grass on its ledges and floor
+	if (AGRStylizedNature* Nature = AGRStylizedNature::Get())
+	{
+		Nature->DressRock(A, 6000);
+	}
+	// a canister deep inside, as a reward for going through
 	if (AGRGasPod* Pod = GetWorld()->SpawnActor<AGRGasPod>(Mid + FVector(0.f, 0.f, -200.f), FRotator::ZeroRotator))
 	{
 		Into.Actors.Add(Pod);

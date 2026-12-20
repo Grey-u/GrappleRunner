@@ -70,6 +70,26 @@ public:
 	// Floating caves and tunnels: every few gaps, a tube of rock to swing through.
 	UPROPERTY(EditAnywhere, Category = "Endless") int32 CaveEvery = 3;          // one every 3 gaps
 	UPROPERTY(EditAnywhere, Category = "Endless|Assets") TArray<TSoftObjectPtr<UStaticMesh>> CaveMeshes;
+	// (Unused since caves v2: caves are now sized to fill their gap, see CaveScale.)
+	UPROPERTY(EditAnywhere, Category = "Endless|Assets") float CaveInnerRadius = 600.f;
+	// Caves (20 Dec 2026): a cave gap is made this much longer (cm) so the whole cave fits.
+	UPROPERTY(EditAnywhere, Category = "Endless") float CaveGapExtra = 9000.f;
+	// How much a cave may be scaled (min, max) to fill its gap. Bigger = roomier inside.
+	UPROPERTY(EditAnywhere, Category = "Endless") FVector2D CaveScale = FVector2D(1.8f, 3.2f);
+	// Chance a cave's entrance has a waterfall curtain to fly through.
+	UPROPERTY(EditAnywhere, Category = "Endless") float CurtainChance = 0.5f;
+	// Brightness of the soft fill light inside each cave (so it reads in VR).
+	UPROPERTY(EditAnywhere, Category = "Endless") float CaveFillLight = 2500.f;
+	// Water and waterfalls (Brushify's): cave lakes, skylight falls, entrance curtains.
+	UPROPERTY(EditAnywhere, Category = "Endless|Assets") TSoftObjectPtr<class UMaterialInterface> WaterMaterial =
+		TSoftObjectPtr<class UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Brushify/Materials/Water/Ocean/MI_Forest_Inst.MI_Forest_Inst")));
+	UPROPERTY(EditAnywhere, Category = "Endless|Assets") TSoftObjectPtr<class UNiagaraSystem> WaterfallFX =
+		TSoftObjectPtr<class UNiagaraSystem>(FSoftObjectPath(TEXT("/Game/Brushify/Maps/FloatingIslands/PFX/NS_WaterFall_Large.NS_WaterFall_Large")));
+	UPROPERTY(EditAnywhere, Category = "Endless|Assets") TSoftObjectPtr<class UNiagaraSystem> WaterfallCurtainFX =
+		TSoftObjectPtr<class UNiagaraSystem>(FSoftObjectPath(TEXT("/Game/Brushify/Maps/FloatingIslands/PFX/NS_WaterFall_Huge.NS_WaterFall_Huge")));
+	// Real scanned stone wrapped onto the island bodies (made by Scripts/import_solid_rocks.py).
+	UPROPERTY(EditAnywhere, Category = "Endless|Assets") TSoftObjectPtr<class UMaterialInterface> IslandRockMaterial =
+		TSoftObjectPtr<class UMaterialInterface>(FSoftObjectPath(TEXT("/Game/GrappleRunner/SolidRocks/MI_GR_SolidRock_Island.MI_GR_SolidRock_Island")));
 	UPROPERTY(EditAnywhere, Category = "Endless") int32 TreesPerIsland = 8;   // Grey: more trees
 	UPROPERTY(EditAnywhere, Category = "Endless") int32 FernsPerIsland = 10;
 
@@ -111,6 +131,11 @@ private:
 	int32 ChunkCount = 0;
 	TArray<FVector> CaveCentres;
 	void BuildCave(const FVector& From, const FVector& To, FChunk& Into);
+	// Swap every "paper" piece in an actor (open-shell or flat meshes: Brushify stalactites,
+	// roots, overgrowth sheets, spiky cliffs, Megascans scans) for a SOLID Blender piece that
+	// fits the same place, and hide the flat mist cards. Done while playing, so Blueprint
+	// islands can't put the old pieces back. Grey, 20 Dec 2026: nothing paper, ever.
+	void Solidify(AActor* Actor);
 	void AddAnchorRock(UStaticMesh* Mesh, const FVector& At, float Width, FChunk& Into);
 
 	void BuildChunk();
