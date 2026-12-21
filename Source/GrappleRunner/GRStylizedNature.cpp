@@ -21,28 +21,32 @@ TWeakObjectPtr<AGRStylizedNature> AGRStylizedNature::Instance;
 
 namespace
 {
-	// What each kind of plant is, in EKind order: the StyleHex Stylized Forest pack first, our
-	// own mesh as the fallback, and how tall it should end up (cm; negative = keep its size).
-	// Grey: grass is FOOT height and very dense, not knee-high; flower heads small (17 cm, 15 Nov).
+	// What each kind of plant is, in EKind order: a REAL (photoscanned) plant first, our own
+	// mesh as the fallback, and how tall it should end up (cm; negative = keep its size).
+	// 20 Dec 2026 (Grey, design bible): scenery is realistic, so the cartoon StyleHex grass,
+	// flowers, bushes and stones are out. Kite Demo field grass (recoloured green by
+	// MI_GR_FieldGrass_Lush), Kite wildflowers, Project Nature ferns and solid Kite rocks in.
+	// Mostly short grass with some knee-high and tall clumps (Grey: "some tall and some not").
 	struct FKindSource { const TCHAR* Pack; const TCHAR* Ours; float Height; };
-	#define GR_SH(N) TEXT("/Game/StyleHex_Studio/Free_Packs/FREE_Stylized_Forest_Sample/Meshes/") TEXT(N)
+	#define GR_KITE(N) TEXT("/Game/KiteDemo/Environments/") TEXT(N)
 	const FKindSource KindSources[] = {
-		{ GR_SH("Foliage/SM_Fol_Grass_Clump_1"), TEXT("SM_GR_Grass"), 25.f },
-		{ GR_SH("Foliage/SM_Fol_Grass_Clump_3"), TEXT("SM_GR_GrassTall"), 70.f },   // clumps of taller grass (Grey, 15 Nov)
-		{ GR_SH("Foliage/SM_Fol_Flower_Clump_1"), TEXT("SM_GR_Flowers_Pink"), 17.f },
-		{ GR_SH("Foliage/SM_Fol_Flower_Clump_2"), TEXT("SM_GR_Flowers_White"), 17.f },
-		{ GR_SH("Foliage/SM_Fol_Flower_Clump_3"), TEXT("SM_GR_Flowers_Yellow"), 17.f },
-		{ nullptr, TEXT("SM_GR_Flowers_Blue"), 17.f },
-		{ GR_SH("Foliage/SM_Fol_Bush_1"), TEXT("SM_GR_Bush"), 55.f },
-		{ GR_SH("Stones/SM_Stone_1"), TEXT("SM_GR_Rock_A"), 35.f },
-		{ GR_SH("Stones/SM_Stone_2"), TEXT("SM_GR_Rock_B"), 45.f },
+		{ GR_KITE("Foliage/Grass/FieldGrass/SM_FieldGrass_01"), TEXT("SM_GR_Grass"), 32.f },
+		{ GR_KITE("Foliage/Grass/FieldGrass/SM_FieldGrass_01"), TEXT("SM_GR_GrassTall"), 95.f },   // tall tufts
+		{ GR_KITE("Foliage/Flowers/FieldScabious/SM_FieldScabious_01"), TEXT("SM_GR_Flowers_Pink"), 50.f },
+		{ GR_KITE("Foliage/Flowers/Yarrow/SM_Yarrow"), TEXT("SM_GR_Flowers_White"), 50.f },
+		{ GR_KITE("Foliage/Flowers/Buttercup/SM_Buttercup_Patch_01"), TEXT("SM_GR_Flowers_Yellow"), 32.f },
+		{ GR_KITE("Foliage/Flowers/Heather/SM_Heather_Mesh_Clumps2"), TEXT("SM_GR_Flowers_Blue"), 38.f },
+		{ TEXT("/Game/PN_Fern/Meshes/fern_06_06"), TEXT("SM_GR_Bush"), 110.f },
+		{ GR_KITE("Rocks/River_Rock_01/SM_River_Rock_01"), TEXT("SM_GR_Rock_A"), 35.f },
+		{ GR_KITE("Rocks/Medium_Boulder_001/Medium_Boulder_001"), TEXT("SM_GR_Rock_B"), 60.f },
 		{ nullptr, TEXT("SM_GR_Moss_A"), -1.f },
 		{ nullptr, TEXT("SM_GR_Moss_B"), -1.f },
-		{ GR_SH("Foliage/SM_Fol_Grass_Clump_2"), TEXT("SM_GR_Grass"), 25.f },
-		{ GR_SH("Foliage/SM_Fol_Grass_Clump_4"), TEXT("SM_GR_Grass"), 28.f },
-		{ GR_SH("Foliage/SM_Fol_Grass_Clump_5"), TEXT("SM_GR_Grass"), 22.f },
-		{ GR_SH("Foliage/SM_Fol_Grass_Clump_3"), TEXT("SM_GR_Grass"), 26.f },   // the tall clump, kept short
+		{ GR_KITE("Foliage/Grass/FieldGrass/SM_FieldGrass_01"), TEXT("SM_GR_Grass"), 24.f },
+		{ GR_KITE("Foliage/Grass/FieldGrass/SM_FieldGrass_01"), TEXT("SM_GR_Grass"), 55.f },      // knee-high
+		{ GR_KITE("Foliage/Grass/FieldGrass/SM_FieldGrass_01"), TEXT("SM_GR_Grass"), 20.f },
+		{ GR_KITE("Foliage/Grass/FieldGrass/SM_FieldGrass_01"), TEXT("SM_GR_Grass"), 40.f },
 	};
+	#undef GR_KITE
 	#undef GR_SH
 
 	// Plant words: a mesh or actor with one of these in its name is a plant (tree, fern, bush,
@@ -243,8 +247,20 @@ void AGRStylizedNature::ApplyGenshinLook(UMeshComponent* C, UStaticMesh* Mesh)
 	}
 	static TSoftObjectPtr<UMaterialInterface> GrassMat(FSoftObjectPath(TEXT("/Game/GrappleRunner/Nature/M_GR_GenshinGrass.M_GR_GenshinGrass")));
 	static TSoftObjectPtr<UMaterialInterface> LeafMat(FSoftObjectPath(TEXT("/Game/GrappleRunner/Nature/M_GR_GenshinLeaves.M_GR_GenshinLeaves")));
+	static TSoftObjectPtr<UMaterialInterface> FieldGrassMat(FSoftObjectPath(TEXT("/Game/GrappleRunner/Look/MI_GR_FieldGrass_Lush.MI_GR_FieldGrass_Lush")));
 	const FString Name = Mesh->GetName();
-	if (Name.Contains(TEXT("Grass_Clump")))
+	if (Name.Contains(TEXT("FieldGrass")))
+	{
+		// Kite Demo grass, recoloured a living green (made by Scripts/realism_pass2.py)
+		if (UMaterialInterface* M = FieldGrassMat.LoadSynchronous())
+		{
+			for (int32 Slot = 0; Slot < Mesh->GetStaticMaterials().Num(); ++Slot)
+			{
+				C->SetMaterial(Slot, M);
+			}
+		}
+	}
+	else if (Name.Contains(TEXT("Grass_Clump")))
 	{
 		if (UMaterialInterface* M = GrassMat.LoadSynchronous())
 		{
@@ -356,9 +372,10 @@ bool AGRStylizedNature::LoadMeshes()
 		KindScale.Add(Scale);
 	}
 	TreeMeshes.Reset();
-	for (const TCHAR* T : { TEXT("SM_Tree_Birch_1"), TEXT("SM_Tree_Birch_2"), TEXT("SM_Tree_Broadleaf_1"), TEXT("SM_Tree_Broadleaf_2") })
+	// Real trees (European Beech, photoscanned), not the cartoon StyleHex ones (20 Dec 2026).
+	for (const TCHAR* T : { TEXT("SM_EuropeanBeech_Forest_01"), TEXT("SM_EuropeanBeech_Forest_02"), TEXT("SM_EuropeanBeech_Forest_04"), TEXT("SM_EuropeanBeech_Sapling_01") })
 	{
-		const FString Path = FString::Printf(TEXT("/Game/StyleHex_Studio/Free_Packs/FREE_Stylized_Forest_Sample/Meshes/Trees/%s.%s"), T, T);
+		const FString Path = FString::Printf(TEXT("/Game/EuropeanBeech/Geometry/SimpleWind/%s.%s"), T, T);
 		if (UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, *Path))
 		{
 			TreeMeshes.Add(M);

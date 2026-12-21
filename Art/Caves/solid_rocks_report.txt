@@ -1,0 +1,2 @@
+GR_Roots_A         faces= 39998 open_edges=0 size_m=(5.2, 6.8, 5.2)
+GR_Roots_B         faces= 30000 open_edges=0 size_m=(5.5, 4.2, 4.1)

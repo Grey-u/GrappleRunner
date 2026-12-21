@@ -41,9 +41,12 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 
 	// Where it floats on desktop, measured from your eyes (turning with your body):
-	UPROPERTY(EditAnywhere, Category = "Gauge") float Ahead = 60.f;      // in front of you
-	UPROPERTY(EditAnywhere, Category = "Gauge") float Side = 0.f;        // centred, between your hands (minus = left)
-	UPROPERTY(EditAnywhere, Category = "Gauge") float Down = 14.f;       // below eye level: just under the centre of your view (Naomi: must be easy to see)
+	// Desktop: the gauge sits on your LEFT HIP like a dial on the ODM gear, not stuck in your
+	// view (20 Dec 2026, Grey: "the gas panel is still stuck to the screen"; CLAUDE.md: gas
+	// gauge on the hip gear). Look down to read it. VR: it's on your left wrist instead.
+	UPROPERTY(EditAnywhere, Category = "Gauge") float Ahead = 28.f;      // a little in front of your body
+	UPROPERTY(EditAnywhere, Category = "Gauge") float Side = -26.f;      // on the left (minus = left)
+	UPROPERTY(EditAnywhere, Category = "Gauge") float Down = 78.f;       // hip height: about 78 cm below your eyes
 	UPROPERTY(EditAnywhere, Category = "Gauge") float WidthCm = 16.f;    // how wide it is in the world
 
 	// The gauge colour for a tank this full (0 = empty, 1 = full). Used for the burst too.
