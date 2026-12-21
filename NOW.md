@@ -1,4 +1,4 @@
-# NOW (updated 20 Dec 2026)
+# NOW (updated 21 Dec 2026)
 
 Handover for a fresh chat: Claude project doc `claude/grapple-runner-handover.md` (rules, state, what went wrong, start order). First job: compile and test the real arms on the blades.
 
