@@ -1,4 +1,4 @@
-# NOW (updated 21 Dec 2026)
+# NOW (updated 22 Dec 2026)
 
 Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grapple-runner-design-bible.md`.
 
