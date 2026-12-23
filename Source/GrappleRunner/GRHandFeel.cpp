@@ -11,14 +11,17 @@
 #include "GRHandFeel.h"
 #include "GrappleRig.h"
 
+#include "Components/PrimitiveComponent.h"
 #include "Engine/OverlapResult.h"   // FOverlapResult: one thing a fingertip overlaps
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/Engine.h"
 #include "HeadMountedDisplayTypes.h"   // FXRHandTrackingState, EHandKeypoint
 #include "IXRTrackingSystem.h"         // the headset system (GEngine->XRSystem)
 #include "Kismet/GameplayStatics.h"
+#include "TimerManager.h"
 
 #if PLATFORM_WINDOWS
 #include "Windows/AllowWindowsPlatformTypes.h"

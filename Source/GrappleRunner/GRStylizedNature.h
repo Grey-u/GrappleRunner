@@ -35,6 +35,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "CollisionQueryParams.h"
 #include "GameFramework/Actor.h"
 #include "GRStylizedNature.generated.h"
 
@@ -57,7 +58,8 @@ public:
 	static AGRStylizedNature* Get();
 
 	// Plant grass and flowers on top of one rock or island (used for things spawned while
-	// playing). The grass is attached to it, so it disappears when it does.
+	// playing). The grass is attached to it, so it disappears when it does. The rock goes on a
+	// to-do list and is planted a little every frame (see WorkOnDressing), so nothing freezes.
 	// MaxOnIt = most clumps on this one actor (rocks ~220, islands more).
 	void DressRock(AActor* Rock, int32 MaxOnIt = 1500);
 
@@ -88,7 +90,9 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Nature|Grass") float GrassCullStart = 4500.f;   // grass starts fading out here...
 	UPROPERTY(EditAnywhere, Category = "Nature|Grass") float GrassCullEnd = 6500.f;     // ...and is gone here
 	UPROPERTY(EditAnywhere, Category = "Nature|Grass") float MossUnderGrass = 0.f;      // chance of a moss cushion under each clump
-	UPROPERTY(EditAnywhere, Category = "Nature|Grass") float MossOnSides = 0.f;           // how thickly moss covers rock sides
+	// Milliseconds per frame spent planting rocks that have just appeared. A 90 Hz headset has
+	// 11 ms for EVERYTHING, so keep this small. Higher = grass is ready sooner.
+	UPROPERTY(EditAnywhere, Category = "Nature|Grass") float DressMsPerFrame = 1.2f;
 
 	// ---- clouds ----
 	UPROPERTY(EditAnywhere, Category = "Nature|Clouds") int32 CloudCount = 60;
@@ -128,6 +132,28 @@ private:
 	FVector Viewer() const;
 	void PlaceCloud(int32 i, const FVector& Near, bool bFar);
 
+	// ---- the planting to-do list (see "PLANTING ON ROCKS" in the .cpp) ----
+	struct FGroundSpot { FVector At = FVector::ZeroVector; FVector Normal = FVector::UpVector; bool bGround = false; };
+	struct FDressJob
+	{
+		TWeakObjectPtr<AActor> Rock;             // what to plant on
+		FBox Box = FBox(ForceInit);              // the space it takes up
+		float Gap = 30.f;                        // cm between spots
+		int32 MaxOnIt = 1500;                    // most clumps
+		int32 Across = 0, Deep = 0;              // the map is Across x Deep spots
+		int32 Next = 0;                          // the next spot to do
+		int32 Count = 0;                         // clumps so far
+		bool bMapped = false;                    // pass 1 finished?
+		FCollisionQueryParams Params;
+		TArray<FGroundSpot> Map;                 // the height map
+		TMap<int32, TArray<FTransform>> Waiting; // plants decided but not yet placed, by EKind
+	};
+	TArray<FDressJob> DressJobs;
+	void WorkOnDressing();
+	bool MapOneSpot(FDressJob& Job);
+	bool PlantOneSpot(FDressJob& Job);
+	void FinishDressing(FDressJob& Job);
+
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMesh>> Meshes;                          // by EKind
 	TArray<float> KindScale;                                                             // by EKind: size so it's the right height
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> LevelGrass;              // by EKind (saved when baked)
@@ -138,17 +164,17 @@ private:
 	FRandomStream Rng;
 
 	UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> CloudSets;      // one per cloud shape
-	struct FCloud { int32 Set = 0; int32 Index = 0; FVector Pos; float Scale = 1.f; float Yaw = 0.f; };
+	struct FCloud { int32 Set = 0; int32 Index = 0; FVector Pos = FVector::ZeroVector; float Scale = 1.f; float Yaw = 0.f; };
 	TArray<FCloud> Clouds;
 
 	UPROPERTY(Transient) TObjectPtr<UInstancedStaticMeshComponent> BirdSet;
-	struct FFlock { FVector Offset; float Radius = 5000.f; float Angle = 0.f; float Speed = 0.1f; };
+	struct FFlock { FVector Offset = FVector::ZeroVector; float Radius = 5000.f; float Angle = 0.f; float Speed = 0.1f; };
 	TArray<FFlock> FlockList;
 	TArray<FVector> BirdLocal;                                        // each bird's place in its flock
 	FVector FlockFollow = FVector::ZeroVector;                        // a slowly-following copy of your position
 
 	UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> ButterflySets;  // one per colour
-	struct FButterfly { int32 Set = 0; int32 Index = 0; FVector Home; FVector Pos; float Phase = 0.f; float NextMove = 0.f; bool bHidden = true; };
+	struct FButterfly { int32 Set = 0; int32 Index = 0; FVector Home = FVector::ZeroVector; FVector Pos = FVector::ZeroVector; float Phase = 0.f; float NextMove = 0.f; bool bHidden = true; };
 	TArray<FButterfly> ButterflyList;
 	float Clock = 0.f;
 

@@ -149,6 +149,7 @@ public:
 
 	AGRArsenal();
 	void ApplyTuning(bool bArms, const FVector& Location, const FRotator& Turn);   // gr.Arms / gr.Gun console commands
+	bool GetAmmo(int32& OutNow, int32& OutMax) const;   // rounds left in the held gun; false if it's not a gun
 	void TuneBlades(const FVector& Location, const FRotator& Turn, float Slide, float Twist);   // gr.Blades console command
 	virtual void Tick(float DeltaSeconds) override;
 
@@ -204,10 +205,17 @@ public:
 
 	// ---- Twin blades: how the hands hold them, and how fast a VR swing must be to cut ----
 	UPROPERTY(EditAnywhere, Category = "Arsenal|Blades") bool bRealArmsOnBlades = true;   // hold the blades with the realistic arms (false = old template hands)
-	UPROPERTY(EditAnywhere, Category = "Arsenal|Blades") FVector FingerCurl = FVector(72.f, 88.f, 55.f);   // degrees each finger joint bends (knuckle, middle, tip) to close the fist
-	UPROPERTY(EditAnywhere, Category = "Arsenal|Blades") FVector ThumbCurl = FVector(30.f, 30.f, 35.f);    // degrees each thumb joint bends to wrap over the fingers
-	UPROPERTY(EditAnywhere, Category = "Arsenal|Blades") float ArmsGripTwist = 0.f;    // turn the real fists round the grips (0 = knuckles face the sharp edge, like a normal katana grip)
-	UPROPERTY(EditAnywhere, Category = "Arsenal|Blades") float ElbowOut = 0.6f;        // how much the elbows point outwards (0 = straight down)
+	UPROPERTY(EditAnywhere, Category = "Arsenal|Blades") FVector FingerCurl = FVector(74.f, 92.f, 60.f);   // degrees each finger joint bends (knuckle, middle, tip) to close the fist
+	// How the thumb closes over the index and middle fingers: X and Y = how far its first two joints
+	// turn towards those fingertips (0 = not at all, 1 = all the way), Z = degrees its tip bends in.
+	UPROPERTY(EditAnywhere, Category = "Arsenal|Blades") FVector ThumbWrap = FVector(0.55f, 0.9f, 25.f);
+	// Turn the real fists round the handles. 180 = the back of each hand faces up and outwards and the
+	// wrist stays nearly straight (worked out on 23 Dec by posing the arms outside Unreal: 0 bent the
+	// wrists by up to 98 degrees, which no real wrist can do).
+	UPROPERTY(EditAnywhere, Category = "Arsenal|Blades") float ArmsGripTwist = 180.f;
+	// A real hand holds a handle diagonally across the palm, not straight across: this is that angle.
+	UPROPERTY(EditAnywhere, Category = "Arsenal|Blades") float GripLean = 30.f;
+	UPROPERTY(EditAnywhere, Category = "Arsenal|Blades") float ElbowOut = 0.9f;        // how much the elbows point outwards (0 = straight down)
 	UPROPERTY(EditAnywhere, Category = "Arsenal|Blades") float GripSlide = 0.f;      // move both hands along the grip (cm, + = toward the blade); 0 = fist centred on the grip
 	UPROPERTY(EditAnywhere, Category = "Arsenal|Blades") float GripTwist = 115.f;    // turn the hands round the grip (degrees; the left hand turns the opposite way). 115 = back of each hand facing outwards, fingers wrapped on the inside, like a normal sword grip
 	UPROPERTY(EditAnywhere, Category = "Arsenal|Blades") FRotator GripFix = FRotator(90.f, 0.f, 0.f);   // extra turn of the fists on the grips (pitch, yaw, roll in the grip frame); 90 pitch = grip runs through the fist, lined up live 28 Nov
@@ -256,7 +264,6 @@ private:
 	float BaseFOV = 90.f;
 	float BaseVignette = 0.4f;
 	bool bHaveBaseFOV = false;
-	float BaseSensitivity = 0.6f;
 	float MuzzleFlash = 0.f;      // seconds of muzzle light left
 	bool bWantAim = false;        // right mouse held (guns)
 	bool bSwapped = false;        // during a switch: has the new weapon been swapped in yet?
@@ -294,7 +301,7 @@ private:
 	bool UpdateBladeArms();                                           // false = couldn't (missing mesh/bones): fall back to the old hands
 	void SolveBladeArm(bool bRight, const UStaticMeshComponent* Blade, TArray<FTransform>& Local, TArray<FTransform>& CS);   // left hand on the blades: the right hand mirrored (so it gets the same grasp pose)
 	TWeakObjectPtr<AGRCutter> Cutter;                              // does the actual cutting
-	FVector BladePrev[2][2];                                       // [left/right][handle end, tip] last frame
+	FVector BladePrev[2][2] = { { FVector::ZeroVector, FVector::ZeroVector }, { FVector::ZeroVector, FVector::ZeroVector } };                                       // [left/right][handle end, tip] last frame
 	bool bBladePrevValid[2] = { false, false };
 	int32 SwingIds[2] = { 0, 0 };                                  // each swing gets a number so a thing is hit once per swing
 	int32 NextSwingId = 1;

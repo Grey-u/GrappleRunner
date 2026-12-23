@@ -6,6 +6,7 @@
 #include "Components/SceneComponent.h"
 #include "Components/SplineMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Materials/MaterialInterface.h"
 
 AGRVine::AGRVine()
 {
@@ -42,6 +43,16 @@ void AGRVine::OnConstruction(const FTransform& Transform)
 	{
 		return;
 	}
+	// The vine's own two materials were saved without the "used on bent meshes" switch: fine in the
+	// editor (it flips the switch by itself), but plain grey in a finished game. Scripts/fix_look.py
+	// makes corrected copies; use them if they're there.
+	TArray<UMaterialInterface*> Looks;
+	for (const FStaticMaterial& M : Mesh->GetStaticMaterials())
+	{
+		const FString Name = M.MaterialInterface ? M.MaterialInterface->GetName().Replace(TEXT("M_Vine"), TEXT("M_GR_Vine")) : FString();
+		Looks.Add(Name.StartsWith(TEXT("M_GR_Vine"))
+			? LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/GrappleRunner/Look/%s.%s"), *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr);
+	}
 	const int32 N = FMath::Clamp(Segments, 2, 32);
 	for (int32 i = 0; i < N; ++i)
 	{
@@ -61,6 +72,13 @@ void AGRVine::OnConstruction(const FTransform& Transform)
 		// movable root. (Static pieces can't be attached to a movable root: they'd lose their place.)
 		Piece->SetMobility(EComponentMobility::Movable);
 		Piece->SetStaticMesh(Mesh);
+		for (int32 Slot = 0; Slot < Looks.Num(); ++Slot)
+		{
+			if (Looks[Slot])
+			{
+				Piece->SetMaterial(Slot, Looks[Slot]);
+			}
+		}
 		Piece->SetForwardAxis(LengthAxis, false);
 		Piece->SetStartAndEnd(P0, D0, P1, D1, false);
 		Piece->SetStartScale(FVector2D(Thickness), false);

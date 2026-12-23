@@ -126,9 +126,11 @@ if os.path.isdir(ODM):
     for i, (tex, sampler, out, prop) in enumerate([
             (tex_base, S.SAMPLERTYPE_COLOR, "RGB", P.MP_BASE_COLOR),
             (tex_norm, S.SAMPLERTYPE_NORMAL, "RGB", P.MP_NORMAL),
-            (tex_metal, S.SAMPLERTYPE_GRAYSCALE, "R", P.MP_METALLIC),
-            (tex_rough, S.SAMPLERTYPE_GRAYSCALE, "R", P.MP_ROUGHNESS),
-            (tex_ao, S.SAMPLERTYPE_GRAYSCALE, "R", P.MP_AMBIENT_OCCLUSION)]):
+            # "LINEAR" grayscale: these textures hold numbers, not colours (sRGB is off). The plain
+            # grayscale kind made the whole material fail to compile (found 23 Dec 2026).
+            (tex_metal, S.SAMPLERTYPE_LINEAR_GRAYSCALE, "R", P.MP_METALLIC),
+            (tex_rough, S.SAMPLERTYPE_LINEAR_GRAYSCALE, "R", P.MP_ROUGHNESS),
+            (tex_ao, S.SAMPLERTYPE_LINEAR_GRAYSCALE, "R", P.MP_AMBIENT_OCCLUSION)]):
         if not tex:
             continue
         node = mel.create_material_expression(material, unreal.MaterialExpressionTextureSample, -400, i * 260)

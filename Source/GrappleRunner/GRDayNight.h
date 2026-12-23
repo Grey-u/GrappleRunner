@@ -50,12 +50,12 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 
 	// How long one day (one match) lasts, in minutes.
-	UPROPERTY(EditAnywhere, Category = "Day and Night") float MatchMinutes = 12.f;
+	UPROPERTY(EditAnywhere, Category = "Day and Night") float MatchMinutes = 40.f;   // a slow day, so the light barely changes in one run
 	// Where in the day play starts (0 = dawn, 0.3 = noon, 0.6 = dusk, 0.75 = night).
-	UPROPERTY(EditAnywhere, Category = "Day and Night") float StartAt = 0.18f;   // start mid-morning: clean daylight, true greens (dawn light turned the island rock red)
+	UPROPERTY(EditAnywhere, Category = "Day and Night") float StartAt = 0.46f;       // 0 dawn, 0.3 noon, 0.6 dusk. Late afternoon: warm light, long shadows
 	// The direction the sun rises from (degrees round the sky; it sets on the opposite side).
 	UPROPERTY(EditAnywhere, Category = "Day and Night") float SunriseYaw = -60.f;
-	UPROPERTY(EditAnywhere, Category = "Day and Night") float HighestSun = 50.f;   // degrees above the horizon at noon
+	UPROPERTY(EditAnywhere, Category = "Day and Night") float HighestSun = 28.f;     // degrees above the horizon at noon. Low, so shapes read clearly
 	UPROPERTY(EditAnywhere, Category = "Day and Night") float MoonHeight = 40.f;
 
 	UPROPERTY(EditAnywhere, Category = "Day and Night|Looks") FGRSkyKey Dawn;

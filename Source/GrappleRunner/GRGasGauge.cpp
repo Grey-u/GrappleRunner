@@ -13,6 +13,8 @@
 //  "_Lambda([this]{ ... })" = worked out again every frame, so the bar can move live.
 // =====================================================================================
 #include "GRGasGauge.h"
+#include "GRArsenal.h"          // ammo
+#include "GREndlessSpawner.h"   // distance, flow and score
 #include "Kismet/KismetMaterialLibrary.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "GrappleRig.h"
@@ -30,6 +32,7 @@
 
 namespace
 {
+	const float RunRowsPixels = 86.f;           // extra height for the endless run's two lines
 	const FVector2D GaugePixels(320.f, 92.f);   // the card's size in pixels (it's scaled to WidthCm)
 	// Brushes must outlive the widget, so they live here for the whole game.
 	FSlateRoundedBoxBrush& BackBrush() { static FSlateRoundedBoxBrush B(FLinearColor::White, 18.f, FLinearColor(0.55f, 0.65f, 0.47f, 0.5f), 2.f); return B; }
@@ -70,6 +73,8 @@ void AGRGasGauge::BeginPlay()
 	Super::BeginPlay();
 	TActorIterator<AGrappleRig> It(GetWorld());
 	Rig = It ? *It : nullptr;
+	TActorIterator<AGRArsenal> Guns(GetWorld());
+	Weapons = Guns ? *Guns : nullptr;
 	Root = Build();
 	Panel->SetSlateWidget(Root);
 	Panel->SetWorldScale3D(FVector(WidthCm / GaugePixels.X));
@@ -79,6 +84,11 @@ TSharedRef<SWidget> AGRGasGauge::Build()
 {
 	const FSlateFontInfo Small = FCoreStyle::GetDefaultFontStyle("Bold", 20);
 	const FSlateFontInfo Number = FCoreStyle::GetDefaultFontStyle("Bold", 24);
+	// The endless run's lines are only there while a run is going.
+	auto RunShown = [this] { return Run.IsValid() ? EVisibility::Visible : EVisibility::Collapsed; };
+	const FLinearColor Pale(0.75f, 0.8f, 0.72f);
+	const FSlateFontInfo Big = FCoreStyle::GetDefaultFontStyle("Bold", 26);
+	const FSlateFontInfo Tiny = FCoreStyle::GetDefaultFontStyle("Regular", 15);
 	return SNew(SBorder).BorderImage(&BackBrush()).BorderBackgroundColor(FLinearColor(0.006f, 0.009f, 0.007f, 1.f)).Padding(FMargin(18.f, 10.f))
 	[
 		SNew(SVerticalBox)
@@ -88,6 +98,17 @@ TSharedRef<SWidget> AGRGasGauge::Build()
 			+ SHorizontalBox::Slot().FillWidth(1.f)
 			[
 				SNew(STextBlock).Text(FText::FromString(TEXT("GAS"))).Font(Small).ColorAndOpacity(FLinearColor(0.75f, 0.8f, 0.72f))
+			]
+			// holding a gun? then its ammo sits in the middle: rounds left / magazine
+			+ SHorizontalBox::Slot().FillWidth(1.f).HAlign(HAlign_Center).VAlign(VAlign_Center)
+			[
+				SNew(STextBlock).Font(Small)
+				.Text_Lambda([this]
+				{
+					int32 Now = 0, Max = 0;
+					return Weapons.IsValid() && Weapons->GetAmmo(Now, Max) ? FText::FromString(FString::Printf(TEXT("%d / %d"), Now, Max)) : FText::GetEmpty();
+				})
+				.ColorAndOpacity(FLinearColor(0.92f, 0.94f, 0.9f))
 			]
 			+ SHorizontalBox::Slot().AutoWidth()
 			[
@@ -128,7 +149,69 @@ TSharedRef<SWidget> AGRGasGauge::Build()
 				]
 			]
 		]
+		// ---- endless run: distance on the left, flow multiplier on the right
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 8.f, 0.f, 0.f)
+		[
+			SNew(SHorizontalBox).Visibility_Lambda(RunShown)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+			[
+				SNew(STextBlock).Font(Big).ColorAndOpacity(FLinearColor(0.92f, 0.94f, 0.9f))
+				.Text_Lambda([this] { return Run.IsValid() ? FText::FromString(FText::AsNumber(FMath::FloorToInt(Run->GetDistance())).ToString() + TEXT(" m")) : FText::GetEmpty(); })
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				// x1 is grey (nothing to shout about); higher is gold, and it swells when it goes up
+				SNew(STextBlock).Font_Lambda([this] { return FCoreStyle::GetDefaultFontStyle("Bold", 24 + FMath::RoundToInt(FlowPop * 8.f)); })
+				.Text_Lambda([this] { return Run.IsValid() ? FText::FromString(FString::Printf(TEXT("x%d"), Run->GetFlow())) : FText::GetEmpty(); })
+				.ColorAndOpacity_Lambda([this] { return FSlateColor(LastFlow > 1 ? FLinearColor(1.f, 0.72f, 0.2f) : FLinearColor(0.4f, 0.43f, 0.4f)); })
+			]
+		]
+		// ---- and the score, with the best one beside it
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SHorizontalBox).Visibility_Lambda(RunShown)
+			+ SHorizontalBox::Slot().FillWidth(1.f)
+			[
+				SNew(STextBlock).Font(Tiny).ColorAndOpacity(Pale)
+				.Text_Lambda([this] { return Run.IsValid() ? FText::FromString(TEXT("SCORE  ") + FText::AsNumber(FMath::FloorToInt(Run->GetScore())).ToString()) : FText::GetEmpty(); })
+			]
+			+ SHorizontalBox::Slot().AutoWidth()
+			[
+				SNew(STextBlock).Font(Tiny).ColorAndOpacity(FLinearColor(0.45f, 0.48f, 0.44f))
+				.Text_Lambda([this] { return Run.IsValid() ? FText::FromString(TEXT("BEST  ") + FText::AsNumber(FMath::FloorToInt(FMath::Max(Run->GetScore(), Run->GetBestScore()))).ToString()) : FText::GetEmpty(); })
+			]
+		]
 	];
+}
+
+// Is an endless run going? Then make the card taller for its two lines, and make the flow
+// number swell for a moment each time it goes up.
+void AGRGasGauge::WatchRun(float DeltaSeconds)
+{
+	if (!Weapons.IsValid())
+	{
+		TActorIterator<AGRArsenal> Guns(GetWorld());
+		Weapons = Guns ? *Guns : nullptr;
+	}
+	if (!Run.IsValid())
+	{
+		for (TActorIterator<AGREndlessSpawner> It(GetWorld()); It; ++It)
+		{
+			if (It->IsRunning())
+			{
+				Run = *It;
+				Panel->SetDrawSize(FVector2D(GaugePixels.X, GaugePixels.Y + RunRowsPixels));
+				break;
+			}
+		}
+	}
+	FlowPop = FMath::Max(0.f, FlowPop - DeltaSeconds * 3.f);
+	const int32 Flow = Run.IsValid() ? Run->GetFlow() : 1;
+	if (Flow > LastFlow)
+	{
+		FlowPop = 1.f;
+	}
+	LastFlow = Flow;
 }
 
 void AGRGasGauge::Tick(float DeltaSeconds)
@@ -142,6 +225,7 @@ void AGRGasGauge::Tick(float DeltaSeconds)
 	}
 	Clock += DeltaSeconds;
 	FlashLeft = FMath::Max(0.f, FlashLeft - DeltaSeconds);
+	WatchRun(DeltaSeconds);
 
 	// Read the tank and ease the bar toward it (refills slide up, drains are near-instant).
 	const float Real = R->GetGas() / FMath::Max(1.f, R->GetGasMax());

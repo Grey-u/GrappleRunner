@@ -163,7 +163,7 @@ void AGrappleRig::BeginPlay()
 	UGameplayStatics::GetAllActorsWithTag(GetWorld(), FName(TEXT("GrappleAnchor")), Found);
 	for (AActor* A : Found)
 	{
-		Anchors.Add(A);
+		AddAnchor(A);
 	}
 	// Every vine, so we can snap the ones the player flies through.
 	for (TActorIterator<AGRVine> It(GetWorld()); It; ++It)
@@ -349,7 +349,7 @@ bool AGrappleRig::EnsurePlayer()
 			}
 		}
 		// Start the physics from wherever the player currently stands.
-		BodyPos = NewPawn->GetActorLocation();
+		BodyPos = BodyPosBefore = ShownPos = NewPawn->GetActorLocation();
 		LastSetLocation = BodyPos;
 		if (RespawnPoint.IsZero())
 		{
@@ -440,8 +440,8 @@ void AGrappleRig::ReadInput(float DeltaSeconds)
 		// Mouse look: how far did the mouse move since last frame?
 		float Dx = 0.f, Dy = 0.f;
 		P->GetInputMouseDelta(Dx, Dy);
-		DesktopYaw += Dx * MouseSensitivity;                                          // left / right
-		DesktopPitch = FMath::Clamp(DesktopPitch + Dy * MouseSensitivity, -85.f, 85.f); // up / down, but never flip over
+		DesktopYaw += Dx * MouseSensitivity * LookScale;                                          // left / right
+		DesktopPitch = FMath::Clamp(DesktopPitch + Dy * MouseSensitivity * LookScale, -85.f, 85.f); // up / down, but never flip over
 		Pawn->SetActorRotation(FRotator(0.f, DesktopYaw, 0.f));      // turn the whole body left/right
 		if (Camera.IsValid())
 		{
@@ -564,15 +564,13 @@ bool AGrappleRig::FindTarget(int32 Index, FVector& OutPoint) const
 	// "Cos" of an angle: 1 = pointing exactly at it, smaller = further off. Bigger is better.
 	float BestCos = FMath::Cos(FMath::DegreesToRadians(AimAssistDegrees));
 	bool bFound = false;
-	for (const TWeakObjectPtr<AActor>& W : Anchors)
+	for (const FAnchor& W : Anchors)
 	{
-		AActor* A = W.Get();
-		if (!A)
+		if (!W.Actor.IsValid())
 		{
 			continue;   // this rock was deleted: skip it
 		}
-		FVector Origin, Extent;
-		A->GetActorBounds(true, Origin, Extent);   // the rock's centre
+		const FVector Origin = W.Centre;           // the rock's middle (worked out once, when it was added)
 		const FVector To = Origin - Start;         // arrow from the hand to the rock
 		const float Dist = To.Size();
 		if (Dist < 100.f || Dist > MaxFireRange)
@@ -612,6 +610,7 @@ void AGrappleRig::FireHook(int32 Index)
 		return;
 	}
 	Gas -= HookCost;
+	++HookChain;             // one more hook without touching down: the flow multiplier climbs
 
 	FGrappleHook& H = Hooks[Index];
 	H.bAttached = true;
@@ -684,6 +683,38 @@ void AGrappleRig::AddVine(AGRVine* Vine)
 	Vines.Add(Vine);
 }
 
+// Remember a grapple rock, and where its middle is. (Working out an actor's size is slowish,
+// and aim assist looks through every rock for both hands every frame, so it's done once here.)
+void AGrappleRig::AddAnchor(AActor* Anchor)
+{
+	if (!Anchor)
+	{
+		return;
+	}
+	FVector Origin, Extent;
+	Anchor->GetActorBounds(true, Origin, Extent);
+	FAnchor A;
+	A.Actor = Anchor;
+	A.Centre = Origin;
+	A.Radius = static_cast<float>(Extent.Size());
+	Anchors.Add(A);
+}
+
+// VR only: darken the edges of the view as you speed up (see "VR comfort" in the .h).
+// (On desktop the weapons own the vignette, for the sniper scope.)
+void AGrappleRig::UpdateComfort(float DeltaSeconds)
+{
+	UCameraComponent* Eyes = Camera.Get();
+	if (!bVR || !Eyes)
+	{
+		return;
+	}
+	const float Fast = FMath::Clamp((static_cast<float>(Velocity.Size()) - VignetteStartSpeed) / FMath::Max(1.f, VignetteFullSpeed - VignetteStartSpeed), 0.f, 1.f);
+	VignetteNow = FMath::FInterpTo(VignetteNow, bSpeedVignette ? Fast * VignetteStrength : 0.f, DeltaSeconds, 4.f);   // eases in and out, never pops
+	Eyes->PostProcessSettings.bOverride_VignetteIntensity = true;
+	Eyes->PostProcessSettings.VignetteIntensity = VignetteNow;
+}
+
 // Small "getters" the weapons use (see GrappleRig.h). They live here, not in the .h,
 // because only this file knows the full camera and player-controller types.
 UCameraComponent* AGrappleRig::GetEyes() const { return Camera.Get(); }
@@ -718,10 +749,18 @@ void AGrappleRig::Pulse(int32 Index, float Amplitude)
 void AGrappleRig::Respawn()
 {
 	BodyPos = RespawnPoint + FVector(0.f, 0.f, 20.f);   // 20 cm above the spawn so we don't start inside the ground
+	BodyPosBefore = ShownPos = BodyPos;                 // no sliding from the old place to the new one
 	Velocity = FVector::ZeroVector;
-	Hooks[0].bAttached = Hooks[1].bAttached = false;
+	for (int32 i = 0; i < 2; ++i)
+	{
+		ReleaseHook(i);                                 // lets go AND forgets a half-finished vault
+	}
 	bGrounded = false;
+	bClimbing = false;                                  // not still "climbing" the wall you left behind
+	WallContactTime = -100.f;
+	HookChain = 0;
 	Gas = GasMax;
+	++Falls;                                            // the spawner sees this change and ends the run
 }
 
 // =====================================================================================
@@ -740,9 +779,10 @@ void AGrappleRig::Tick(float DeltaSeconds)
 	const FVector Now = Pawn->GetActorLocation();
 	if (FVector::DistSquared(Now, LastSetLocation) > FMath::Square(60.f))
 	{
-		BodyPos = Now;
+		BodyPos = BodyPosBefore = ShownPos = Now;
 		Velocity = FVector::ZeroVector;
-		Hooks[0].bAttached = Hooks[1].bAttached = false;
+		ReleaseHook(0);
+		ReleaseHook(1);
 	}
 
 	if (TestTimeLeft > 0.f)
@@ -764,11 +804,12 @@ void AGrappleRig::Tick(float DeltaSeconds)
 	// run as many 1/120 s steps as fit. Leftover time waits for next frame.
 	// The bucket is capped at 0.1 s, so a big hitch can't launch the player across the map.
 	const float Step = 1.f / 120.f;   // same fixed step as the physics bench
-	const FVector CentreBefore = BodyCenter();   // remembered so we know the path the body took (vines)
+	FVector CentreBefore = BodyCenter();         // remembered so we know the path the body took (vines)
 	Accumulator = FMath::Min(Accumulator + DeltaSeconds, 0.1f);
 	while (Accumulator >= Step)
 	{
 		const FVector VelocityBefore = Velocity;
+		BodyPosBefore = BodyPos;
 		Simulate(Step);
 		Accumulator -= Step;
 		if (TestTimeLeft > 0.f && TestName.StartsWith(TEXT("perf")))
@@ -804,16 +845,37 @@ void AGrappleRig::Tick(float DeltaSeconds)
 	if (BodyPos.Z < KillZ)
 	{
 		Respawn();   // fell into the mist
+		CentreBefore = BodyCenter();   // you didn't FLY back to the start: don't snap the vines in between
 	}
-	// Actually move the player's body to the new position.
-	Pawn->SetActorLocation(BodyPos, false, nullptr, ETeleportType::TeleportPhysics);
+	// Flow: standing on the ground for more than a third of a second ends the chain. A quick
+	// touch-and-go (landing and hooking straight off again) keeps it.
+	GroundedFor = bGrounded ? GroundedFor + DeltaSeconds : 0.f;
+	if (GroundedFor > 0.35f)
+	{
+		HookChain = 0;
+	}
+
+	// Actually move the player's body. We show a point BETWEEN the last two physics steps
+	// (see "SMOOTH MOTION" in the .h): Accumulator / Step says how far into the next step we are.
+	ShownPos = FMath::Lerp(BodyPosBefore, BodyPos, static_cast<double>(FMath::Clamp(Accumulator / Step, 0.f, 1.f)));
+	Pawn->SetActorLocation(ShownPos, false, nullptr, ETeleportType::TeleportPhysics);
 	LastSetLocation = Pawn->GetActorLocation();
+
+	// Every couple of seconds, forget rocks and vines the endless run has cleared away.
+	AnchorTidyIn -= DeltaSeconds;
+	if (AnchorTidyIn <= 0.f)
+	{
+		AnchorTidyIn = 2.f;
+		Anchors.RemoveAllSwap([](const FAnchor& A) { return !A.Actor.IsValid(); });
+		Vines.RemoveAllSwap([](const TWeakObjectPtr<AGRVine>& V) { return !V.IsValid(); });
+	}
 	SnapVines(CentreBefore, BodyCenter());   // flew through a vine? it breaks
 
 	UpdateBody();                        // body follows your eyes, plays idle / run / air
 	UpdateVisuals();
 	FeelRopeTension();                   // VR: vibrate the controllers by how hard each rope pulls
 	UpdateWind(DeltaSeconds);            // wind sound follows your speed
+	UpdateComfort(DeltaSeconds);         // VR: darker edges at speed
 	if (TestName.StartsWith(TEXT("perf")))
 	{
 		TestFrameTimes.Add(DeltaSeconds);    // perf test: remember how long this frame took
@@ -877,6 +939,11 @@ void AGrappleRig::Simulate(float Dt)
 
 	// CLIMB AND KICK OFF (see the settings in GrappleRig.h). bBoost = the jump/boost button
 	// is held while in the air.
+	// (Fixed 23 Dec: climbing used to switch bBoost itself off to save gas. But the button is
+	// only read once a FRAME and this runs once a STEP, so on any frame with two steps the
+	// second one thought you'd let go and kicked you off the wall. Now the button is left alone
+	// and a separate "burn gas this step" flag is used.)
+	bool bBurnGas = bBoost;
 	{
 		const float Now = GetWorld()->GetTimeSeconds();
 		const bool bOnWall = !bGrounded && Now - WallContactTime < WallGrace;
@@ -894,7 +961,7 @@ void AGrappleRig::Simulate(float Dt)
 			const FVector UpAlong = (FVector::UpVector - WallNormal * FVector::DotProduct(FVector::UpVector, WallNormal)).GetSafeNormal();
 			const FVector Sideways = MoveInput - WallNormal * FVector::DotProduct(MoveInput, WallNormal);   // A/D shuffle along it
 			Velocity = UpAlong * ClimbSpeed + Sideways * 200.f - WallNormal * 60.f;
-			bBoost = false;   // climbing uses no gas
+			bBurnGas = false;   // climbing uses no gas
 		}
 		else if (bClimbing)
 		{
@@ -923,7 +990,7 @@ void AGrappleRig::Simulate(float Dt)
 	}
 
 	// Gas boost: push in the direction the camera is looking, while there's gas left.
-	if (bBoost && Gas > 0.f && !bGrounded)
+	if (bBurnGas && Gas > 0.f && !bGrounded)
 	{
 		const FVector Dir = Camera.IsValid() ? Camera->GetForwardVector() : Pawn->GetActorForwardVector();
 		Velocity += Dir * BoostAccel * Dt;
@@ -1453,7 +1520,7 @@ void AGrappleRig::SetUpBody()
 	}
 	Body = NewObject<USkeletalMeshComponent>(this);
 	Body->SetSkeletalMeshAsset(Mesh);
-	Body->SetRenderCustomDepth(true);   // the anime ink outline (M_AnimeOutline) draws round anything with custom depth
+	// (No ink outline any more: scenery and characters are realistic, see the art rule of 20 Dec.)
 	Body->SetUsingAbsoluteScale(true);
 	Body->SetWorldScale3D(FVector(BodyScale));                    // resize so the shoulders sit below your eyes
 	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);   // the body never blocks anything (physics uses the capsule)
@@ -1482,6 +1549,19 @@ void AGrappleRig::SetUpBody()
 	{
 		const FQuat Tilt(FVector::XAxisVector, FMath::DegreesToRadians(GearTilt));
 		Gear = StrapToBone(GearMesh, HarnessBone, GearOffset, Tilt, GearScale);
+		// Its own material (M_ODMGear_PBR) fails to compile: three texture settings don't match, so
+		// Unreal drew the gear in plain placeholder grey. Scripts/fix_look.py makes a corrected
+		// copy; use that one if it's there.
+		if (Gear)
+		{
+			if (UMaterialInterface* Fixed = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/GrappleRunner/Look/M_GR_ODMGear.M_GR_ODMGear"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+			{
+				for (int32 Slot = 0; Slot < Gear->GetNumMaterials(); ++Slot)
+				{
+					Gear->SetMaterial(Slot, Fixed);
+				}
+			}
+		}
 	}
 
 	// Which thigh piece goes on which leg? Piece A's outer side is +X, so it goes on whichever
@@ -1498,8 +1578,15 @@ void AGrappleRig::SetUpBody()
 		const FVector ThighAt = Body->GetComponentTransform().InverseTransformPosition(Body->GetBoneLocation(Thighs[i]));
 		const bool bPlusX = ThighAt.X > HipsAt.X;
 		const FVector Offset(bPlusX ? ThighHarnessOffset.X : -ThighHarnessOffset.X, ThighHarnessOffset.Y, ThighHarnessOffset.Z);
-		UStaticMeshComponent* Piece = StrapToBone((bPlusX ? ThighHarnessA : ThighHarnessB).LoadSynchronous(),
-			Thighs[i], Offset, FQuat::Identity);
+		// THE ERROR ON EVERY FRAME (open since 10 Nov, found 23 Dec): the imported copy of piece A
+		// is damaged: its size is "not a number" (NaN). The renderer choked on it every single
+		// frame ("InverseFast: non-invertible matrix"). The two pieces are exact mirror images,
+		// so if one is damaged we use the healthy one, flipped sideways (scale -1).
+		UStaticMesh* Mine = (bPlusX ? ThighHarnessA : ThighHarnessB).LoadSynchronous();
+		UStaticMesh* Other = (bPlusX ? ThighHarnessB : ThighHarnessA).LoadSynchronous();
+		const bool bUseOther = !IsHealthyMesh(Mine) && IsHealthyMesh(Other);
+		UStaticMeshComponent* Piece = StrapToBone(bUseOther ? Other : Mine, Thighs[i], Offset, FQuat::Identity,
+			bUseOther ? FVector(-1.f, 1.f, 1.f) : FVector::OneVector);
 		if (i == 0)
 		{
 			ThighHarnessL = Piece;
@@ -1509,6 +1596,18 @@ void AGrappleRig::SetUpBody()
 			ThighHarnessR = Piece;
 		}
 	}
+}
+
+// Is this model safe to draw? A damaged import can have a size that is "not a number" (NaN),
+// and one such model poisons the renderer's maths every frame.
+bool AGrappleRig::IsHealthyMesh(const UStaticMesh* Mesh)
+{
+	if (!Mesh)
+	{
+		return false;
+	}
+	const FBoxSphereBounds B = Mesh->GetBounds();
+	return !B.Origin.ContainsNaN() && !B.BoxExtent.ContainsNaN() && FMath::IsFinite(B.SphereRadius) && B.SphereRadius > 0.f;
 }
 
 // Fixes one harness piece to a bone. The piece is placed upright in the BODY's directions
@@ -1524,6 +1623,11 @@ UStaticMeshComponent* AGrappleRig::StrapToBone(UStaticMesh* Mesh, FName Bone, co
 		{
 			UE_LOG(LogTemp, Warning, TEXT("GrappleRig: harness piece for bone %s not found (run Scripts/import_harness.py)"), *Bone.ToString());
 		}
+		return nullptr;
+	}
+	if (!IsHealthyMesh(Mesh))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("GrappleRig: %s is damaged (its size isn't a number): left out. Import it again with Scripts/import_harness.py"), *Mesh->GetName());
 		return nullptr;
 	}
 	UStaticMeshComponent* Part = NewObject<UStaticMeshComponent>(this);
@@ -1550,7 +1654,7 @@ void AGrappleRig::UpdateBody()
 	const FRotator Facing(0.f, View.Yaw, 0.f);
 	const FVector Eyes = Camera.IsValid() ? Camera->GetComponentLocation() : BodyCenter();
 	// Feet under the eyes, nudged back so the camera sits just in front of the (hidden) face.
-	const FVector Feet(Eyes.X, Eyes.Y, BodyPos.Z);
+	const FVector Feet(Eyes.X, Eyes.Y, ShownPos.Z);   // the smoothed height, so the legs don't judder against the view
 	Body->SetWorldLocationAndRotation(Feet - Facing.Vector() * BodyBehindEyes,
 		FRotator(0.f, View.Yaw - 90.f, 0.f));                        // Paragon meshes face +Y, so turn by -90
 
@@ -1751,6 +1855,16 @@ static void RunGrappleTest(const TArray<FString>& Args, UWorld* World)
 	}
 	UE_LOG(LogTemp, Warning, TEXT("gr.Test: no GrappleRig in this level"));
 }
+
+// gr.Hud 1 / gr.Hud 0 : the test text in the corner of the screen (speed, gas, weapon, controls).
+static FAutoConsoleCommandWithWorldAndArgs GGrappleHudCommand(TEXT("gr.Hud"), TEXT("gr.Hud 1 or 0: test text in the corner"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		for (TActorIterator<AGrappleRig> It(World); World && It; ++It)
+		{
+			It->bShowDebugHud = Args.Num() == 0 || FCString::Atoi(*Args[0]) != 0;
+		}
+	}));
 
 static FAutoConsoleCommandWithWorldAndArgs GGrappleTestCommand(
 	TEXT("gr.Test"),

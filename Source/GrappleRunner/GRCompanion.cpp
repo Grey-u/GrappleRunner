@@ -254,6 +254,10 @@ void AGRCompanion::Watch(float Dt)
 	bWasLow = Frac < 0.25f;
 
 	// You sliced a canister (not every time, or it gets repetitive).
+	if (AGRGasPod::SlicedThisRun < LastPods)
+	{
+		LastPods = 0;   // a new run started and the count went back to zero
+	}
 	if (AGRGasPod::SlicedThisRun > LastPods)
 	{
 		if (FMath::FRand() < 0.4f)
@@ -267,8 +271,11 @@ void AGRCompanion::Watch(float Dt)
 	if (AGREndlessSpawner* S = Spawner.Get())
 	{
 		const float D = S->GetDistance();
-		if (D + 20.f < LastDistance)
+		if (S->GetRunNumber() != RunSeen)   // you fell and a new run began
 		{
+			RunSeen = S->GetRunNumber();
+			LastDistance = 0.f;
+			CaveSaid = -1;                  // the caves are new, so they can be called out again
 			SaidOnce.Reset();
 			Say(TEXT("Fell"));
 		}

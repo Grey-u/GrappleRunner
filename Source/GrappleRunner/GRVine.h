@@ -79,7 +79,7 @@ private:
 	bool bSnapped = false;
 	int32 CutPiece = 0;
 	float SnapAge = 0.f;
-	FVector RestEnd[2];        // where each half's loose end comes to rest (relative to the actor)
-	FVector SwingKick[2];      // how far each loose end is thrown at first (the player's push)
+	FVector RestEnd[2] = { FVector::ZeroVector, FVector::ZeroVector };        // where each half's loose end comes to rest (relative to the actor)
+	FVector SwingKick[2] = { FVector::ZeroVector, FVector::ZeroVector };      // how far each loose end is thrown at first (the player's push)
 	void PoseHalves();         // bend the pieces of both halves into their hanging curves
 };

@@ -13,6 +13,9 @@
 //  swims around when you look about. Glance down a little and it's there.
 //  In VR it sits on your left wrist instead, so you look at it like a watch.
 //
+//  IN AN ENDLESS RUN it also shows, under the gas: how far you've got, your FLOW multiplier
+//  (hooks in a row without standing on the ground), your score and your best score.
+//
 //  COLOURS
 //  Green when more than half full, orange below half, red below a fifth (and it pulses).
 //  A gas canister you slice bursts in the gauge's colour at that moment (ColourFor).
@@ -28,6 +31,7 @@
 #include "GRGasGauge.generated.h"
 
 class AGrappleRig;
+class AGREndlessSpawner;
 class UWidgetComponent;
 class SWidget;
 
@@ -61,6 +65,11 @@ protected:
 private:
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UWidgetComponent> Panel;
 	TWeakObjectPtr<AGrappleRig> Rig;
+	TWeakObjectPtr<class AGRArsenal> Weapons;   // for the ammo count
+	TWeakObjectPtr<AGREndlessSpawner> Run;   // set only while an endless run is going (it knows the distance and score)
+	float FlowPop = 0.f;                     // 1 -> 0: the flow number swells for a moment when it goes up
+	int32 LastFlow = 1;
+	void WatchRun(float DeltaSeconds);
 	TSharedPtr<SWidget> Root;
 	float Shown = 1.f;        // the fraction the bar shows (eases toward the real value)
 	float FlashLeft = 0.f;    // seconds of refill flash left

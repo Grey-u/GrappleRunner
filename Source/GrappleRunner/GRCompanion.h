@@ -87,6 +87,7 @@ private:
 	int32 LastPods = 0;
 	bool bWasLow = false, bWasEmpty = false;
 	int32 CaveSaid = -1;
+	int32 RunSeen = 0;               // which run it is (see AGREndlessSpawner::GetRunNumber)
 	FVector RopeAnchor = FVector::ZeroVector;
 
 	// ---- swinging (14 Nov: real swings instead of floating on a spring, which looked glitchy) ----

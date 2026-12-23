@@ -20,6 +20,9 @@
 //       two pieces and fills the open faces ("caps") so they don't look hollow.
 //    4. The piece above the cut gets physics: it falls, rolls and lands. The piece below
 //       (the stump) stays where it was.
+//    GRASS is different: slicing thousands of blades of grass one clump at a time is slow, and
+//    in a finished (packaged) game Unreal doesn't let us read a model unless it was saved with
+//    "Allow CPU Access". So grass clumps are simply cut short, like mowing. Same look, instant.
 //    Falling pieces vanish after PieceLifeSeconds so the world doesn't fill up with logs.
 //
 //  WHY IT KEEPS ITS OWN LIST (instead of asking the physics engine)
@@ -69,6 +72,9 @@ public:
 	void BladePass(const FVector& FromA, const FVector& FromB, const FVector& ToA, const FVector& ToB,
 		float Damage, int32 SwingId, TArray<FGRCutResult>& Out);
 
+	// "Something new is growing on this actor": its plants are written down over the next frames.
+	void NoteActor(AActor* Actor) { NewActors.Add(Actor); }
+
 	// ---- What can be cut ----
 	UPROPERTY(EditAnywhere, Category = "Cutting") float MaxCutSize = 3000.f;       // anything bigger than 30 m is never cut
 	UPROPERTY(EditAnywhere, Category = "Cutting") float MaxBlobSize = 450.f;       // chunky things wider than 4.5 m (cliffs, walls) can't be cut...
@@ -115,6 +121,14 @@ private:
 	// Falling pieces and when they were made
 	struct FPiece { TWeakObjectPtr<UProceduralMeshComponent> Mesh; float Born = 0.f; };
 	TArray<FPiece> Pieces;
+
+	// Entries whose object is gone (an island behind you was cleared away) are wiped and their
+	// places reused, a few per frame. Without this the list grew for as long as you kept running.
+	TArray<int32> FreePlaces;
+	int32 SweepAt = 0;
+	void SweepOldEntries(int32 HowMany);
+	void FileInGrid(int32 Index, bool bAdd);   // add to / take out of every grid square it touches
+	void Mow(FEntry& E);                       // grass: just cut it short
 
 	void ScanWorld();
 	void AddActor(AActor* Actor);

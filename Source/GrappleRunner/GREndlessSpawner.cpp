@@ -22,8 +22,10 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/GameModeBase.h"
+#include "GRSettings.h"         // your saved best run
 #include "GRVine.h"
 #include "GrappleRig.h"
+#include "HAL/PlatformTime.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/Paths.h"
 
@@ -187,12 +189,9 @@ void AGREndlessSpawner::BeginPlay()
 	{
 		Rig->UseEndlessRules();
 	}
-	// Three gas orbs straight ahead of where you start, so you see what they are at once.
-	for (int32 i = 0; i < 3; ++i)
-	{
-		const FVector At = StartTop + FVector(900.f + i * 1100.f, Rng.FRandRange(-300.f, 300.f), 250.f + i * 100.f);
-		GetWorld()->SpawnActor<AGRGasPod>(At, FRotator::ZeroRotator);
-	}
+	PlaceStartPods();
+	Best = GRSettings::GetFloat(TEXT("BestDistance"), 0.f);     // your saved records
+	BestScore = GRSettings::GetFloat(TEXT("BestScore"), 0.f);
 	if (bPartnerWanted)
 	{
 		GetWorld()->SpawnActor<AGRCompanion>();
@@ -219,6 +218,108 @@ void AGREndlessSpawner::BeginPlay()
 			}
 		}
 	}
+	LoadEverything();
+	SeenFalls = Rig.IsValid() ? Rig->GetFalls() : 0;
+}
+
+// Three gas canisters straight ahead of where you start, so you see what they are at once.
+void AGREndlessSpawner::PlaceStartPods()
+{
+	for (TWeakObjectPtr<AActor>& Old : StartPods)
+	{
+		if (Old.IsValid())
+		{
+			Old->Destroy();
+		}
+	}
+	StartPods.Reset();
+	for (int32 i = 0; i < 3; ++i)
+	{
+		const FVector At = StartTop + FVector(900.f + i * 1100.f, Rng.FRandRange(-300.f, 300.f), 250.f + i * 100.f);
+		StartPods.Add(GetWorld()->SpawnActor<AGRGasPod>(At, FRotator::ZeroRotator));
+	}
+}
+
+// Load every model and effect a run uses, once, and hold on to it. Unreal throws away anything
+// nobody is holding, so between chunks things were being unloaded and loaded again: a hitch.
+void AGREndlessSpawner::LoadEverything()
+{
+	auto Keep = [this](UObject* O) { if (O) { KeepLoaded.AddUnique(O); } };
+	for (const TSoftClassPtr<AActor>& T : IslandTypes) { Keep(T.LoadSynchronous()); }
+	for (const TArray<TSoftObjectPtr<UStaticMesh>>* List : { &RockMeshes, &TreeMeshes, &FernMeshes, &RuinMeshes, &RootMeshes, &CaveMeshes })
+	{
+		for (const TSoftObjectPtr<UStaticMesh>& M : *List) { Keep(M.LoadSynchronous()); }
+	}
+	for (const FSolidSwap& S : SolidSwaps)
+	{
+		for (const TCHAR* N : S.New) { Keep(LoadSolid(N)); }
+	}
+	Keep(WaterMaterial.LoadSynchronous());
+	Keep(WaterfallFX.LoadSynchronous());
+	Keep(WaterfallCurtainFX.LoadSynchronous());
+	Keep(IslandRockMaterial.LoadSynchronous());
+	for (const TCHAR* Fx : { TEXT("/Game/Free_Spells/VFX_Niagara/NS_Free_Spells_Explosion.NS_Free_Spells_Explosion"),
+		TEXT("/Game/Free_Spells/VFX_Niagara/NS_Free_Spells_LevelUp.NS_Free_Spells_LevelUp") })
+	{
+		Keep(LoadObject<UNiagaraSystem>(nullptr, Fx));
+	}
+}
+
+int32 AGREndlessSpawner::GetFlow() const
+{
+	const int32 Chain = Rig.IsValid() ? Rig->GetHookChain() : 0;
+	return FMath::Clamp(1 + Chain / FMath::Max(1, HooksPerFlow), 1, FMath::Max(1, MaxFlow));
+}
+
+// The run is over (you fell and are back at the start): save the records and start fresh.
+void AGREndlessSpawner::EndRun(const FVector& At)
+{
+	UE_LOG(LogTemp, Log, TEXT("Endless: run over. %.0f m, score %.0f (best %.0f m, score %.0f)"), Distance, Score, Best, BestScore);
+	if (Distance > Best)
+	{
+		Best = Distance;
+		GRSettings::SetFloat(TEXT("BestDistance"), Best);
+	}
+	if (Score > BestScore)
+	{
+		BestScore = Score;
+		GRSettings::SetFloat(TEXT("BestScore"), BestScore);
+	}
+	ClearChunks();
+	LastTop = StartTop;
+	ChunkCount = 0;
+	FurthestX = StartX = static_cast<float>(At.X);
+	Distance = Score = 0.f;
+	LastMilestone = 0;
+	AGRLootOrb::CollectedThisRun = 0;
+	AGRGasPod::SlicedThisRun = 0;
+	CaveCentres.Reset();
+	PlaceStartPods();
+	++RunNumber;
+	bStarted = false;   // build the first stretch again straight away
+}
+
+// Do building steps until the time is up (always at least one, so it can never get stuck).
+void AGREndlessSpawner::WorkOnSteps(double Milliseconds)
+{
+	const double Started = FPlatformTime::Seconds();
+	while (NextStep < Steps.Num())
+	{
+		FStep Step = MoveTemp(Steps[NextStep++]);
+		if (Step.Chunk.IsValid() && !Step.Chunk->bGone)
+		{
+			Step.Do();
+		}
+		if ((FPlatformTime::Seconds() - Started) * 1000.0 >= Milliseconds)
+		{
+			break;
+		}
+	}
+	if (NextStep >= Steps.Num())
+	{
+		Steps.Reset();
+		NextStep = 0;
+	}
 }
 
 void AGREndlessSpawner::Tick(float DeltaSeconds)
@@ -229,37 +330,60 @@ void AGREndlessSpawner::Tick(float DeltaSeconds)
 		return;
 	}
 	const FVector P = Rig->GetBodyPosition();
-	if (FurthestX == 0.f)
-	{
-		StartX = P.X;          // the run starts wherever the player first stands
-		FurthestX = P.X;
-	}
-	// Fell into the mist and respawned at the start? That run is over: keep the best, start again.
-	if (P.X < FurthestX - 20000.f)
-	{
-		Best = FMath::Max(Best, Distance);
-		ClearChunks();
-		LastTop = StartTop;
-		FurthestX = P.X;
-		Distance = 0.f;
-		LastMilestone = 0;
-		AGRLootOrb::CollectedThisRun = 0;
-		AGRGasPod::SlicedThisRun = 0;
-		CaveCentres.Reset();
-	}
-	FurthestX = FMath::Max(FurthestX, static_cast<float>(P.X));
-	Distance = FMath::Max(0.f, (FurthestX - StartX) / 100.f);
 
-	// Build ahead (a few chunks a frame at most, to avoid a hitch), remove far behind.
-	for (int32 Built = 0; LastTop.X < P.X + BuildAhead && Built < 2; ++Built)
+	// Did you fall into the mist (or press R)? The rig counts every respawn. (It used to be
+	// guessed from "you jumped back more than 200 m", so a fall before 200 m never ended the
+	// run: your distance stayed and the old chunks were still there.)
+	if (Rig->GetFalls() != SeenFalls)
+	{
+		SeenFalls = Rig->GetFalls();
+		if (bStarted)
+		{
+			EndRun(P);
+		}
+	}
+	if (!bStarted)
+	{
+		bStarted = true;
+		StartX = static_cast<float>(P.X);      // the run starts wherever you first stand
+		FurthestX = StartX;
+		// Nothing exists yet, so build the whole first stretch now (you're standing still, a
+		// short pause here doesn't matter).
+		for (int32 i = 0; i < 20 && LastTop.X < P.X + BuildAhead; ++i)
+		{
+			BuildChunk();
+		}
+		WorkOnSteps(1.0e6);
+	}
+
+	// Distance and score: only NEW ground counts, times your flow.
+	FurthestX = FMath::Max(FurthestX, static_cast<float>(P.X));
+	const float Now = FMath::Max(0.f, (FurthestX - StartX) / 100.f);
+	Score += FMath::Max(0.f, Now - Distance) * GetFlow();
+	Distance = Now;
+
+	// Build ahead. Start a new chunk only when the last one is finished, unless you're so fast
+	// that the end of the world is getting close (100 m): then hurry.
+	const bool bHurry = LastTop.X < P.X + 10000.f;
+	if (LastTop.X < P.X + BuildAhead && (Steps.Num() == 0 || bHurry))
 	{
 		BuildChunk();
 	}
+	WorkOnSteps(bHurry ? BuildMsPerFrame * 4.0 : BuildMsPerFrame);
+
+	// Remove what's far behind, and work out how low you can fall here.
+	float LowestTop = TNumericLimits<float>::Max();
+	if (P.X < StartTop.X + 12000.f)
+	{
+		LowestTop = static_cast<float>(StartTop.Z);
+	}
 	for (int32 i = Chunks.Num() - 1; i >= 0; --i)
 	{
-		if (Chunks[i].X < P.X - RemoveBehind)
+		FChunk& C = *Chunks[i];
+		if (C.X < P.X - RemoveBehind)
 		{
-			for (TWeakObjectPtr<AActor>& A : Chunks[i].Actors)
+			C.bGone = true;
+			for (TWeakObjectPtr<AActor>& A : C.Actors)
 			{
 				if (A.IsValid())
 				{
@@ -267,7 +391,16 @@ void AGREndlessSpawner::Tick(float DeltaSeconds)
 				}
 			}
 			Chunks.RemoveAt(i);
+			continue;
 		}
+		if (FMath::Abs(C.X - P.X) < 12000.f)
+		{
+			LowestTop = FMath::Min(LowestTop, C.TopZ);
+		}
+	}
+	if (LowestTop < TNumericLimits<float>::Max())
+	{
+		Rig->SetKillHeight(LowestTop - FallDepth);
 	}
 
 	// Milestones (100, 250, 500 m, then every 500 m): a level-up burst of light around you.
@@ -280,12 +413,8 @@ void AGREndlessSpawner::Tick(float DeltaSeconds)
 			UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), Fx, P, FRotator::ZeroRotator);
 		}
 	}
-
-	if (GEngine)
-	{
-		GEngine->AddOnScreenDebugMessage(4205, 0.f, FColor(255, 214, 160),   // 4205: its own line (4202 is the weapon status)
-			FString::Printf(TEXT("ENDLESS   %d m      best %d m      orbs %d"), FMath::RoundToInt(Distance), FMath::RoundToInt(FMath::Max(Best, Distance)), AGRLootOrb::CollectedThisRun));
-	}
+	// (Distance, flow and score are drawn on the gauge at your wrist / hip: no text stuck to
+	// the screen, which is uncomfortable in VR. See GRGasGauge.)
 }
 
 UStaticMesh* AGREndlessSpawner::Pick(const TArray<TSoftObjectPtr<UStaticMesh>>& List)
@@ -342,18 +471,34 @@ bool AGREndlessSpawner::GroundOn(AActor* Island, float X, float Y, FVector& OutP
 	return true;
 }
 
+// Plans one chunk. The island itself is made now (everything else depends on how big it turns
+// out); every rock, tree, canister and vine becomes a "step" that WorkOnSteps does a little later.
 void AGREndlessSpawner::BuildChunk()
 {
-	FChunk C;
+	TSharedPtr<FChunk> Chunk = MakeShared<FChunk>();
+	FChunk& C = *Chunk;
+	auto Later = [this, Chunk](TFunction<void()> Do) { Steps.Add({ Chunk, MoveTemp(Do) }); };
+
 	// Is this gap a cave? Decided first: a cave gap is made longer so the cave fits between
 	// the islands without cutting into them.
+	// (Fixed 23 Dec: this only checked that the LIST of caves had names in it. The cave models
+	// weren't imported, so every third gap got 90 m longer with no rocks and no cave: impossible
+	// to cross. Now the model must really load, or it's an ordinary gap.)
 	++ChunkCount;
-	const bool bCave = CaveEvery > 0 && ChunkCount % CaveEvery == 0 && CaveMeshes.Num() > 0;
+	UStaticMesh* CaveMesh = (CaveEvery > 0 && ChunkCount % CaveEvery == 0) ? Pick(CaveMeshes) : nullptr;
+	const bool bCave = CaveMesh != nullptr;
 	// ---- where the next island goes
-	const float X = LastTop.X + Rng.FRandRange(IslandGap.X, IslandGap.Y) + (bCave ? CaveGapExtra : 0.f);
-	const float Y = FMath::Clamp(static_cast<float>(LastTop.Y) + Rng.FRandRange(-1500.f, 1500.f), static_cast<float>(StartTop.Y) - SideDrift, static_cast<float>(StartTop.Y) + SideDrift);
-	const float Z = FMath::Max(static_cast<float>(LastTop.Z) + Rng.FRandRange(Rise.X, Rise.Y), static_cast<float>(StartTop.Z) - 1500.f);
+	const FVector Before = LastTop;
+	const float X = Before.X + Rng.FRandRange(IslandGap.X, IslandGap.Y) + (bCave ? CaveGapExtra : 0.f);
+	const float Y = FMath::Clamp(static_cast<float>(Before.Y) + Rng.FRandRange(-1500.f, 1500.f), static_cast<float>(StartTop.Y) - SideDrift, static_cast<float>(StartTop.Y) + SideDrift);
+	const float Z = FMath::Max(static_cast<float>(Before.Z) + Rng.FRandRange(Rise.X, Rise.Y), static_cast<float>(StartTop.Z) - 1500.f);
+	const FVector Top(X, Y, Z);
 	C.X = X;
+	C.TopZ = Z;
+	// Move on now, whatever happens below: if an island ever failed to load, this used to try
+	// the same spot again twice a frame for ever.
+	LastTop = Top;
+	Chunks.Add(Chunk);
 
 	AActor* Island = nullptr;
 	if (IslandTypes.Num())
@@ -365,155 +510,169 @@ void AGREndlessSpawner::BuildChunk()
 			Island = GetWorld()->SpawnActor<AActor>(Cls, FVector(X, Y, Z), FRotator(0.f, Rng.FRandRange(0.f, 360.f), 0.f), SP);
 		}
 	}
-	if (!Island)
+	FVector E(1500.f, 1500.f, 1500.f);   // half its size
+	if (Island)
 	{
-		return;
+		// size it, then lift or lower it so its top is at Z
+		FVector O;
+		Island->GetActorBounds(false, O, E);
+		const float S = Rng.FRandRange(IslandWidth.X, IslandWidth.Y) / FMath::Max(1.f, 2.f * static_cast<float>(FMath::Max(E.X, E.Y)));
+		Island->SetActorScale3D(Island->GetActorScale3D() * S);
+		Island->GetActorBounds(false, O, E);
+		Island->AddActorWorldOffset(FVector(0.f, 0.f, Z - static_cast<float>(O.Z + E.Z)));
+		Island->Tags.Add(FName(TEXT("LandingIsland")));
+		Solidify(Island);   // its stalactites, roots and overgrowth sheets become solid pieces
+		C.Actors.Add(Island);
 	}
-	// size it, then lift or lower it so its top is at Z
-	FVector O, E;
-	Island->GetActorBounds(false, O, E);
-	const float S = Rng.FRandRange(IslandWidth.X, IslandWidth.Y) / FMath::Max(1.f, 2.f * static_cast<float>(FMath::Max(E.X, E.Y)));
-	Island->SetActorScale3D(Island->GetActorScale3D() * S);
-	Island->GetActorBounds(false, O, E);
-	Island->AddActorWorldOffset(FVector(0.f, 0.f, Z - static_cast<float>(O.Z + E.Z)));
-	Island->Tags.Add(FName(TEXT("LandingIsland")));
-	Solidify(Island);   // its stalactites, roots and overgrowth sheets become solid pieces
-	C.Actors.Add(Island);
-	if (AGRStylizedNature* Nature = AGRStylizedNature::Get())
-	{
-		Nature->DressRock(Island, 15000);   // a dense meadow on top, moss down the sides
-	}
-	const FVector Top(X, Y, Z);
 
-	// ---- grapple rocks along the gap, 11-21 m above the line between the islands
-	//      (every CaveEvery-th gap is a floating cave instead of open rocks)
-	const float Span = static_cast<float>(Top.X - LastTop.X);
+	// ---- STEP 1: grapple rocks along the gap, 11-21 m above the line between the islands.
+	//      They come first because without them you can't cross.
+	const float Span = static_cast<float>(Top.X - Before.X);
 	const float CaveFrom = 0.15f, CaveTo = 0.85f;   // the cave fills the middle of the gap
+	auto Rock = [this, Chunk, Later](const FVector& At, float Width)
+	{
+		Later([this, Chunk, At, Width] { AddAnchorRock(Pick(RockMeshes), At, Width, *Chunk); });
+	};
 	for (float T = Rng.FRandRange(AnchorSpacing.X, AnchorSpacing.Y); T < Span - 600.f; T += Rng.FRandRange(AnchorSpacing.X, AnchorSpacing.Y))
 	{
 		if (bCave && T > Span * CaveFrom - 300.f && T < Span * CaveTo + 300.f)
 		{
 			continue;   // the cave's ceiling gives the hooks here
 		}
-		const FVector Line = FMath::Lerp(LastTop, Top, T / Span);
+		const FVector Line = FMath::Lerp(Before, Top, T / Span);
 		const FVector At = Line + FVector(0.f, Rng.FRandRange(-500.f, 500.f), Rng.FRandRange(AnchorHeight.X, AnchorHeight.Y));
-		AddAnchorRock(Pick(RockMeshes), At, Rng.FRandRange(AnchorSize.X, AnchorSize.Y), C);
+		Rock(At, Rng.FRandRange(AnchorSize.X, AnchorSize.Y));
 		if (Rng.FRand() < SideRockChance)   // an extra rock off to one side: a choice of line
 		{
 			const float SideWays = (Rng.FRand() < 0.5f ? -1.f : 1.f) * Rng.FRandRange(900.f, 1400.f);
-			AddAnchorRock(Pick(RockMeshes), At + FVector(Rng.FRandRange(-200.f, 200.f), SideWays, Rng.FRandRange(-300.f, 300.f)),
-				Rng.FRandRange(AnchorSize.X, AnchorSize.Y) * 0.85f, C);
+			Rock(At + FVector(Rng.FRandRange(-200.f, 200.f), SideWays, Rng.FRandRange(-300.f, 300.f)), Rng.FRandRange(AnchorSize.X, AnchorSize.Y) * 0.85f);
 		}
 		if (Rng.FRand() < HighRockChance)   // a higher rock above the line: more to swing on, and a high road
 		{
-			AddAnchorRock(Pick(RockMeshes), At + FVector(Rng.FRandRange(-300.f, 300.f), Rng.FRandRange(-700.f, 700.f), Rng.FRandRange(700.f, 1100.f)),
-				Rng.FRandRange(AnchorSize.X, AnchorSize.Y) * 0.8f, C);
+			Rock(At + FVector(Rng.FRandRange(-300.f, 300.f), Rng.FRandRange(-700.f, 700.f), Rng.FRandRange(700.f, 1100.f)), Rng.FRandRange(AnchorSize.X, AnchorSize.Y) * 0.8f);
 		}
 	}
 	if (bCave)
 	{
-		BuildCave(FMath::Lerp(LastTop, Top, CaveFrom), FMath::Lerp(LastTop, Top, CaveTo), C);
+		const FVector In = FMath::Lerp(Before, Top, CaveFrom), Out = FMath::Lerp(Before, Top, CaveTo);
+		Later([this, Chunk, CaveMesh, In, Out] { BuildCave(CaveMesh, In, Out, *Chunk); });
 	}
 
-	// ---- loot: a trail of orbs along a good swing line now and then (fly through to collect)
+	// ---- STEP 2: loot. A trail of orbs along a good swing line now and then (fly through to collect)
 	if (Rng.FRand() < OrbTrailChance)
 	{
 		const float T0 = Rng.FRandRange(0.2f, 0.5f);
 		const FVector Side(0.f, Rng.FRandRange(-300.f, 300.f), 0.f);
 		for (int32 i = 0; i < 6; ++i)
 		{
-			const float T = T0 + i * 0.05f;
-			const FVector At = FMath::Lerp(LastTop, Top, T) + Side + FVector(0.f, 0.f, 600.f + 350.f * FMath::Sin(i / 5.f * PI));   // a gentle arc
-			if (AGRLootOrb* Orb = GetWorld()->SpawnActor<AGRLootOrb>(At, FRotator::ZeroRotator))
-			{
-				C.Actors.Add(Orb);
-			}
+			const FVector At = FMath::Lerp(Before, Top, T0 + i * 0.05f) + Side + FVector(0.f, 0.f, 600.f + 350.f * FMath::Sin(i / 5.f * PI));   // a gentle arc
+			Later([this, Chunk, At] { Chunk->Actors.Add(GetWorld()->SpawnActor<AGRLootOrb>(At, FRotator::ZeroRotator)); });
 		}
 	}
-
-	// ---- glowing gas canisters to slice, at swinging height along the gap (a cave gets one inside)
+	// ...and glowing gas canisters to slice, at swinging height along the gap (a cave gets one inside)
 	const int32 PodCount = Rng.RandRange(PodsPerGap.X, PodsPerGap.Y);
 	for (int32 i = 0; i < PodCount; ++i)
 	{
 		const float T = (i + Rng.FRandRange(0.25f, 0.75f)) / FMath::Max(1, PodCount);
-		const FVector At = FMath::Lerp(LastTop, Top, T) + FVector(0.f, Rng.FRandRange(-450.f, 450.f), Rng.FRandRange(PodHeight.X, PodHeight.Y));
-		if (AGRGasPod* Pod = GetWorld()->SpawnActor<AGRGasPod>(At, FRotator::ZeroRotator))
-		{
-			C.Actors.Add(Pod);
-		}
+		const FVector At = FMath::Lerp(Before, Top, T) + FVector(0.f, Rng.FRandRange(-450.f, 450.f), Rng.FRandRange(PodHeight.X, PodHeight.Y));
+		Later([this, Chunk, At] { Chunk->Actors.Add(GetWorld()->SpawnActor<AGRGasPod>(At, FRotator::ZeroRotator)); });
+	}
+	if (!Island)
+	{
+		return;   // no island model: at least the rocks are there to swing on
 	}
 
-	// ---- the island's top: trees, ferns, one overgrown ruin, and a vine between two trees
-	TArray<FVector> TreeSpots;
-	auto RandomTop = [&](FVector& Out)
+	// ---- STEP 3: the island's top: trees, ferns, one overgrown ruin, and a vine between two trees
+	TWeakObjectPtr<AActor> Ground = Island;
+	// Finds a random spot on the island's top (up to 12 tries). False if there wasn't one.
+	auto RandomTop = [this, Ground, X, Y, E](FVector& Out)
 	{
-		for (int32 Try = 0; Try < 12; ++Try)
+		for (int32 Try = 0; Ground.IsValid() && Try < 12; ++Try)
 		{
-			if (GroundOn(Island, X + Rng.FRandRange(-0.6f, 0.6f) * static_cast<float>(E.X), Y + Rng.FRandRange(-0.6f, 0.6f) * static_cast<float>(E.Y), Out))
+			if (GroundOn(Ground.Get(), X + Rng.FRandRange(-0.6f, 0.6f) * static_cast<float>(E.X), Y + Rng.FRandRange(-0.6f, 0.6f) * static_cast<float>(E.Y), Out))
 			{
 				return true;
 			}
 		}
 		return false;
 	};
-	FVector Spot;
+	TSharedRef<TArray<FVector>> TreeSpots = MakeShared<TArray<FVector>>();   // shared by the steps below
 	for (int32 i = 0; i < TreesPerIsland; ++i)
 	{
-		UStaticMesh* TreeMesh = Pick(TreeMeshes);
-		AActor* Tree = RandomTop(Spot) ? SpawnMesh(TreeMesh, Spot, FRotator(0.f, Rng.FRandRange(0.f, 360.f), 0.f), Rng.FRandRange(800.f, 1400.f), true, C) : nullptr;
-		if (AStaticMeshActor* TreeActor = Cast<AStaticMeshActor>(Tree))
+		Later([this, Chunk, RandomTop, TreeSpots]
 		{
-			AGRStylizedNature::ApplyGenshinLook(TreeActor->GetStaticMeshComponent(), TreeMesh);   // glowing Genshin leaves
-		}
-		if (Tree)
-		{
-			TreeSpots.Add(Spot);
-		}
+			FVector Spot;
+			UStaticMesh* TreeMesh = Pick(TreeMeshes);
+			if (!RandomTop(Spot))
+			{
+				return;
+			}
+			if (AStaticMeshActor* Tree = Cast<AStaticMeshActor>(SpawnMesh(TreeMesh, Spot, FRotator(0.f, Rng.FRandRange(0.f, 360.f), 0.f), Rng.FRandRange(800.f, 1400.f), true, *Chunk)))
+			{
+				AGRStylizedNature::ApplyGenshinLook(Tree->GetStaticMeshComponent(), TreeMesh);   // (only changes the old StyleHex trees)
+				TreeSpots->Add(Spot);
+			}
+		});
 	}
 	for (int32 i = 0; i < FernsPerIsland; ++i)
 	{
-		if (RandomTop(Spot))
+		Later([this, Chunk, RandomTop]
 		{
-			SpawnMesh(Pick(FernMeshes), Spot, FRotator(0.f, Rng.FRandRange(0.f, 360.f), 0.f), Rng.FRandRange(110.f, 200.f), false, C);
-		}
-	}
-	if (RandomTop(Spot))
-	{
-		if (AActor* Ruin = SpawnMesh(Pick(RuinMeshes), Spot, FRotator(0.f, Rng.FRandRange(0.f, 360.f), 0.f), Rng.FRandRange(450.f, 700.f), true, C))
-		{
-			FVector RO, RE;
-			Ruin->GetActorBounds(false, RO, RE);
-			if (AActor* Hang = SpawnMesh(Pick(RootMeshes), FVector(RO.X, RO.Y, RO.Z), FRotator(0.f, Rng.FRandRange(0.f, 360.f), 0.f),
-				-1.6f * static_cast<float>(FMath::Max(RE.X, RE.Y)), false, C))
+			FVector Spot;
+			if (RandomTop(Spot))
 			{
-				// lift it so the knot of the roots sits on top of the ruin and the roots drape down it
-				FVector HO, HE;
-				Hang->GetActorBounds(false, HO, HE);
-				Hang->AddActorWorldOffset(FVector(0.f, 0.f, static_cast<float>((RO.Z + RE.Z) - (HO.Z + HE.Z)) + 20.f));
+				SpawnMesh(Pick(FernMeshes), Spot, FRotator(0.f, Rng.FRandRange(0.f, 360.f), 0.f), Rng.FRandRange(110.f, 200.f), false, *Chunk);
 			}
-		}
+		});
 	}
-	if (TreeSpots.Num() >= 2)
+	Later([this, Chunk, RandomTop]
 	{
-		const FVector A = TreeSpots[0] + FVector(0.f, 0.f, 900.f);
-		const FVector B = TreeSpots[1] + FVector(0.f, 0.f, 850.f);
+		FVector Spot;
+		AActor* Ruin = RandomTop(Spot) ? SpawnMesh(Pick(RuinMeshes), Spot, FRotator(0.f, Rng.FRandRange(0.f, 360.f), 0.f), Rng.FRandRange(450.f, 700.f), true, *Chunk) : nullptr;
+		if (!Ruin)
+		{
+			return;
+		}
+		FVector RO, RE;
+		Ruin->GetActorBounds(false, RO, RE);
+		if (AActor* Hang = SpawnMesh(Pick(RootMeshes), FVector(RO.X, RO.Y, RO.Z), FRotator(0.f, Rng.FRandRange(0.f, 360.f), 0.f),
+			-1.6f * static_cast<float>(FMath::Max(RE.X, RE.Y)), false, *Chunk))
+		{
+			// lift it so the knot of the roots sits on top of the ruin and the roots drape down it
+			FVector HO, HE;
+			Hang->GetActorBounds(false, HO, HE);
+			Hang->AddActorWorldOffset(FVector(0.f, 0.f, static_cast<float>((RO.Z + RE.Z) - (HO.Z + HE.Z)) + 20.f));
+		}
+	});
+	Later([this, Chunk, TreeSpots]
+	{
+		if (TreeSpots->Num() < 2)
+		{
+			return;
+		}
+		const FVector A = (*TreeSpots)[0] + FVector(0.f, 0.f, 900.f);
+		const FVector B = (*TreeSpots)[1] + FVector(0.f, 0.f, 850.f);
 		// "Deferred" spawn: set the vine's end BEFORE it's built, so it's built just once.
-		AGRVine* Vine = GetWorld()->SpawnActorDeferred<AGRVine>(AGRVine::StaticClass(), FTransform(A));
-		if (Vine)
+		if (AGRVine* Vine = GetWorld()->SpawnActorDeferred<AGRVine>(AGRVine::StaticClass(), FTransform(A)))
 		{
 			Vine->EndPoint = B - A;
 			Vine->Sag = static_cast<float>((B - A).Size()) * 0.18f;
 			Vine->FinishSpawning(FTransform(A));
-			C.Actors.Add(Vine);
+			Chunk->Actors.Add(Vine);
 			if (Rig.IsValid())
 			{
 				Rig->AddVine(Vine);
 			}
 		}
-	}
-
-	LastTop = Top;
-	Chunks.Add(MoveTemp(C));
+	});
+	// ---- STEP 4: a dense meadow on top (AGRStylizedNature has its own to-do list for this)
+	Later([Ground]
+	{
+		if (AGRStylizedNature* Nature = AGRStylizedNature::Get())
+		{
+			Nature->DressRock(Ground.Get(), 15000);
+		}
+	});
 }
 
 // One floating grapple rock: sized by width, its middle on At, tagged so hooks and the aim
@@ -633,7 +792,7 @@ void AGREndlessSpawner::Solidify(AActor* Actor)
 	}
 }
 
-void AGREndlessSpawner::BuildCave(const FVector& From, const FVector& To, FChunk& Into)
+void AGREndlessSpawner::BuildCave(UStaticMesh* Mesh, const FVector& From, const FVector& To, FChunk& Into)
 {
 	// ONE whole cave per cave gap, picked from five different shapes, sized to fill the gap,
 	// then DRESSED from its markers (sockets, made in Blender):
@@ -646,12 +805,11 @@ void AGREndlessSpawner::BuildCave(const FVector& From, const FVector& To, FChunk
 	const FVector Dir = (To - From).GetSafeNormal2D();
 	const float Length = static_cast<float>(FVector::Dist2D(From, To));
 	const FVector Mid = (From + To) * 0.5f + FVector(0.f, 0.f, 900.f);
-	CaveCentres.Add(Mid);
-	UStaticMesh* Mesh = Pick(CaveMeshes);
 	if (!Mesh)
 	{
 		return;
 	}
+	CaveCentres.Add(Mid);
 	const FBox B = Mesh->GetBoundingBox();
 	const float Scale = FMath::Clamp(Length / FMath::Max(100.f, static_cast<float>(B.GetSize().X)), static_cast<float>(CaveScale.X), static_cast<float>(CaveScale.Y));
 	const bool bMirror = Rng.FRand() < 0.5f;                 // a mirrored copy: the fork turns the other way
@@ -806,9 +964,12 @@ void AGREndlessSpawner::BuildCave(const FVector& From, const FVector& To, FChunk
 
 void AGREndlessSpawner::ClearChunks()
 {
-	for (FChunk& C : Chunks)
+	Steps.Reset();      // nothing half-planned carries over into the next run
+	NextStep = 0;
+	for (const TSharedPtr<FChunk>& C : Chunks)
 	{
-		for (TWeakObjectPtr<AActor>& A : C.Actors)
+		C->bGone = true;
+		for (TWeakObjectPtr<AActor>& A : C->Actors)
 		{
 			if (A.IsValid())
 			{

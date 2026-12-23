@@ -24,6 +24,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
+#include "HAL/PlatformTime.h"
 #include "KismetProceduralMeshLibrary.h"
 #include "ProceduralMeshComponent.h"
 
@@ -79,8 +80,15 @@ void AGRCutter::AddActor(AActor* A)
 	}
 	TArray<UStaticMeshComponent*> Comps;
 	A->GetComponents<UStaticMeshComponent>(Comps);
+	// Grapple rocks themselves are never cut: you'd slice away the thing you're hanging from,
+	// and your hook would be stuck in thin air. The grass growing on them can still be cut.
+	const bool bHoldsHooks = A->ActorHasTag(TEXT("GrappleAnchor"));
 	for (UStaticMeshComponent* C : Comps)
 	{
+		if (C && bHoldsHooks && C->GetCollisionEnabled() != ECollisionEnabled::NoCollision)
+		{
+			continue;
+		}
 		AddComponent(C);
 	}
 }
@@ -139,8 +147,24 @@ void AGRCutter::AddEntry(UStaticMeshComponent* C, int32 Item, const FTransform& 
 	{
 		E.Health = Biggest < SmallSize ? 1.f : 2.f;
 	}
-	const int32 Index = Entries.Add(E);
-	// Put it in every grid square its box touches.
+	// Reuse the place of something that's gone, if there is one; otherwise add to the end.
+	int32 Index;
+	if (FreePlaces.Num() > 0)
+	{
+		Index = FreePlaces.Pop();
+		Entries[Index] = E;
+	}
+	else
+	{
+		Index = Entries.Add(E);
+	}
+	FileInGrid(Index, true);
+}
+
+// Add an entry to every 8 m grid square its box touches, or take it out of them again.
+void AGRCutter::FileInGrid(int32 Index, bool bAdd)
+{
+	const FBox WorldBox = Entries[Index].Local.TransformBy(Entries[Index].World);
 	const FIntVector Lo = CellOf(WorldBox.Min);
 	const FIntVector Hi = CellOf(WorldBox.Max);
 	for (int32 X = Lo.X; X <= Hi.X; ++X)
@@ -149,9 +173,68 @@ void AGRCutter::AddEntry(UStaticMeshComponent* C, int32 Item, const FTransform& 
 		{
 			for (int32 Z = Lo.Z; Z <= Hi.Z; ++Z)
 			{
-				Grid.FindOrAdd(FIntVector(X, Y, Z)).Add(Index);
+				const FIntVector Cell(X, Y, Z);
+				if (bAdd)
+				{
+					Grid.FindOrAdd(Cell).Add(Index);
+				}
+				else if (TArray<int32>* In = Grid.Find(Cell))
+				{
+					In->RemoveSingleSwap(Index);
+					if (In->Num() == 0)
+					{
+						Grid.Remove(Cell);
+					}
+				}
 			}
 		}
+	}
+}
+
+// Look at the next few entries; any whose object no longer exists is wiped and its place freed.
+void AGRCutter::SweepOldEntries(int32 HowMany)
+{
+	for (int32 i = 0; i < HowMany && Entries.Num() > 0; ++i)
+	{
+		if (SweepAt >= Entries.Num())
+		{
+			SweepAt = 0;   // back to the start; also forget components that are gone
+			for (auto It = Known.CreateIterator(); It; ++It)
+			{
+				if (!It->IsValid())
+				{
+					It.RemoveCurrent();
+				}
+			}
+			return;
+		}
+		FEntry& E = Entries[SweepAt];
+		// (A freed place has an unset Comp. IsExplicitlyNull tells that apart from "was set, now gone".)
+		if (!E.Comp.IsExplicitlyNull() && !E.Comp.IsValid())
+		{
+			FileInGrid(SweepAt, false);
+			E = FEntry();
+			E.bGone = true;
+			FreePlaces.Add(SweepAt);
+		}
+		++SweepAt;
+	}
+}
+
+// Grass: squash the clump to a quarter of its height, where it stands.
+void AGRCutter::Mow(FEntry& E)
+{
+	E.bGone = true;   // it can't be cut again
+	FTransform Short = E.World;
+	Short.SetScale3D(E.World.GetScale3D() * FVector(1.0, 1.0, 0.25));
+	UInstancedStaticMeshComponent* Set = Cast<UInstancedStaticMeshComponent>(E.Comp.Get());
+	if (Set && E.Item != INDEX_NONE)
+	{
+		Set->UpdateInstanceTransform(E.Item, Short, true, true, true);
+	}
+	else if (UStaticMeshComponent* One = E.Comp.Get())
+	{
+		One->SetWorldTransform(Short);
 	}
 }
 
@@ -251,7 +334,7 @@ void AGRCutter::BladePass(const FVector& FromA, const FVector& FromB, const FVec
 		{
 			continue;
 		}
-		FVector Point;
+		FVector Point = ToB;   // (Touches always sets it when it hits; this keeps it safe either way)
 		bool bHit = false;
 		for (const TPair<FVector, FVector>& L : Lines)
 		{
@@ -290,6 +373,13 @@ void AGRCutter::Cut(FEntry& E, const FVector& PlanePoint, FVector PlaneNormal, c
 	UStaticMeshComponent* S = E.Comp.Get();
 	if (!S || !S->GetStaticMesh())
 	{
+		return;
+	}
+	// Grass, flowers and other small plants drawn as sets, or any plant whose model can't be
+	// read while playing: just cut it short (see "GRASS is different" in GRCutter.h).
+	if (E.bSoft && (E.Item != INDEX_NONE || !S->GetStaticMesh()->bAllowCPUAccess))
+	{
+		Mow(E);
 		return;
 	}
 	AActor* Holder = S->GetOwner();
@@ -449,13 +539,17 @@ void AGRCutter::Tick(float DeltaSeconds)
 	// New actors from last frame: write them down now that their models are set.
 	if (NewActors.Num() > 0)
 	{
-		TArray<TWeakObjectPtr<AActor>> Batch = MoveTemp(NewActors);
-		NewActors.Reset();
-		for (const TWeakObjectPtr<AActor>& A : Batch)
+		// Never more than about a millisecond a frame: a new island brings hundreds of things,
+		// and it's far ahead of you, so there's no hurry.
+		const double Started = FPlatformTime::Seconds();
+		int32 DoneUpTo = 0;
+		while (DoneUpTo < NewActors.Num() && FPlatformTime::Seconds() - Started < 0.001)
 		{
-			AddActor(A.Get());
+			AddActor(NewActors[DoneUpTo++].Get());
 		}
+		NewActors.RemoveAt(0, DoneUpTo);
 	}
+	SweepOldEntries(300);
 	// Old fallen pieces disappear.
 	const float Now = static_cast<float>(GetWorld()->GetTimeSeconds());
 	for (int32 i = Pieces.Num() - 1; i >= 0; --i)

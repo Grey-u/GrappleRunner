@@ -141,6 +141,15 @@ public:
 	// the rope stretches like a catapult and flings you (found in the offline model, Tools/rope_model.py).
 	UPROPERTY(EditAnywhere, Category = "Grapple|Rope Feel") float ReelStallStretch = 20.f;
 
+	// ---- VR comfort ----
+	// At high speed the edges of your view darken, like looking through a wide tunnel. Your
+	// eyes' edges sense motion most, so hiding a little there noticeably reduces sickness.
+	UPROPERTY(EditAnywhere, Category = "Grapple|Comfort") bool bSpeedVignette = true;
+	UPROPERTY(EditAnywhere, Category = "Grapple|Comfort") float VignetteStartSpeed = 1200.f;  // cm/s: starts here...
+	UPROPERTY(EditAnywhere, Category = "Grapple|Comfort") float VignetteFullSpeed = 3500.f;   // ...strongest here
+	UPROPERTY(EditAnywhere, Category = "Grapple|Comfort") float VignetteStrength = 1.4f;      // 0 = none, 0.4 = normal camera, 2 = strong tunnel
+	void UpdateComfort(float DeltaSeconds);
+
 	// ---- Swing feel ----
 	// Exaggerates the swing slightly, like a superhero game: while a rope is tight, gravity
 	// pulls a bit harder ALONG the swing (never along the rope), so you swing faster and
@@ -197,7 +206,7 @@ public:
 	// ---- Desktop testing ----
 	UPROPERTY(EditAnywhere, Category = "Grapple|Desktop") float MouseSensitivity = 0.6f;
 	UPROPERTY(EditAnywhere, Category = "Grapple|Desktop") float DesktopEyeHeight = 165.f;  // camera height when there is no headset
-	UPROPERTY(EditAnywhere, Category = "Grapple|Desktop") bool bShowDebugHud = true;       // speed / gas text in the corner
+	UPROPERTY(EditAnywhere, Category = "Grapple|Desktop") bool bShowDebugHud = false;      // test text in the corner (speed, gas, weapon). Off: nothing is stuck to the screen. Console: gr.Hud 1
 
 	// ---- Look ----
 	UPROPERTY(EditAnywhere, Category = "Grapple|Look") FLinearColor RopeColor = FLinearColor(1.f, 0.25f, 0.04f); // orange
@@ -289,7 +298,20 @@ public:
 
 	// For other parts of the game (the endless spawner): add a new grapple rock to aim assist,
 	// a new vine to the snap check, and read where the player is.
-	void AddAnchor(AActor* Anchor) { Anchors.Add(Anchor); }
+	void AddAnchor(AActor* Anchor);                    // (written out in the .cpp)
+	// Every grapple rock's middle, for anyone who needs to pick one (the AI partner).
+	struct FAnchor { TWeakObjectPtr<AActor> Actor; FVector Centre = FVector::ZeroVector; float Radius = 0.f; };
+	const TArray<FAnchor>& GetAnchors() const { return Anchors; }
+	// Endless: the height that counts as "fallen into the mist" follows the route as it climbs.
+	void SetKillHeight(float Z) { KillZ = Z; }
+	// How many times you've fallen or restarted since Play. The spawner watches this number to
+	// know a run is over (it used to guess from how far back you jumped, and missed short runs).
+	int32 GetFalls() const { return Falls; }
+	// FLOW: hooks landed in a row without standing on the ground. Drives the score multiplier.
+	int32 GetHookChain() const { return HookChain; }
+	// The weapons zoom the view when aiming; this slows the mouse to match. (They used to
+	// overwrite MouseSensitivity itself, which quietly undid the setting in the menu.)
+	void SetLookScale(float Scale) { LookScale = Scale; }
 	void AddVine(class AGRVine* Vine);
 	FVector GetBodyPosition() const { return BodyPos; }
 
@@ -364,7 +386,8 @@ private:
 	TWeakObjectPtr<APawn> Pawn;                 // the player's body
 	TWeakObjectPtr<UCameraComponent> Camera;    // the player's eyes / headset
 	TWeakObjectPtr<USceneComponent> Hands[2];   // left and right VR controllers
-	TArray<TWeakObjectPtr<AActor>> Anchors;     // every rock tagged "GrappleAnchor" (for aim assist)
+	TArray<FAnchor> Anchors;                    // every rock tagged "GrappleAnchor" and its middle (for aim assist)
+	float AnchorTidyIn = 2.f;                   // seconds until rocks that no longer exist are dropped from that list
 	TArray<TWeakObjectPtr<class AGRVine>> Vines; // every vine in the level (they snap when you fly through)
 
 	// Lists of controller button names. Different headsets name their buttons differently
@@ -373,6 +396,17 @@ private:
 
 	FGrappleHook Hooks[2];                         // the two grapple lines: [0] left, [1] right
 	FVector BodyPos = FVector::ZeroVector;         // where the player's feet are
+	// SMOOTH MOTION: physics moves in fixed 1/120 s steps, but frames don't line up with them
+	// (at 90 Hz it's 1 step, 1 step, 2 steps...). Showing the raw position would make the world
+	// judder, which is a classic cause of VR sickness. So we remember the previous step and
+	// show you the right fraction of the way between the two.
+	FVector BodyPosBefore = FVector::ZeroVector;   // the feet one physics step ago
+	FVector ShownPos = FVector::ZeroVector;        // the smoothed position actually shown this frame
+	int32 Falls = 0;                               // see GetFalls
+	int32 HookChain = 0;                           // see GetHookChain
+	float GroundedFor = 0.f;                       // seconds stood on the ground (a quick touch doesn't break the chain)
+	float LookScale = 1.f;                         // see SetLookScale
+	float VignetteNow = 0.f;                       // VR comfort vignette, smoothed
 	FVector LastSetLocation = FVector::ZeroVector; // where WE last put the player (to notice teleports)
 	FVector Velocity = FVector::ZeroVector;        // current speed AND direction (an arrow in 3D)
 	FVector MoveInput = FVector::ZeroVector;       // which way WASD is pushing (desktop)
@@ -431,6 +465,7 @@ private:
 	void UpdateWind(float DeltaSeconds);              // wind sound louder / higher the faster you move
 	void SetUpBody();                                 // create the visible body and harness (once)
 	void UpdateBody();                                // keep the body under your eyes and pick its animation
+	static bool IsHealthyMesh(const UStaticMesh* Mesh);   // false for a missing or damaged model (size "not a number")
 	UStaticMeshComponent* StrapToBone(UStaticMesh* Mesh, FName Bone, const FVector& OffsetCm, const FQuat& Turn, const FVector& Stretch = FVector::OneVector); // fix one harness piece to a bone
 	FVector RopeStart(int32 Index) const;             // where a rope leaves the body (harness launcher, or hand)
 	void RecordTelemetry(float DeltaSeconds);         // add this frame as one row of the test spreadsheet

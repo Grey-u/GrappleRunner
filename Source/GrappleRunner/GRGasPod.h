@@ -74,7 +74,7 @@ private:
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> BurstMat;
 	TArray<FVector> BitSpeed;
 	TWeakObjectPtr<AGrappleRig> Rig;
-	FVector Home;
+	FVector Home = FVector::ZeroVector;
 	float Clock = 0.f;
 	float Age = -1.f;         // seconds since the burst (-1 = not burst yet)
 	bool bBurst = false;

@@ -8,6 +8,8 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "GRCutter.h"      // told about new plants, so the blades can cut them
+#include "HAL/PlatformTime.h"
 #include "Materials/MaterialInterface.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -477,7 +479,12 @@ void AGRStylizedNature::BeginPlay()
 	// ---- 2. clouds ----
 	for (const TCHAR* Name : CloudNames)
 	{
-		CloudSets.Add(MakeInstancer(LoadNatureMesh(Name), RootComponent, false, false, 0.f, 0.f));
+		UInstancedStaticMeshComponent* Set = MakeInstancer(LoadNatureMesh(Name), RootComponent, false, false, 0.f, 0.f);
+		if (Set)
+		{
+			Set->ComponentTags.Add(TEXT("NoCut"));
+		}
+		CloudSets.Add(Set);
 	}
 	for (int32 i = 0; i < CloudCount; ++i)
 	{
@@ -496,6 +503,7 @@ void AGRStylizedNature::BeginPlay()
 	BirdSet = MakeInstancer(LoadNatureMesh(TEXT("SM_GR_Bird")), RootComponent, false, false, 0.f, 0.f);
 	if (BirdSet)
 	{
+		BirdSet->ComponentTags.Add(TEXT("NoCut"));   // the blades never slice birds (the 20 Dec log shows they were)
 		for (int32 f = 0; f < Flocks; ++f)
 		{
 			FFlock F;
@@ -518,7 +526,12 @@ void AGRStylizedNature::BeginPlay()
 	// ---- 4. butterflies ----
 	for (const TCHAR* Name : ButterflyNames)
 	{
-		ButterflySets.Add(MakeInstancer(LoadNatureMesh(Name), RootComponent, false, false, 0.f, 0.f));
+		UInstancedStaticMeshComponent* Set = MakeInstancer(LoadNatureMesh(Name), RootComponent, false, false, 0.f, 0.f);
+		if (Set)
+		{
+			Set->ComponentTags.Add(TEXT("NoCut"));
+		}
+		ButterflySets.Add(Set);
 	}
 	for (int32 i = 0; i < Butterflies; ++i)
 	{
@@ -757,115 +770,176 @@ void AGRStylizedNature::ScatterOnLevel()
 	}
 }
 
-// Rocks and islands spawned while playing (endless mode): same idea, but only that actor,
-// and the grass is attached to it so it goes when the endless run clears it away.
+// =====================================================================================
+//  PLANTING ON ROCKS AND ISLANDS THAT APPEAR WHILE YOU PLAY
+//
+//  The old way did everything the moment a rock appeared: up to 24,000 spots, five "what's
+//  below here?" checks each, in ONE frame. That froze the game for up to half a second every
+//  time an island was built (seen in the 20 Dec log), which in a headset is sickening.
+//
+//  The new way (23 Dec) is a to-do list:
+//    DressRock      just writes the rock on the list. Costs nothing.
+//    WorkOnDressing runs every frame and works on the first rock for DressMsPerFrame
+//                   milliseconds, then stops until the next frame.
+//  Each rock is done in two passes:
+//    1. MAP    one check per spot, straight down: how high is the ground here, which way does
+//              it face? This makes a small height map.
+//    2. PLANT  read the map. A clump needs ground under its edges too; the map already knows
+//              the ground on all four sides, so no more checks are needed (5x less work).
+//  Rocks are built 300 m ahead of you and grass is only drawn within 65 m, so it's always
+//  finished long before you can see it.
+// =====================================================================================
 void AGRStylizedNature::DressRock(AActor* Rock, int32 MaxOnIt)
 {
 	if (!Rock || !Rock->GetRootComponent() || !Meshes.IsValidIndex(0) || !Meshes[0])
 	{
 		return;
 	}
+	FVector Origin, Extent;
+	Rock->GetActorBounds(true, Origin, Extent);
+	if (Extent.X < 1.f || Extent.Y < 1.f || Extent.ContainsNaN())
+	{
+		return;   // nothing solid to plant on
+	}
+	FDressJob Job;
+	Job.Rock = Rock;
+	Job.Box = FBox(Origin - Extent, Origin + Extent);
+	Job.MaxOnIt = MaxOnIt;
+	// Spot spacing: the usual gap, or wider on something huge so it never needs too many spots.
+	Job.Gap = FMath::Max(GrassSpacing * 0.85f, FMath::Sqrt(static_cast<float>(4.f * Extent.X * Extent.Y) / (MaxOnIt * 1.6f)));
+	Job.Across = FMath::Max(1, FMath::CeilToInt(static_cast<float>(2.f * Extent.X) / Job.Gap));
+	Job.Deep = FMath::Max(1, FMath::CeilToInt(static_cast<float>(2.f * Extent.Y) / Job.Gap));
+	Job.Params = FCollisionQueryParams(TEXT("GRGrassRock"), true);   // true = the real shape, not a rough box
+	DressJobs.Add(MoveTemp(Job));
+}
+
+void AGRStylizedNature::WorkOnDressing()
+{
+	// In the first second of Play (still loading anyway) take bigger bites, so the start is green.
+	const double Budget = (Clock < 1.f ? FMath::Max(DressMsPerFrame, 10.f) : DressMsPerFrame) / 1000.0;
+	const double Started = FPlatformTime::Seconds();
+	while (DressJobs.Num() > 0 && FPlatformTime::Seconds() - Started < Budget)
+	{
+		FDressJob& Job = DressJobs[0];
+		if (!Job.Rock.IsValid())
+		{
+			DressJobs.RemoveAt(0);   // the run cleared this rock away before its turn came
+			continue;
+		}
+		// 32 spots at a time, then look at the clock again.
+		bool bDone = false;
+		for (int32 i = 0; i < 32 && !bDone; ++i)
+		{
+			bDone = Job.bMapped ? PlantOneSpot(Job) : MapOneSpot(Job);
+		}
+		if (bDone)
+		{
+			FinishDressing(Job);
+			DressJobs.RemoveAt(0);
+		}
+	}
+}
+
+// Pass 1: look straight down on one spot and write down the ground there. Any part of the
+// actor counts as ground (Brushify's islands are built from instanced pieces).
+bool AGRStylizedNature::MapOneSpot(FDressJob& Job)
+{
+	const int32 Total = Job.Across * Job.Deep;
+	if (Job.Map.Num() == 0)
+	{
+		Job.Map.SetNum(Total);
+	}
+	FGroundSpot& Spot = Job.Map[Job.Next];
+	// A little random shift, so the grass isn't planted in visible rows.
+	const float X = static_cast<float>(Job.Box.Min.X) + (Job.Next % Job.Across + 0.5f + Rng.FRandRange(-0.4f, 0.4f)) * Job.Gap;
+	const float Y = static_cast<float>(Job.Box.Min.Y) + (Job.Next / Job.Across + 0.5f + Rng.FRandRange(-0.4f, 0.4f)) * Job.Gap;
+	FHitResult Hit;
+	if (GroundTrace(GetWorld(), FVector(X, Y, Job.Box.Max.Z + 50.f), FVector(X, Y, Job.Box.Min.Z - 50.f), Job.Params, Hit)
+		&& Hit.GetActor() == Job.Rock.Get())
+	{
+		Spot.At = Hit.ImpactPoint;
+		Spot.Normal = Hit.ImpactNormal;
+		Spot.bGround = true;
+	}
+	if (++Job.Next >= Total)
+	{
+		Job.bMapped = true;   // the map is complete: start planting from the first spot
+		Job.Next = 0;
+	}
+	return false;
+}
+
+// Pass 2: plant one spot, if it's flat enough and there's ground on all four sides of it.
+// Returns true when the whole rock is done.
+bool AGRStylizedNature::PlantOneSpot(FDressJob& Job)
+{
+	const int32 Total = Job.Across * Job.Deep;
+	const int32 Here = Job.Next++;
+	const FGroundSpot& Spot = Job.Map[Here];
+	if (Spot.bGround && Spot.Normal.Z >= MinFlatness)
+	{
+		// No overhang: a wide clump whose edge has no ground under it sticks out into the air
+		// (Grey's screenshot, 15 Nov). The ground at its edges may be up to 60 cm higher or 40 lower.
+		const int32 Cx = Here % Job.Across, Cy = Here / Job.Across;
+		const int32 Step = FMath::Max(1, FMath::RoundToInt(45.f * GrassWidth / Job.Gap));
+		const FIntPoint Around[4] = { FIntPoint(Cx + Step, Cy), FIntPoint(Cx - Step, Cy), FIntPoint(Cx, Cy + Step), FIntPoint(Cx, Cy - Step) };
+		bool bSolidAround = true;
+		for (const FIntPoint& N : Around)
+		{
+			const bool bInside = N.X >= 0 && N.Y >= 0 && N.X < Job.Across && N.Y < Job.Deep;
+			const FGroundSpot* Edge = bInside ? &Job.Map[N.Y * Job.Across + N.X] : nullptr;
+			const double Rise = Edge && Edge->bGround ? Edge->At.Z - Spot.At.Z : -1000.0;
+			if (Rise < -40.0 || Rise > 60.0)
+			{
+				bSolidAround = false;
+				break;
+			}
+		}
+		if (bSolidAround)
+		{
+			EKind K = PickKind(Spot.At);
+			if (Job.MaxOnIt < 1000 && (K == EKind::StoneA || K == EKind::StoneB || K == EKind::Bush))
+			{
+				K = EKind::Grass;   // keep the swing rocks clean of extra lumps
+			}
+			Job.Waiting.FindOrAdd(static_cast<int32>(K)).Add(ClumpTransform(Spot.At, Spot.Normal, K));
+			Spots.Add(Spot.At);
+			++Job.Count;
+			if (Rng.FRand() < MossUnderGrass)
+			{
+				const EKind M = Rng.FRand() < 0.5f ? EKind::MossA : EKind::MossB;
+				Job.Waiting.FindOrAdd(static_cast<int32>(M)).Add(MossTransform(Spot.At, Spot.Normal));
+			}
+		}
+	}
+	return Job.Next >= Total || Job.Count >= Job.MaxOnIt;
+}
+
+// Everything for this rock is decided: hand each kind of plant to Unreal in ONE go (much
+// cheaper than one at a time), fixed to the rock so it disappears when the rock does.
+void AGRStylizedNature::FinishDressing(FDressJob& Job)
+{
+	AActor* Rock = Job.Rock.Get();
+	for (TPair<int32, TArray<FTransform>>& Kind : Job.Waiting)
+	{
+		// Islands (hundreds of clumps) use the kind of set that can skip whole far-away groups.
+		// Small rocks (a few dozen) use the plain kind: less overhead.
+		const bool bBig = Kind.Value.Num() > 400;
+		if (UInstancedStaticMeshComponent* Set = MakeInstancer(MeshFor(static_cast<EKind>(Kind.Key)), Rock->GetRootComponent(), bBig, false, GrassCullStart, GrassCullEnd))
+		{
+			Set->AddInstances(Kind.Value, false, true);   // (transforms, don't need the numbers back, world space)
+		}
+	}
 	if (Spots.Num() > 90000)
 	{
 		Spots.RemoveAt(0, 30000);   // forget the oldest spots (long behind you) so the list stays small
 	}
-	// Look down on the whole actor from above. Any of its parts counts as ground (Brushify's
-	// islands are built from instanced pieces, which the first version skipped: no grass).
-	FVector Origin, Extent;
-	Rock->GetActorBounds(true, Origin, Extent);
-	const FBox Box(Origin - Extent, Origin + Extent);
-	FCollisionQueryParams Params(TEXT("GRGrassRock"), true);
-	// (The spawner adds an island's trees AFTER this, so nothing blocks the ground here.)
-	const float Gap = FMath::Max(GrassSpacing * 0.85f, FMath::Sqrt(static_cast<float>(4.f * Extent.X * Extent.Y) / (MaxOnIt * 1.6f)));
-	TMap<int32, UInstancedStaticMeshComponent*> Sets;
-	auto Plant = [&](EKind K, const FTransform& Xf)
+	// Tell the blades' cutter about the new plants, so you can slice them too.
+	for (TActorIterator<AGRCutter> It(GetWorld()); It; ++It)
 	{
-		UInstancedStaticMeshComponent*& Set = Sets.FindOrAdd(static_cast<int32>(K));
-		if (!Set)
-		{
-			Set = MakeInstancer(MeshFor(K), Rock->GetRootComponent(), true, false, GrassCullStart, GrassCullEnd);
-		}
-		if (Set)
-		{
-			Set->AddInstance(Xf, true);
-		}
-	};
-	int32 Count = 0;
-	for (float X = Box.Min.X; X < Box.Max.X && Count < MaxOnIt; X += Gap)
-	{
-		for (float Y = Box.Min.Y; Y < Box.Max.Y && Count < MaxOnIt; Y += Gap)
-		{
-			const FVector Top(X + Rng.FRandRange(-0.4f, 0.4f) * Gap, Y + Rng.FRandRange(-0.4f, 0.4f) * Gap, Box.Max.Z + 50.f);
-			FHitResult Hit;
-			if (!GroundTrace(GetWorld(), Top, FVector(Top.X, Top.Y, Box.Min.Z - 50.f), Params, Hit)
-				|| Hit.GetActor() != Rock || Hit.ImpactNormal.Z < MinFlatness)
-			{
-				continue;
-			}
-			{
-				const float Reach = 45.f * GrassWidth;   // no overhang off the rock's edge (see ScatterOnLevel)
-				bool bSolidAround = true;
-				for (const FVector& O : { FVector(Reach, 0, 0), FVector(-Reach, 0, 0), FVector(0, Reach, 0), FVector(0, -Reach, 0) })
-				{
-					FHitResult Edge;
-					const FVector EdgeTop = Hit.ImpactPoint + O + FVector(0.f, 0.f, 60.f);
-					if (!GroundTrace(GetWorld(), EdgeTop, EdgeTop - FVector(0.f, 0.f, 100.f), Params, Edge))
-					{
-						bSolidAround = false;
-						break;
-					}
-				}
-				if (!bSolidAround)
-				{
-					continue;
-				}
-			}
-			EKind K = PickKind(Hit.ImpactPoint);
-			if (MaxOnIt < 1000 && (K == EKind::StoneA || K == EKind::StoneB || K == EKind::Bush))
-			{
-				K = EKind::Grass;   // keep the swing rocks clean of extra lumps
-			}
-			Plant(K, ClumpTransform(Hit.ImpactPoint, Hit.ImpactNormal, K));
-			Spots.Add(Hit.ImpactPoint);
-			++Count;
-			if (Rng.FRand() < MossUnderGrass)
-			{
-				Plant(Rng.FRand() < 0.5f ? EKind::MossA : EKind::MossB, MossTransform(Hit.ImpactPoint, Hit.ImpactNormal));
-			}
-		}
+		It->NoteActor(Rock);
+		break;
 	}
-
-	// Moss down the sides: look at the rock from four sides and cushion every wall and slope
-	// that isn't facing the ground (undersides stay bare rock).
-	int32 Moss = 0;
-	const FVector Sides[4] = { FVector(1, 0, 0), FVector(-1, 0, 0), FVector(0, 1, 0), FVector(0, -1, 0) };
-	const float MossGap = Gap * 1.1f;
-	for (const FVector& Dir : Sides)
-	{
-		if (MossOnSides <= 0.f)
-		{
-			break;   // side moss is off (Grey didn't like it, 14 Nov)
-		}
-		const FVector Across(-Dir.Y, Dir.X, 0.f);
-		const float Wide = static_cast<float>(FMath::Abs(Across.X) * Extent.X + FMath::Abs(Across.Y) * Extent.Y);
-		const float Reach = static_cast<float>(FMath::Abs(Dir.X) * Extent.X + FMath::Abs(Dir.Y) * Extent.Y) + 50.f;
-		for (float U = -Wide; U < Wide && Moss < MaxOnIt; U += MossGap)
-		{
-			for (float Z = -static_cast<float>(Extent.Z); Z < Extent.Z && Moss < MaxOnIt; Z += MossGap)
-			{
-				const FVector Start = Origin - Dir * Reach + Across * (U + Rng.FRandRange(-0.4f, 0.4f) * MossGap) + FVector(0.f, 0.f, Z + Rng.FRandRange(-0.4f, 0.4f) * MossGap);
-				FHitResult Hit;
-				if (!GetWorld()->LineTraceSingleByChannel(Hit, Start, Start + Dir * (Reach * 2.f), ECC_Visibility, Params)
-					|| Hit.GetActor() != Rock || Hit.ImpactNormal.Z < -0.25f || Rng.FRand() > MossOnSides)
-				{
-					continue;
-				}
-				Plant(Rng.FRand() < 0.5f ? EKind::MossA : EKind::MossB, MossTransform(Hit.ImpactPoint, Hit.ImpactNormal));
-				++Moss;
-			}
-		}
-	}
-	UE_LOG(LogTemp, Log, TEXT("Stylized nature: dressed %s with %d clumps and %d moss"), *Rock->GetName(), Count, Moss);
 }
 
 // Put cloud i somewhere around Near: anywhere in the ring, or (bFar) out at the edge, so a
@@ -886,6 +960,7 @@ void AGRStylizedNature::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	Clock += DeltaSeconds;
+	WorkOnDressing();   // plant a little more grass on rocks that have just appeared
 	const FVector Eye = Viewer();
 
 	// ---- clouds drift; far-behind ones move to the distance ----

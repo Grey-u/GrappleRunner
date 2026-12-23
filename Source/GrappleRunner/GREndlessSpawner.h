@@ -14,7 +14,18 @@
 //    - usually a glowing gas canister to slice (your fuel), and every 3rd gap a floating
 //      cave: a tube of cliff rock you swing through, hooking its ceiling
 //    - trees, ferns and an overgrown ruin on the island's top, and a vine (that snaps)
-//  Distance score: how far past the start you've swung, and your best run this session.
+//
+//  SCORE
+//    Distance = metres past the start. Score = those metres x your FLOW multiplier: every 4
+//    hooks in a row without standing on the ground raises it by one (x1 up to x5). Standing
+//    still on the ground for a moment drops it back to x1. Your best run is saved.
+//    Distance, flow and score show on the little gauge at your wrist / hip (GRGasGauge).
+//
+//  WHY IT BUILDS IN SMALL STEPS (23 Dec)
+//    A chunk is about 100 separate things (rocks, trees, canisters). Making them all in one
+//    frame caused a hitch every 60 m. Now each thing is a "step" on a to-do list, and only
+//    BuildMsPerFrame milliseconds of steps are done per frame, grapple rocks first. Chunks
+//    are started 300 m ahead, so they're finished long before you arrive.
 //
 //  WHEN IT RUNS
 //  Only when the menu picked Endless (the level was opened with "?mode=endless"), or when
@@ -51,6 +62,12 @@ public:
 	// ---- How far ahead / behind ----
 	UPROPERTY(EditAnywhere, Category = "Endless") float BuildAhead = 30000.f;    // keep 300 m of world built in front of you
 	UPROPERTY(EditAnywhere, Category = "Endless") float RemoveBehind = 15000.f;  // remove chunks 150 m behind you
+
+	UPROPERTY(EditAnywhere, Category = "Endless") float BuildMsPerFrame = 1.5f;  // time per frame spent building (a 90 Hz headset has 11 ms for everything)
+	// Fall this far below the island tops around you and the run is over (follows the route as it climbs).
+	UPROPERTY(EditAnywhere, Category = "Endless") float FallDepth = 7000.f;
+	UPROPERTY(EditAnywhere, Category = "Endless") int32 HooksPerFlow = 4;        // hooks in a row for each +1 on the multiplier
+	UPROPERTY(EditAnywhere, Category = "Endless") int32 MaxFlow = 5;             // highest multiplier
 
 	// ---- Shape of the route (same numbers as the hand-built route) ----
 	UPROPERTY(EditAnywhere, Category = "Endless") FVector2D IslandGap = FVector2D(4500.f, 7000.f);      // cm between islands
@@ -101,9 +118,13 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Endless|Assets") TArray<TSoftObjectPtr<UStaticMesh>> RuinMeshes;
 	UPROPERTY(EditAnywhere, Category = "Endless|Assets") TArray<TSoftObjectPtr<UStaticMesh>> RootMeshes;
 
-	// Distance (metres) of this run, and the best run this session.
-	float GetDistance() const { return Distance; }
-	float GetBest() const { return Best; }
+	bool IsRunning() const { return bActive; }           // is this an endless run at all?
+	float GetDistance() const { return Distance; }       // metres, this run
+	float GetBest() const { return Best; }               // metres, best ever (saved)
+	float GetScore() const { return Score; }             // this run
+	float GetBestScore() const { return BestScore; }     // best ever (saved)
+	int32 GetFlow() const;                               // the multiplier right now, 1..MaxFlow
+	int32 GetRunNumber() const { return RunNumber; }     // goes up by one each time a run ends
 	// Middles of the caves built so far (the AI partner calls them out as you approach).
 	const TArray<FVector>& GetCaveCentres() const { return CaveCentres; }
 
@@ -114,9 +135,26 @@ private:
 	struct FChunk
 	{
 		float X = 0.f;
+		float TopZ = 0.f;          // height of its island's top
+		bool bGone = false;        // cleared away: any steps still waiting for it are skipped
 		TArray<TWeakObjectPtr<AActor>> Actors;
 	};
-	TArray<FChunk> Chunks;
+	TArray<TSharedPtr<FChunk>> Chunks;
+	// The to-do list: small building steps, done a few per frame.
+	struct FStep { TSharedPtr<FChunk> Chunk; TFunction<void()> Do; };
+	TArray<FStep> Steps;
+	int32 NextStep = 0;
+	void WorkOnSteps(double Milliseconds);
+	UPROPERTY() TArray<TObjectPtr<UObject>> KeepLoaded;   // everything a chunk needs, loaded once and kept (reloading caused hitches)
+	void LoadEverything();
+	TArray<TWeakObjectPtr<AActor>> StartPods;             // the three canisters at the start, put back for every run
+	void PlaceStartPods();
+	void EndRun(const FVector& At);
+	int32 SeenFalls = 0;      // the rig's fall count when we last looked: a change means the run is over
+	int32 RunNumber = 0;
+	bool bStarted = false;
+	float Score = 0.f;
+	float BestScore = 0.f;
 	TWeakObjectPtr<AGrappleRig> Rig;
 	bool bActive = false;
 	bool bPartnerWanted = false;   // "?partner=1": spawn the AI partner
@@ -130,7 +168,7 @@ private:
 	FRandomStream Rng;
 	int32 ChunkCount = 0;
 	TArray<FVector> CaveCentres;
-	void BuildCave(const FVector& From, const FVector& To, FChunk& Into);
+	void BuildCave(UStaticMesh* Mesh, const FVector& From, const FVector& To, FChunk& Into);
 	// Swap every "paper" piece in an actor (open-shell or flat meshes: Brushify stalactites,
 	// roots, overgrowth sheets, spiky cliffs, Megascans scans) for a SOLID Blender piece that
 	// fits the same place, and hide the flat mist cards. Done while playing, so Blueprint

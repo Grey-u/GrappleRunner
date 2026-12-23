@@ -44,6 +44,7 @@
 #include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
 #include "GameFramework/DamageType.h"
+#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -123,10 +124,11 @@ static FAutoConsoleCommandWithWorldAndArgs GRBladesCmd(TEXT("gr.Blades"), TEXT("
 		}
 	}));
 
-//    gr.Fist Knuckle Middle Tip  Thumb1 Thumb2 Thumb3  [GripTwist ElbowOut] - how tightly the real
-//    arms' fingers close round the blade grips, the thumb wrap, the turn of the fist on the grip,
-//    and how far the elbows point outwards. Example: gr.Fist 72 88 55 30 30 35 0 0.6
-static FAutoConsoleCommandWithWorldAndArgs GRFistCmd(TEXT("gr.Fist"), TEXT("gr.Fist Knuckle Middle Tip Thumb1 Thumb2 Thumb3 [GripTwist ElbowOut]"),
+//    gr.Fist Knuckle Middle Tip  Thumb1 Thumb2 ThumbTip  [GripTwist ElbowOut GripLean] - how tightly
+//    the real arms' fingers close round the blade grips, the thumb wrap, the turn of the fist on the
+//    grip, how far the elbows point outwards and the diagonal of the handle in the palm.
+//    Example (the normal values): gr.Fist 74 92 60 0.55 0.9 25 180 0.9 30
+static FAutoConsoleCommandWithWorldAndArgs GRFistCmd(TEXT("gr.Fist"), TEXT("gr.Fist Knuckle Middle Tip Thumb1 Thumb2 ThumbTip [GripTwist ElbowOut GripLean]"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& A, UWorld* W)
 	{
 		if (!W || A.Num() < 6)
@@ -136,11 +138,12 @@ static FAutoConsoleCommandWithWorldAndArgs GRFistCmd(TEXT("gr.Fist"), TEXT("gr.F
 		for (TActorIterator<AGRArsenal> It(W); It; ++It)
 		{
 			It->FingerCurl = FVector(FCString::Atof(*A[0]), FCString::Atof(*A[1]), FCString::Atof(*A[2]));
-			It->ThumbCurl = FVector(FCString::Atof(*A[3]), FCString::Atof(*A[4]), FCString::Atof(*A[5]));
+			It->ThumbWrap = FVector(FCString::Atof(*A[3]), FCString::Atof(*A[4]), FCString::Atof(*A[5]));
 			if (A.Num() > 6) { It->ArmsGripTwist = FCString::Atof(*A[6]); }
 			if (A.Num() > 7) { It->ElbowOut = FCString::Atof(*A[7]); }
+			if (A.Num() > 8) { It->GripLean = FCString::Atof(*A[8]); }
 			UE_LOG(LogTemp, Log, TEXT("Grapple Runner tuning: fist %s thumb %s twist %.0f elbow %.2f"),
-				*It->FingerCurl.ToString(), *It->ThumbCurl.ToString(), It->ArmsGripTwist, It->ElbowOut);
+				*It->FingerCurl.ToString(), *It->ThumbWrap.ToString(), It->ArmsGripTwist, It->ElbowOut);
 		}
 	}));
 
@@ -300,8 +303,9 @@ void AGRArsenal::SetDefaultWeapons()
 	// Ready stance (changed 28 Nov: the old one pointed both blades up and in, making an "A"
 	// across the middle of the view). Now: fists low at the sides, blades pointing forward,
 	// a little down and a little outwards, edge down, like the ready stance of a dual-wielder.
-	Blades.HipOffset = FVector(42.f, 22.f, -14.f);   // lined up live with gr.Blades, 28 Nov (evening)
-	Blades.HipTurn = FRotator(22.f, 6.f, 0.f);       // blades rise forward out of the top of each fist
+	// (23 Dec: raised to 52 degrees. Lying flatter than that, the wrists had to bend too far.)
+	Blades.HipOffset = FVector(43.f, 19.f, -17.f);
+	Blades.HipTurn = FRotator(52.f, 4.f, 0.f);       // blades rise forward out of the top of each fist
 	Blades.Reach = 190.f;
 	Weapons.Add(Blades);                                                                        // key 1
 
@@ -389,7 +393,7 @@ void AGRArsenal::EndPlay(const EEndPlayReason::Type Reason)
 		{
 			R->GetEyes()->SetFieldOfView(BaseFOV);
 		}
-		R->MouseSensitivity = BaseSensitivity;
+		R->SetLookScale(1.f);
 		R->SetMouseFiresHooks(true);
 	}
 	Super::EndPlay(Reason);
@@ -405,7 +409,6 @@ bool AGRArsenal::FindRig()
 	{
 		Rig = *It;
 		AddTickPrerequisiteActor(*It);   // tick AFTER the rig, so the camera has already turned this frame
-		BaseSensitivity = It->MouseSensitivity;
 		return true;
 	}
 	return false;
@@ -449,7 +452,7 @@ void AGRArsenal::StartSwitch(int32 Slot)
 		bSwapped = false;
 		SwitchTime = 0.f;
 	}
-	if (GEngine)
+	if (GEngine && Rig.IsValid() && Rig->bShowDebugHud)
 	{
 		GEngine->AddOnScreenDebugMessage(4201, 1.5f, FColor::White, FString::Printf(TEXT("%d  %s"), (Slot + 1) % 10, *W.Name));
 	}
@@ -531,6 +534,8 @@ void AGRArsenal::ShowSlot(int32 Slot)
 		Gloves->SetSkeletalMesh(GlovesModel.LoadSynchronous());
 		Gloves->AttachToComponent(Arms, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
 		Gloves->SetLeaderPoseComponent(Arms);   // the gloves copy every move the hands make
+		Gloves->bUseAttachParentBound = true;   // (see "THE MISSING HANDS" in UpdateBladeArms)
+		Arms->SetBoundsScale(4.f);
 		ArmsGun->SetSkeletalMesh(GunMesh);
 		ArmsGun->AttachToComponent(Arms, FAttachmentTransformRules::SnapToTargetNotIncludingScale, GunBone);
 		// The pack's animation blueprints: they keep the arms in a proper rifle hold (idle,
@@ -1036,7 +1041,7 @@ void AGRArsenal::Animate(float Dt)
 	{
 		const float FOV = W.AimFOV > 0.f ? FMath::Lerp(BaseFOV, W.AimFOV, A) : BaseFOV;
 		Eyes->SetFieldOfView(FOV);
-		R->MouseSensitivity = BaseSensitivity * FOV / FMath::Max(1.f, BaseFOV);   // so a zoomed view doesn't feel twitchy
+		R->SetLookScale(FOV / FMath::Max(1.f, BaseFOV));   // so a zoomed view doesn't feel twitchy (your own setting is left alone)
 		Eyes->PostProcessSettings.bOverride_VignetteIntensity = true;
 		Eyes->PostProcessSettings.VignetteIntensity = bScoped ? 2.2f : BaseVignette;
 		ShowReticle(bScoped);
@@ -1505,6 +1510,19 @@ void AGRArsenal::VRReload()
 //  The gun plays its matching clip at the same moment, so the magazine drops and the bolt
 //  moves exactly with the hands. When a one-off clip ends, the arms go back to Idle.
 // =====================================================================================
+// How many rounds are left in the gun you're holding (for the gauge). False if it isn't a gun.
+bool AGRArsenal::GetAmmo(int32& OutNow, int32& OutMax) const
+{
+	const FGRWeapon* W = Held();
+	if (!W || !IsGun(W->Kind) || !Ammo.IsValidIndex(Current))
+	{
+		return false;
+	}
+	OutNow = Ammo[Current];
+	OutMax = W->Magazine;
+	return true;
+}
+
 bool AGRArsenal::UsingArms() const
 {
 	const FGRWeapon* W = Held();
@@ -1685,14 +1703,15 @@ void AGRArsenal::AnimateSwords(float Dt, const FVector& ExtraLoc, const FRotator
 	const FKey Ready{ 0.f, W.HipOffset, W.HipTurn };
 	const TArray<FKey> Slash = {
 		Ready,
-		{ 0.22f, FVector(22.f, 48.f, -2.f),  FRotator(10.f, 78.f, 90.f) },    // wound up, out to the right
-		{ 0.42f, FVector(58.f, 8.f, -8.f),   FRotator(0.f, 5.f, 90.f) },      // through the middle, arm extended
-		{ 0.62f, FVector(40.f, -32.f, -20.f), FRotator(-12.f, -72.f, 90.f) }, // follow-through, out to the left
+		{ 0.22f, FVector(24.f, 45.f, -3.f),  FRotator(22.f, 80.f, 90.f) },    // wound up, out to the right
+		{ 0.42f, FVector(49.f, 12.f, -8.f),  FRotator(6.f, 44.f, 90.f) },     // through the middle, arm extended
+		{ 0.62f, FVector(40.f, -14.f, -17.f), FRotator(-8.f, -38.f, 90.f) },  // follow-through, out to the left
 		{ 1.f, Ready.L, Ready.R } };
 	const TArray<FKey> Cross = {
 		Ready,
-		{ 0.30f, FVector(14.f, 30.f, 30.f),  FRotator(72.f, 15.f, 0.f) },     // both blades raised high
-		{ 0.55f, FVector(50.f, -14.f, -34.f), FRotator(-60.f, -25.f, 0.f) },  // driven down across each other
+		{ 0.30f, FVector(25.f, 27.f, 9.f),   FRotator(98.f, 12.f, 0.f) },     // both blades raised, tipped back over the shoulders
+		{ 0.55f, FVector(47.f, -3.f, -22.f), FRotator(-6.f, -18.f, 0.f) },    // driven down across each other
+		{ 0.70f, FVector(42.f, -6.f, -30.f), FRotator(-24.f, -26.f, 0.f) },   // the end of the X, low
 		{ 1.f, Ready.L, Ready.R } };
 
 	auto Pose = [](const TArray<FKey>& Keys, float P, FVector& OutL, FQuat& OutQ)
@@ -1740,13 +1759,17 @@ void AGRArsenal::AnimateSwords(float Dt, const FVector& ExtraLoc, const FRotator
 		}
 		if (Side == 0)
 		{
-			// The left blade is the mirror image: flip it to the other side (Y), and flip which
-			// way it points sideways (Yaw) and which way the edge leans (Roll).
-			FRotator M = Q.Rotator();
-			M.Yaw = -M.Yaw;
-			M.Roll = -M.Roll;
+			// The left blade is the mirror image: flip it to the other side (Y) and mirror its
+			// turn. (Done on the quaternion itself: going through pitch/yaw/roll goes wrong once
+			// the blade tips back past straight up, as it does at the top of the cross-cut.)
 			L.Y = -L.Y;
-			Q = M.Quaternion();
+			Q = FQuat(-Q.X, Q.Y, -Q.Z, Q.W);
+			if (bSwinging && bHeavy)
+			{
+				// In the cross-cut the fists pass each other: lift the left one over the right.
+				const float Over = FMath::SmoothStep(0.f, 1.f, FMath::Clamp(1.f - FMath::Abs(P - 0.6f) / 0.3f, 0.f, 1.f));
+				L += FVector(-5.f, 0.f, 9.f) * Over;
+			}
 		}
 		L += ExtraLoc;
 		Q = ExtraTurn.Quaternion() * Q;
@@ -1854,6 +1877,14 @@ bool AGRArsenal::UpdateBladeArms()
 		BladeGloves->SetSkeletalMesh(GlovesModel.LoadSynchronous());
 		BladeGloves->AttachToComponent(BladeArms, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
 		BladeGloves->SetLeaderPoseComponent(BladeArms);   // the gloves copy every bone of the arms
+		// THE MISSING HANDS (found 23 Dec). The arms model stops at the wrists; the HANDS are part
+		// of the gloves model. Unreal skips drawing anything whose "bounds" (a box round it) is
+		// outside your view. A model that copies another's bones keeps the box from its resting
+		// pose, arms down at the sides: behind and below your eyes. So Unreal thought the hands
+		// couldn't be seen and left them out. Now the gloves use the arms' box, and that box is
+		// made generously big, so they're never skipped by mistake.
+		BladeGloves->bUseAttachParentBound = true;
+		BladeArms->SetBoundsScale(10.f);
 	}
 	// Same place as the rifle arms (already lined up with the eyes).
 	BladeArms->SetRelativeLocationAndRotation(ArmsOffset, ArmsTurn);
@@ -1950,24 +1981,37 @@ void AGRArsenal::SolveBladeArm(bool bRight, const UStaticMeshComponent* Blade, T
 		Centres[F] = GRCircumcentre(CS[J1].GetLocation(), CS[J2].GetLocation(), CS[J3].GetLocation());
 		Knuckles += CS[J2].GetLocation() / 4.f;
 	}
+	// The hollow of the fist: the middle of the circles the four fingers make. The handle goes here.
+	const FVector Origin = (Centres[0] + Centres[1] + Centres[2] + Centres[3]) / 4.f;
+	// The thumb folds over the OUTSIDE of the index and middle fingers, as in a real grip. We aim it
+	// at a point just outside those two fingertips instead of bending it by fixed amounts (which
+	// left it sticking up beside the handle).
 	const int32 T1 = Bone(TEXT("thumb_01")), T2 = Bone(TEXT("thumb_02")), T3 = Bone(TEXT("thumb_03"));
-	Curl(T1, T2, ThumbCurl.X);
-	Curl(T2, T3, ThumbCurl.Y);
-	if (T3 != INDEX_NONE && T2 != INDEX_NONE)
+	const int32 I3 = Bone(TEXT("index_03")), M3 = Bone(TEXT("middle_03"));
+	if (T1 != INDEX_NONE && T2 != INDEX_NONE && T3 != INDEX_NONE)
 	{
-		const FVector Palm = CS[H].GetRotation().RotateVector(PalmInHand);
+		const FVector TipsMid = (CS[I3].GetLocation() + CS[M3].GetLocation()) * 0.5f;
+		const FVector Over = TipsMid + (TipsMid - Origin).GetSafeNormal() * 1.2f;
+		// Turn joint J so its child moves PART of the way towards the target.
+		auto TurnTowards = [&](int32 J, int32 Child, float Part)
+		{
+			const FVector Now = (CS[Child].GetLocation() - CS[J].GetLocation()).GetSafeNormal();
+			const FVector Want = (Over - CS[J].GetLocation()).GetSafeNormal();
+			const FQuat Whole = FQuat::FindBetweenNormals(Now, Want);
+			GRSetCSRot(Ref, Local, CS, J, FQuat::Slerp(FQuat::Identity, Whole, FMath::Clamp(Part, 0.f, 1.f)) * CS[J].GetRotation());
+		};
+		TurnTowards(T1, T2, ThumbWrap.X);
+		TurnTowards(T2, T3, ThumbWrap.Y);
+		// the last joint bends in towards the handle
 		const FVector D = (CS[T3].GetLocation() - CS[T2].GetLocation()).GetSafeNormal();
-		const FVector Ax = FVector::CrossProduct(D, Palm).GetSafeNormal();
+		const FVector Ax = FVector::CrossProduct(D, (Origin - CS[T3].GetLocation()).GetSafeNormal()).GetSafeNormal();
 		if (!Ax.IsNearlyZero())
 		{
-			const FQuat Qa(Ax, FMath::DegreesToRadians(ThumbCurl.Z)), Qb(Ax, -FMath::DegreesToRadians(ThumbCurl.Z));
-			const FQuat Q = FVector::DotProduct(Qa.RotateVector(D), Palm) >= FVector::DotProduct(Qb.RotateVector(D), Palm) ? Qa : Qb;
-			GRSetCSRot(Ref, Local, CS, T3, Q * CS[T3].GetRotation());
+			GRSetCSRot(Ref, Local, CS, T3, FQuat(Ax, FMath::DegreesToRadians(ThumbWrap.Z)) * CS[T3].GetRotation());
 		}
 	}
 
 	// ---- 3. the hollow of the fist, in the hand's own frame ----
-	const FVector Origin = (Centres[0] + Centres[1] + Centres[2] + Centres[3]) / 4.f;
 	const FVector Axis = (Centres[0] - Centres[3]).GetSafeNormal();                    // little finger -> index finger
 	FVector Edge = Knuckles - Origin;
 	Edge = (Edge - Axis * FVector::DotProduct(Edge, Axis)).GetSafeNormal();           // towards the knuckles
@@ -1976,16 +2020,33 @@ void AGRArsenal::SolveBladeArm(bool bRight, const UStaticMeshComponent* Blade, T
 
 	// ---- 4. where the hand must be (world), then in the arms' own space ----
 	const FQuat Grip = Blade->GetComponentQuat() * SwordFrame(Blade)
-		* FQuat(FVector::XAxisVector, FMath::DegreesToRadians(bRight ? -ArmsGripTwist : ArmsGripTwist));
+		* FQuat(FVector::XAxisVector, FMath::DegreesToRadians(bRight ? -ArmsGripTwist : ArmsGripTwist))
+		* FQuat(FVector::YAxisVector, FMath::DegreesToRadians(GripLean));   // the handle runs diagonally across the palm
 	const FTransform GripWorld(Grip, Blade->GetComponentLocation() + Grip.GetAxisX() * GripSlide);
 	const FTransform HandWorld = FistInHand.Inverse() * GripWorld;
 	const FTransform HandTarget = HandWorld.GetRelativeTransform(BladeArms->GetComponentTransform());
 
 	// ---- 5. two-bone IK: shoulder and elbow ----
-	const FVector S = CS[U].GetLocation();
-	const float A = (CS[L].GetLocation() - S).Size();
+	const float A = (CS[L].GetLocation() - CS[U].GetLocation()).Size();
 	const float B = (CS[H].GetLocation() - CS[L].GetLocation()).Size();
+	const int32 Clav = Bone(TEXT("clavicle"));
 	FVector T = HandTarget.GetLocation();
+	// A bit too far to reach? People push their shoulder forward, so we do too: slide the collar
+	// bone by the missing distance (at most 15 cm). Without this the hand stopped short and the
+	// handle floated in front of it at full stretch.
+	{
+		const FVector Need = T - CS[U].GetLocation();
+		const float Short = static_cast<float>(Need.Size()) - (A + B - 0.5f);
+		if (Short > 0.f && Clav != INDEX_NONE)
+		{
+			const int32 ClavParent = Ref.GetParentIndex(Clav);
+			const FQuat ParentRot = ClavParent == INDEX_NONE ? FQuat::Identity : CS[ClavParent].GetRotation();
+			const FVector Push = Need.GetSafeNormal() * FMath::Min(Short + 0.2f, 15.f);
+			Local[Clav].AddToTranslation(ParentRot.UnrotateVector(Push));
+			GRFillCS(Ref, Local, CS);
+		}
+	}
+	const FVector S = CS[U].GetLocation();
 	FVector ToT = T - S;
 	float D = ToT.Size();
 	if (D < 1.f || A < 1.f || B < 1.f)
@@ -1996,7 +2057,6 @@ void AGRArsenal::SolveBladeArm(bool bRight, const UStaticMeshComponent* Blade, T
 	const FVector N = ToT.GetSafeNormal();
 	T = S + N * D;
 	// Pole: the elbow points down and a bit outwards (away from the body's middle).
-	const int32 Clav = Bone(TEXT("clavicle"));
 	const FVector Mid = Clav != INDEX_NONE ? CS[Ref.GetParentIndex(Clav)].GetLocation() : FVector::ZeroVector;
 	FVector Out = S - Mid;
 	Out.Z = 0.f;
@@ -2240,8 +2300,9 @@ void AGRArsenal::Tick(float DeltaSeconds)
 	const FGRWeapon* W = Held();
 	Rig->SetMouseFiresHooks(!W || W->Kind == EGRWeaponKind::Hands);
 
-	// Desktop status line (VR: an ammo counter on the weapon itself comes later; no text on your face).
-	if (GEngine && !Rig->IsUsingVR())
+	// Test text in the corner, only with "gr.Hud 1". (The controls are in the menu under Skills,
+	// and ammo is on the gauge at your hip / wrist: nothing is stuck to your view.)
+	if (GEngine && !Rig->IsUsingVR() && Rig->bShowDebugHud)
 	{
 		FString Status;
 		if (!W)

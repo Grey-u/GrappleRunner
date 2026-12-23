@@ -16,8 +16,8 @@
 #      depth fog with a warm glow towards the sun, volumetric haze. Light and atmosphere are
 #      what make "Kung Fu Panda realism" read as real.
 #      The day/night clock drives the sun in Play, so it is set to a slow late afternoon.
-#   5. Turns off the white debug text in the corner and the unfinished real arms on the
-#      blades (back to the hands that grip properly) for this editor session.
+#   (The corner text and the blade arms used to be changed here too. Both are now right in the
+#   game itself, 23 Dec.)
 #
 #  NOTHING IS SAVED. Every change lives only in the open level. To undo all of it: close
 #  the level without saving. To keep it: File > Save Current Level (Ctrl+S).
@@ -200,50 +200,17 @@ for f in fogs[1:]:
     f.get_component_by_class(unreal.ExponentialHeightFogComponent).set_visibility(False, True)
 log("fog: blue depth + warm sun glow + haze (%d fog actor(s), extras off)" % len(fogs))
 
-# The day/night clock (GRDayNight) drives the sun and fog every frame in Play, so the lines
-# above only show in the editor. In Play: start at late afternoon (warm, long shadows), keep
-# the sun low all day, and let the clock move slowly so a 3-minute run stays golden.
-# The clock is spawned when Play starts (it isn't placed in the level), so set the class
-# defaults it is spawned from, plus any copy that is placed in the level.
-def golden_clock(obj):
-    a1 = try_set(obj, ["start_at"], 0.46)       # 0 dawn, 0.3 noon, 0.6 dusk
-    a2 = try_set(obj, ["highest_sun"], 28.0)    # degrees: never a flat overhead sun
-    a3 = try_set(obj, ["match_minutes"], 40.0)  # a slow day: the light barely changes in a run
-    return a1 and a2 and a3
-try:
-    ok = golden_clock(unreal.get_default_object(unreal.GRDayNight))
-    for a in actors:
-        if a.get_class().get_name() == "GRDayNight":
-            golden_clock(a)
-    log("day/night clock: starts late afternoon, low sun, slow day: %s" % ok)
-except Exception as e:
-    log("day/night clock: skipped (%s)" % e)
+# (The day/night clock drives the sun in Play. Its late-afternoon settings used to be set here,
+# for this editor session only, so they were lost every time Unreal closed. Since 23 Dec they
+# are the game's own defaults: see GRDayNight.h.)
 
 for a in actors:
     if isinstance(a, unreal.SkyLight):
         a.get_component_by_class(unreal.SkyLightComponent).recapture_sky()   # re-read the new sky colours
 log("sky light recaptured")
 
-# ---- 5. tidy the view for this editor session (class defaults, not saved) ----
-try:
-    rig_cdo = unreal.get_default_object(unreal.GrappleRig)
-    try_set(rig_cdo, ["b_show_debug_hud", "show_debug_hud"], False)
-    for a in actors:
-        if a.get_class().get_name() == "GrappleRig":
-            try_set(a, ["b_show_debug_hud", "show_debug_hud"], False)
-    log("debug text off")
-except Exception as e:
-    log("debug text: skipped (%s)" % e)
-try:
-    ars_cdo = unreal.get_default_object(unreal.GRArsenal)
-    ok = try_set(ars_cdo, ["b_real_arms_on_blades", "real_arms_on_blades"], False)
-    log("real arms on blades off (old gripping hands back): %s" % ok)
-except Exception as e:
-    log("arms: skipped (%s)" % e)
-
-# the yellow/white help text in the corner is printed by the weapons and the spawner;
-# this hides all on-screen debug lines (type it again in the console to bring them back)
-unreal.SystemLibrary.execute_console_command(None, "DisableAllScreenMessages")
-log("corner help text hidden")
+# ---- 5. (nothing) ----
+# This step used to hide the corner text and switch the new arms OFF ("old gripping hands back").
+# Since 23 Dec the text is off in the game itself, and the new arms are fixed, so they stay on.
 
 unreal.log("REALISM: DONE - " + " | ".join(report))
