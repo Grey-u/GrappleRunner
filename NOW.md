@@ -1,8 +1,14 @@
-# NOW (updated 23 Dec 2026)
+# NOW (updated 24 Dec 2026)
 
 Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grapple-runner-design-bible.md`.
 
-## This session (23 Dec): the big fix pass. WRITTEN, NOT YET RUN IN UNREAL
+## 24 Dec: new models and a cutscene. MADE IN BLENDER, NOT IN UNREAL YET
+- Finished blade v3, the Warden (stone giant), the drift ray (flying animal), and the cutscene "First Leap" (`Docs/media/film/first_leap.mp4`).
+- **To bring the models in (do the 23 Dec steps below first):** paste `exec(open("C:/Users/User/Documents/Unreal Projects/GrappleRunner/Scripts/import_new_models.py").read())` in the Python box. It only adds one folder, `Content/GrappleRunner/New24Dec`. The game keeps the old blade until Grey says yes to v3.
+- **Waiting on Grey:** blade v3, yes or no? Is the Warden the right kind of enemy? The avatar in the film is a stand-in: who is the real hero?
+- **Before 23 Dec step 3:** copy `Content/GrappleRunner` somewhere safe. It isn't on GitHub, and `run_all.py` saves over `Content/GrappleRunner/SolidRocks`.
+
+## 23 Dec: the big fix pass. WRITTEN, NOT YET RUN IN UNREAL
 **To try it (about 10 minutes, mostly waiting):**
 1. Close every Unreal window.
 2. Double-click `Tools/Rebuild.bat`. It compiles (1-5 min) and opens the project. If it says BUILD FAILED, tell Claude.
@@ -28,7 +34,7 @@ Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grap
 - 8,709 plants swapped to Project Nature photoscans in four colour zones, 680 glowing at night.
 
 ## Half done
-- **New blade model v2 (28 Nov):** `Art/Weapons/v2/SM_ODMSword.fbx` + renders, not imported; waiting for Grey's yes.
+- **Blade v2 (28 Nov) is replaced by v3 (24 Dec):** `Art/Weapons/v3/`, waiting for Grey's yes.
 - **Grass works (15 Nov, checked in the editor by Claude):** bake_grass.py gave L_FloatingIslands_2 532,493 clumps and L_Endless 24,259 (StyleHex grass, flowers, bushes, pebbles, foot height). To re-bake after moving islands: run `Scripts/bake_grass.py`, or put a file `Saved/bake_grass_on_start.flag` and reopen Unreal. `Scripts/gr_look.py` counts the grass and flies the camera to it. Next: check frame rate in VR with this much grass (raise GrassSpacing if needed); endless rocks/islands spawned during play are dressed at runtime (now that movable counts as ground) - check in Play.
 - **Map rotation (5 maps, random, no repeats):** coded, needs the rebuild; only Floating Islands exists.
 - **Endless run (14 Nov pm), built, needs a full play-test:** gas runs out, canisters to slice, gauge, closer rocks, caves, vault onto lower points, AI partner with CSV lines, start-up/menu flow, L_Endless. Check: the spawner says "active 1" in the log on L_Endless; canisters burst; vault feels right; partner keeps up; gauge readable.

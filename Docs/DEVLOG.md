@@ -384,3 +384,14 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Caves v2.1.** Mouths were a round hole in a round collar. Now broken stones, a flared opening, hanging teeth, a floor to land on. Any stone not joined to the cave is removed (nothing floats), and the clear way through is measured for each one.
 - **Still to do.** Run it. Everything above is untested in Unreal until then.
 
+
+## 24 Dec 2026: Finished blade, first enemy, first animal, first cutscene (Blender only, not in Unreal yet)
+- **Way of working.** Everything was modelled, animated and rendered in Blender away from the PC. Nothing here has been run in Unreal. The 23 December fix pass still needs its rebuild.
+- **Blade v3** (`Art/Weapons/make_odm_blade_v3.py`, `v3/`). Version 2 had a box handle, triggers floating in the air, and bright orange, which broke the colour rule (only gas canisters are orange). Now: leather-wrapped grip, a knuckle bow joining guard to pommel, triggers on a pivot, a ground groove and snap lines in the steel. Its surface is baked into pictures, so Unreal should show the same thing. Same origin and marker points as before.
+  - *Caught by looking:* a corner of the steel stuck out beside the bow in the first render. Fixed.
+- **The Warden** (`Art/Enemies/make_colossus.py`): a broken stone statue about 13 m tall, for the "one signature moment per run". The glowing split at the back of its neck is the place to cut. 17 solid parts, one bone each, because stone doesn't bend.
+  - *Caught by looking:* a smirk, then loose chips floating beside the head, then moss that looked like a moustache. All fixed. The stone's surface was also inside out, which put the moss underneath.
+- **Drift ray** (`Art/Creatures/make_skyray.py`): a 9 m flying animal based on how mantas swim. 14 bones, a 3-second looping flap.
+- **Cutscene "First Leap"** (`Art/Cutscenes/film_first_leap.py`): five shots and a title, 11 seconds. A stand-in avatar (Microsoft Rocketbox, MIT licence) wears our harness, canisters, scarf and blades, moved by motion capture. The final hero still has to be sculpted.
+  - *Learned:* the first test took over 3 minutes a frame because the rock pattern was worked out for every pixel. Painting the pattern on to the models once brought it down to about 15 to 25 seconds.
+- **Ready for Unreal:** `Art/Export/` (FBX and pictures) and `Scripts/import_new_models.py`, which only adds one new folder. Written, not run.
