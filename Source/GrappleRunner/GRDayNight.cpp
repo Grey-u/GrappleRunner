@@ -32,10 +32,15 @@ AGRDayNight::AGRDayNight()
 		K.SunColor = Sun; K.SunLux = Lux; K.FogColor = Fog; K.FogGlow = Glow; K.SkyLight = SkyI;
 		return K;
 	};
-	Dawn = Key(FLinearColor(1.00f, 0.88f, 0.74f), 6.f, FLinearColor(0.50f, 0.52f, 0.58f), FLinearColor(1.0f, 0.78f, 0.55f), 0.8f);
-	Noon = Key(FLinearColor(1.00f, 0.97f, 0.92f), 10.f, FLinearColor(0.36f, 0.62f, 0.92f), FLinearColor(1.0f, 0.95f, 0.85f), 1.25f);   // anime sky blue haze
-	Dusk = Key(FLinearColor(1.00f, 0.60f, 0.40f), 6.f, FLinearColor(0.48f, 0.40f, 0.52f), FLinearColor(1.0f, 0.58f, 0.40f), 0.7f);
+	// (23 Dec 2026: softer sun, brighter and warmer shade, paler haze. Before, the sun was 10 and
+	// the shade 1 with a strong blue haze: grass burned lime, rock in the shade went navy.)
+	Dawn = Key(FLinearColor(1.00f, 0.88f, 0.74f), 5.f, FLinearColor(0.55f, 0.54f, 0.56f), FLinearColor(1.0f, 0.78f, 0.55f), 1.5f);
+	Noon = Key(FLinearColor(1.00f, 0.95f, 0.88f), 7.f, FLinearColor(0.52f, 0.62f, 0.74f), FLinearColor(1.0f, 0.93f, 0.82f), 2.0f);   // pale, hazy blue distance
+	Dusk = Key(FLinearColor(1.00f, 0.62f, 0.42f), 5.f, FLinearColor(0.58f, 0.48f, 0.44f), FLinearColor(1.0f, 0.60f, 0.42f), 1.7f);
 	Night = Key(FLinearColor(0.55f, 0.72f, 1.00f), 1.0f, FLinearColor(0.02f, 0.06f, 0.10f), FLinearColor(0.30f, 0.55f, 0.85f), 0.25f);   // deep blue-teal: the glow takes over
+	Night.SkyTint = FLinearColor::White;                       // at night the shade may be blue
+	Night.Bounce = FLinearColor(0.01f, 0.02f, 0.03f);
+	Dusk.Bounce = FLinearColor(0.28f, 0.21f, 0.14f);
 }
 
 void AGRDayNight::BeginPlay()
@@ -82,6 +87,8 @@ FGRSkyKey AGRDayNight::KeyAt(float T) const
 			K.FogColor = FMath::Lerp(K0.FogColor, K1.FogColor, A);
 			K.FogGlow = FMath::Lerp(K0.FogGlow, K1.FogGlow, A);
 			K.SkyLight = FMath::Lerp(K0.SkyLight, K1.SkyLight, A);
+			K.SkyTint = FMath::Lerp(K0.SkyTint, K1.SkyTint, A);
+			K.Bounce = FMath::Lerp(K0.Bounce, K1.Bounce, A);
 			return K;
 		}
 	}
@@ -127,11 +134,17 @@ void AGRDayNight::Tick(float DeltaSeconds)
 	if (Sky.IsValid())
 	{
 		Sky->SetIntensity(K.SkyLight);
+		Sky->SetLightColor(K.SkyTint);
+		// Now and then the sky light takes a new "photo" of the sky to light the shade with. That
+		// means drawing the scene six more times, which is a hitch in a headset, and it used to
+		// happen every 2 seconds. A slow day barely changes, so do it 120 times per day at most
+		// (every 20 s for a 40-minute day).
 		RecaptureTimer -= DeltaSeconds;
 		if (RecaptureTimer <= 0.f)
 		{
-			Sky->RecaptureSky();          // update the sky light's picture of the sky now and then
-			RecaptureTimer = 2.f;
+			Sky->SetLowerHemisphereColor(K.Bounce);   // the warm light bouncing up from below
+			Sky->RecaptureSky();
+			RecaptureTimer = FMath::Clamp(DaySeconds / 120.f, 2.f, 30.f);
 		}
 	}
 	CurrentFog = K.FogColor;   // the planets read this, so they fade into the same haze

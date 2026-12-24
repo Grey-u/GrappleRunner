@@ -95,14 +95,14 @@ grass_mi = None
 if grass_parent:
     grass_mi = make_mi("MI_GR_FieldGrass_Lush", grass_parent)
     LC = unreal.LinearColor
-    # Deep, living green (first try at lighter values came out straw-yellow in the sun):
-    # tips and base both dark green, and the light passing THROUGH the blades (subsurface,
-    # "SSS") green too, so back-lit grass glows green instead of gold.
-    mel.set_material_instance_vector_parameter_value(grass_mi, "GrassTipColor", LC(0.07, 0.17, 0.02, 1))
-    mel.set_material_instance_vector_parameter_value(grass_mi, "GrassDeadColor", LC(0.04, 0.11, 0.015, 1))
-    mel.set_material_instance_vector_parameter_value(grass_mi, "SubsurfaceColorTint", LC(0.08, 0.22, 0.03, 1))
-    mel.set_material_instance_vector_parameter_value(grass_mi, "SSS", LC(0.06, 0.18, 0.02, 1))
-    mel.set_material_instance_vector_parameter_value(grass_mi, "SSS_Bottom", LC(0.02, 0.06, 0.01, 1))
+    # Meadow green. The 20 Dec version (0.07, 0.17, 0.02) had 8 times more green than blue and
+    # looked neon lime in the sun. Real grass is much greyer: about 1.7 parts green to 1 part
+    # red and 0.4 blue. The light passing THROUGH the blades ("SSS") is toned down the same way.
+    mel.set_material_instance_vector_parameter_value(grass_mi, "GrassTipColor", LC(0.070, 0.115, 0.030, 1))
+    mel.set_material_instance_vector_parameter_value(grass_mi, "GrassDeadColor", LC(0.045, 0.075, 0.022, 1))
+    mel.set_material_instance_vector_parameter_value(grass_mi, "SubsurfaceColorTint", LC(0.065, 0.105, 0.028, 1))
+    mel.set_material_instance_vector_parameter_value(grass_mi, "SSS", LC(0.045, 0.080, 0.018, 1))
+    mel.set_material_instance_vector_parameter_value(grass_mi, "SSS_Bottom", LC(0.020, 0.035, 0.010, 1))
     mel.set_material_instance_scalar_parameter_value(grass_mi, "SpecularAmount", 0.15)
     mel.set_material_instance_scalar_parameter_value(grass_mi, "Roughness", 0.85)
     mel.update_material_instance(grass_mi)

@@ -347,9 +347,9 @@ void AGREndlessSpawner::Tick(float DeltaSeconds)
 		bStarted = true;
 		StartX = static_cast<float>(P.X);      // the run starts wherever you first stand
 		FurthestX = StartX;
-		// Nothing exists yet, so build the whole first stretch now (you're standing still, a
-		// short pause here doesn't matter).
-		for (int32 i = 0; i < 20 && LastTop.X < P.X + BuildAhead; ++i)
+		// Nothing exists yet, so build the first 120 m right now (you're standing still, a short
+		// pause here doesn't matter). The rest follows in small steps like always.
+		for (int32 i = 0; i < 20 && LastTop.X < P.X + FMath::Min(BuildAhead, 12000.f); ++i)
 		{
 			BuildChunk();
 		}

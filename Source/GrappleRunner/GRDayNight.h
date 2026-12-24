@@ -37,7 +37,12 @@ struct FGRSkyKey
 	UPROPERTY(EditAnywhere, Category = "Sky") float SunLux = 8.f;
 	UPROPERTY(EditAnywhere, Category = "Sky") FLinearColor FogColor = FLinearColor(0.4f, 0.4f, 0.5f);
 	UPROPERTY(EditAnywhere, Category = "Sky") FLinearColor FogGlow = FLinearColor(1.f, 0.7f, 0.5f);   // the fog's colour toward the sun
-	UPROPERTY(EditAnywhere, Category = "Sky") float SkyLight = 1.f;
+	UPROPERTY(EditAnywhere, Category = "Sky") float SkyLight = 1.f;                                    // how bright the shade is
+	// The shade is lit by the sky, and a photographed blue sky lights it pure blue: on 20 Dec every
+	// rock in shadow was navy. In real life the ground bounces warm light back up. SkyTint warms
+	// the sky's light a little; Bounce is the light coming from below.
+	UPROPERTY(EditAnywhere, Category = "Sky") FLinearColor SkyTint = FLinearColor(1.f, 0.86f, 0.70f);
+	UPROPERTY(EditAnywhere, Category = "Sky") FLinearColor Bounce = FLinearColor(0.26f, 0.24f, 0.17f);
 };
 
 UCLASS()

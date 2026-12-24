@@ -8,7 +8,7 @@
 #     hooks and feet hit exactly what you see.
 #  2. Makes one material, M_GR_SolidRock, that WRAPS photos onto the rock from three sides
 #     ("triplanar": no stretched UV seams on big shapes), using TILEABLE photos: Brushify's
-#     cliff surface (with large-scale colour drift and fine grain on top) and Kite's moss. The rocks carry painted-in WEIGHT MAPS
+#     cliff surface and Kite's moss. The rocks carry painted-in WEIGHT MAPS
 #     (vertex colours from Blender): R = where moss grows, G = cracks (darker),
 #     B = wet streaks (darker and shinier).
 #  3. Two looks (material instances): cliff stone and mountain stone, for variety.
@@ -100,18 +100,16 @@ def first_plain(*paths):
 ROCK_D = first_plain("/Game/Brushify/Materials/Landscape/Textures/Cliffs/T_CliffSurface_D", "/Game/ParagonProps/Agora/Props/Textures/T_CliffRockTile_03_D")
 ROCK_N = first_plain("/Game/Brushify/Materials/Landscape/Textures/Cliffs/T_CliffSurface_N", "/Game/Brushify/Materials/Landscape/Textures/Rock/T_RockMacro_N")
 DETAIL = first_plain("/Game/Brushify/Materials/Landscape/Textures/Rock/T_Rock_D", "/Game/Brushify/Materials/Landscape/ProceduralMeshes/Rocks/Rock_02/Textures/T_Rock_02_D")
-MACRO = first_plain("/Game/Brushify/Materials/Landscape/Textures/T_Macro_NoTile", "/Game/Brushify/Materials/Landscape/Textures/Rock/T_Rock_D")
 MACRO_N = first_plain("/Game/Brushify/Materials/Landscape/Textures/Rock/T_RockMacro_N", "/Game/Brushify/Materials/Landscape/Textures/Cliffs/T_CliffSurface_N")
 rock = tex_param("RockColour", ROCK_D, -1400, -300)
 rockn = tex_param("RockNormal", ROCK_N, -1400, 0, True)
 detail = tex_param("DetailColour", DETAIL, -1600, -300)
-macro = tex_param("MacroVariation", MACRO, -1600, 0)
 macron = tex_param("MacroNormal", MACRO_N, -1600, 300, True)
 moss = tex_param("MossColour", "/Game/KiteDemo/Environments/GroundTiles/Grass/T_ground_Moss_D", -1400, 300)
-scale = scalar("MetresPerTile", 3.5, -1400, 550)        # the cliff photo repeats every 3.5 m
+scale = scalar("MetresPerTile", 5.5, -1400, 550)        # the cliff photo repeats every 5.5 m (and again at 13 m, mixed)
 dscale = scalar("DetailMetres", 0.9, -1600, 550)        # fine grain every 0.9 m
 mossk = scalar("MossAmount", 1.0, -1400, 650)
-usevc = scalar("UseWeightMaps", 1.0, -1400, 1050)   # 1 = our rocks' painted weight maps, 0 = work moss out from facing up
+usevc = scalar("UseWeightMaps", 1.0, -1400, 1050)   # 1 = our rocks' painted weight maps, 0 = ignore them (Brushify's islands have none)
 pos = mel.create_material_expression(mat, unreal.MaterialExpressionWorldPosition, -1400, 750)
 nrm = mel.create_material_expression(mat, unreal.MaterialExpressionVertexNormalWS, -1400, 850)
 vc = mel.create_material_expression(mat, unreal.MaterialExpressionVertexColor, -1400, 950)
@@ -127,66 +125,76 @@ def custom(code, ins, out_type, x, y, desc):
     c.set_editor_property("inputs", arr)
     return c
 
-# Triplanar = look up the photo three times (from the side, the front and above) and blend
-# by which way the surface faces. Units: world position is in cm, so /100 = metres.
-# Three scales of variation, like real stone: MACRO (whole-cliff colour and brightness drift,
-# so no two areas match), the tileable CLIFF photo, and fine DETAIL grain up close.
-# Moss grows where the weight map says, broken up by the stone's own grain; wet areas go
-# dark and glossy; cracks go dark.
-TRI = """
+# HOW THE STONE IS MADE (version 3, 23 Dec 2026: checked in Blender with these same photos)
+# Triplanar = look up a photo three times (from the side, the front and above) and blend by
+# which way the surface faces. Units: world position is in cm, so /100 = metres.
+#   1. NO VISIBLE TILES. One photo repeated every few metres shows as a grid. So the same cliff
+#      photo is used at two sizes, swapped over in big soft patches (PATCH), and the pattern
+#      never lines up.
+#   2. LAYERS: broad darker and lighter bands that follow the height, wobbling, like real beds
+#      of rock, plus slow drifts between cooler and warmer grey.
+#   3. DETAIL: fine grain close up; cracks and wet streaks from the painted weight maps.
+#   4. MOSS on whatever faces up, thicker where the weight map says, starting in the darker
+#      dips of the photo so its edge is ragged. Version 2's moss sum always came out below
+#      zero, so there was no moss at all.
+# "SHARED" is the part all three outputs need; it's pasted in front of each.
+SHARED = """
 float3 n = normalize(N);
-float3 Wt = lerp(float3(saturate((n.z - 0.45) * 2.2), 0.15, 0.1), VC.rgb, UseVC);
-float3 w = pow(abs(n), 6.0); w /= (w.x + w.y + w.z);
-float3 p = Pos / (100.0 * Scale);
-float3 q = Pos / (100.0 * DScale);
-float3 stone = Texture2DSample(Rock, RockSampler, p.yz).rgb * w.x + Texture2DSample(Rock, RockSampler, p.xz).rgb * w.y + Texture2DSample(Rock, RockSampler, p.xy).rgb * w.z;
-float3 det = Texture2DSample(Det, DetSampler, q.yz).rgb * w.x + Texture2DSample(Det, DetSampler, q.xz).rgb * w.y + Texture2DSample(Det, DetSampler, q.xy).rgb * w.z;
-float dl = dot(det, float3(0.333, 0.333, 0.333));
-stone *= lerp(0.78, 1.22, saturate(dl * 1.6));
-float m1 = Texture2DSample(Mac, MacSampler, Pos.xy / 4000.0).r;
-float m2 = Texture2DSample(Mac, MacSampler, Pos.yz / 2600.0 + 0.37).g;
-float mac = m1 * 0.6 + m2 * 0.4;
-stone *= lerp(0.7, 1.18, mac);
-stone *= lerp(float3(0.97, 0.98, 1.03), float3(1.05, 1.0, 0.92), m2);
-stone *= lerp(1.0, 0.4, Wt.g);
-stone *= lerp(1.0, 0.58, Wt.b);
-float3 mo = Texture2DSample(Moss, MossSampler, p.xy * 2.5).rgb * w.z + Texture2DSample(Moss, MossSampler, p.yz * 2.5).rgb * w.x + Texture2DSample(Moss, MossSampler, p.xz * 2.5).rgb * w.y;
-float mossMask = saturate((Wt.r * MossK * saturate(n.z * 1.6 + 0.35) - (1.0 - dl) * 0.45) * 2.2);
-return lerp(stone, mo * 0.75, mossMask);
+float3 w = pow(abs(n), 4.0); w /= (w.x + w.y + w.z);
+float3 Wt = VC.rgb * UseVC;
+float2 slow = float2(Pos.x + Pos.z * 0.7, Pos.y + Pos.z * 0.3);
+float L = saturate((dot(Texture2DSampleLevel(Det, DetSampler, slow / 1900.0, 6).rgb, 0.333) - 0.10) / 0.10);
+float L2 = saturate((dot(Texture2DSampleLevel(Det, DetSampler, slow / 3700.0 + 0.2, 6).rgb, 0.333) - 0.10) / 0.10);
+float patchy = smoothstep(0.35, 0.65, L);
+float3 pa = Pos / (100.0 * Scale);
+float3 pb = Pos / (237.0 * Scale) + 0.41;
+#undef TRI3
+#define TRI3(T, S, P) (Texture2DSample(T, S, (P).yz) * w.x + Texture2DSample(T, S, (P).xz) * w.y + Texture2DSample(T, S, (P).xy) * w.z)
 """
-NOR = """
-float3 n = normalize(N);
-float3 w = pow(abs(n), 6.0); w /= (w.x + w.y + w.z);
-float3 p = Pos / (100.0 * Scale);
-float2 ax = Texture2DSample(RockN, RockNSampler, p.yz).rg * 2 - 1;
-float2 ay = Texture2DSample(RockN, RockNSampler, p.xz).rg * 2 - 1;
-float2 az = Texture2DSample(RockN, RockNSampler, p.xy).rg * 2 - 1;
+MOSSMASK = """
+float3 stone = lerp(TRI3(Rock, RockSampler, pa).rgb, TRI3(Rock, RockSampler, pb).rgb, patchy);
+float lum = dot(stone, 0.333);
+float grow = saturate((n.z - 0.25) * 1.7);
+float amount = (grow + Wt.r * 0.8) * MossK + (L - 0.5) * 0.7 + (0.22 - lum) * 0.8;
+float mossMask = smoothstep(0.38, 0.95, amount) * saturate(MossK * 4.0);
+"""
+TRI = SHARED + MOSSMASK + """
+float dl = dot(TRI3(Det, DetSampler, Pos / (100.0 * DScale)).rgb, 0.333);
+stone *= lerp(0.75, 1.2, saturate(lum * 2.2));
+stone *= lerp(0.82, 1.2, saturate(dl * 3.2));
+float h = Pos.z / 420.0 + (L - 0.5) * 1.6;
+float band = saturate((dot(Texture2DSampleLevel(Det, DetSampler, float2(h * 0.13, 0.37), 6).rgb, 0.333) - 0.10) / 0.10);
+stone *= lerp(0.78, 1.12, band);
+stone *= lerp(float3(0.82, 0.88, 0.95), float3(1.02, 0.93, 0.80), L2) * 0.85;
+stone *= lerp(1.0, 0.4, saturate((Wt.g - 0.5) * 2.4));
+stone *= lerp(1.0, 0.62, Wt.b);
+float3 mo = TRI3(Moss, MossSampler, pa * 3.0).rgb * float3(0.34, 0.50, 0.50) * lerp(0.7, 1.25, L2);
+return lerp(stone, mo, mossMask);
+"""
+NOR = SHARED + """
+#define N3(P) (Texture2DSample(RockN, RockNSampler, P).rg * 2.0 - 1.0)
+#define M3(P) (Texture2DSample(MacN, MacNSampler, P).rg * 2.0 - 1.0)
 float3 pm = Pos / 1500.0;
-float2 bx = Texture2DSample(MacN, MacNSampler, pm.yz).rg * 2 - 1;
-float2 by = Texture2DSample(MacN, MacNSampler, pm.xz).rg * 2 - 1;
-float2 bz = Texture2DSample(MacN, MacNSampler, pm.xy).rg * 2 - 1;
-float3 nx = float3(0, ax.x + bx.x * 0.5, ax.y + bx.y * 0.5);
-float3 ny = float3(ay.x + by.x * 0.5, 0, ay.y + by.y * 0.5);
-float3 nz = float3(az.x + bz.x * 0.5, az.y + bz.y * 0.5, 0);
-return normalize(n + (nx * w.x + ny * w.y + nz * w.z) * 0.9);
+float2 ax = lerp(N3(pa.yz), N3(pb.yz), patchy) + M3(pm.yz) * 0.5;
+float2 ay = lerp(N3(pa.xz), N3(pb.xz), patchy) + M3(pm.xz) * 0.5;
+float2 az = lerp(N3(pa.xy), N3(pb.xy), patchy) + M3(pm.xy) * 0.5;
+return normalize(n + (float3(0, ax) * w.x + float3(ay.x, 0, ay.y) * w.y + float3(az, 0) * w.z) * 0.9);
 """
-ROUGH = """
-float3 n = normalize(N);
-float3 Wt = lerp(float3(saturate((n.z - 0.45) * 2.2), 0.15, 0.1), VC.rgb, UseVC);
-return lerp(lerp(0.84, 0.32, Wt.b), 0.95, saturate(Wt.r * MossK * saturate(n.z * 1.6 + 0.35)));
+ROUGH = SHARED + MOSSMASK + """
+return lerp(lerp(0.86, 0.4, Wt.b), 0.95, mossMask);
 """
 F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
 F1 = unreal.CustomMaterialOutputType.CMOT_FLOAT1
-c_col = custom(TRI, ["Rock", "Det", "Mac", "Moss", "Pos", "N", "VC", "Scale", "DScale", "MossK", "UseVC"], F3, -600, -200, "Triplanar rock: macro + cliff + detail + moss")
-c_nor = custom(NOR, ["RockN", "MacN", "Pos", "N", "Scale"], F3, -600, 200, "Triplanar rock normal (world)")
-c_rgh = custom(ROUGH, ["VC", "N", "MossK", "UseVC"], F1, -600, 500, "Roughness")
+c_col = custom(TRI, ["Rock", "Det", "Moss", "Pos", "N", "VC", "Scale", "DScale", "MossK", "UseVC"], F3, -600, -200, "Rock v3: colour")
+c_nor = custom(NOR, ["RockN", "MacN", "Det", "Pos", "N", "VC", "Scale", "UseVC"], F3, -600, 200, "Rock v3: bumps (world)")
+c_rgh = custom(ROUGH, ["Rock", "Det", "Pos", "N", "VC", "Scale", "MossK", "UseVC"], F1, -600, 500, "Rock v3: roughness")
 
 def wire(src, dst, pin, out=""):
     mel.connect_material_expressions(src, out, dst, pin)
 
-for c, ins in ((c_col, {"Rock": rock, "Det": detail, "Mac": macro, "Moss": moss, "Pos": pos, "N": nrm, "VC": vc, "Scale": scale, "DScale": dscale, "MossK": mossk, "UseVC": usevc}),
-               (c_nor, {"RockN": rockn, "MacN": macron, "Pos": pos, "N": nrm, "Scale": scale}),
-               (c_rgh, {"VC": vc, "N": nrm, "MossK": mossk, "UseVC": usevc})):
+for c, ins in ((c_col, {"Rock": rock, "Det": detail, "Moss": moss, "Pos": pos, "N": nrm, "VC": vc, "Scale": scale, "DScale": dscale, "MossK": mossk, "UseVC": usevc}),
+               (c_nor, {"RockN": rockn, "MacN": macron, "Det": detail, "Pos": pos, "N": nrm, "VC": vc, "Scale": scale, "UseVC": usevc}),
+               (c_rgh, {"Rock": rock, "Det": detail, "Pos": pos, "N": nrm, "VC": vc, "Scale": scale, "MossK": mossk, "UseVC": usevc})):
     for pin, src in ins.items():
         wire(src, c, pin)
 mel.connect_material_property(c_col, "", unreal.MaterialProperty.MP_BASE_COLOR)
@@ -207,10 +215,10 @@ def look(name, colour, normal, scalars=None):
         mel.set_material_instance_scalar_parameter_value(mi, k, v)
     mel.update_material_instance(mi)
     return mi
-cliff = look("MI_GR_SolidRock_Cliff", ROCK_D, ROCK_N)
-island = look("MI_GR_SolidRock_Island", ROCK_D, ROCK_N, {"UseWeightMaps": 0.0, "MetresPerTile": 5.0})
+cliff = look("MI_GR_SolidRock_Cliff", ROCK_D, ROCK_N, {"MetresPerTile": 6.5})
+island = look("MI_GR_SolidRock_Island", ROCK_D, ROCK_N, {"UseWeightMaps": 0.0, "MetresPerTile": 8.0})
 bark = look("MI_GR_SolidRock_Bark", "/Game/KiteDemo/Environments/Trees/HillTree_02/T_Craghead_Oak_Tile_01_D_Tex", "/Game/KiteDemo/Environments/Trees/HillTree_02/T_Craghead_Oak_Tile_01_N_Tex", {"MetresPerTile": 1.5, "DetailMetres": 0.5, "MossAmount": 0.6})
-mount = look("MI_GR_SolidRock_Mountain", first_plain("/Game/ParagonProps/Agora/Props/Textures/T_CliffRockTile_03_D", ROCK_D), ROCK_N, {"MetresPerTile": 4.5})
+mount = look("MI_GR_SolidRock_Mountain", first_plain("/Game/ParagonProps/Agora/Props/Textures/T_CliffRockTile_03_D", ROCK_D), ROCK_N, {"MetresPerTile": 5.0})
 
 # put a look on each mesh; collision = the exact shape (hooks and feet hit what you see)
 for n in NAMES:

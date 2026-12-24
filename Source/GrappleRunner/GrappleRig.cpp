@@ -582,8 +582,14 @@ bool AGrappleRig::FindTarget(int32 Index, FVector& OutPoint) const
 		if (C > BestCos)   // closer to where we're aiming than anything so far
 		{
 			// Aim at the rock's centre and use the first surface the laser hits, so the hook sits ON the rock.
+			// (Fixed 23 Dec: if the laser hit nothing, the hook used to stick to the "centre" anyway.
+			// A cave's centre is thin air, so you could end up hanging from nothing.)
 			FHitResult H2;
-			OutPoint = World->LineTraceSingleByChannel(H2, Start, Origin, ECC_Visibility, Q) ? FVector(H2.ImpactPoint) : Origin;
+			if (!World->LineTraceSingleByChannel(H2, Start, Origin, ECC_Visibility, Q))
+			{
+				continue;
+			}
+			OutPoint = H2.ImpactPoint;
 			BestCos = C;
 			bFound = true;
 		}

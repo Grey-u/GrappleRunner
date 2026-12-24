@@ -69,6 +69,37 @@ def chunks_along(X, Y, Z, p, outer, r, rock):
             rock = smin(rock, chunk(X, Y, Z, c + off, r.uniform(outer * 0.4, outer * 0.7), r, planes=14, squash=(1.3, 1.3, 1.0)), 1.0)
     return rock
 
+def path_height(X, Y, Z, pts):
+    """The height of the nearest point on the path (for a floor that follows the tunnel)."""
+    best = np.full(X.shape, 1e9, np.float32)
+    hz = np.zeros(X.shape, np.float32)
+    for i in range(len(pts) - 1):
+        a, b = np.array(pts[i], np.float32), np.array(pts[i + 1], np.float32)
+        ba = b - a
+        h = np.clip(((X - a[0]) * ba[0] + (Y - a[1]) * ba[1] + (Z - a[2]) * ba[2]) / max(float(ba @ ba), 1e-6), 0, 1)
+        d = (X - a[0] - ba[0] * h) ** 2 + (Y - a[1] - ba[1] * h) ** 2 + (Z - a[2] - ba[2] * h) ** 2
+        m = d < best
+        best = np.where(m, d, best)
+        hz = np.where(m, a[2] + ba[2] * h, hz)
+    return hz
+
+def smax(a, b, k):
+    """Smooth 'both': the opposite of smin (rounds the corner where two shapes meet)."""
+    return -smin(-a, -b, k)
+
+def ends_of(paths):
+    """Every way in or out: (point, direction pointing outwards). A path that starts in the
+    middle of another one (the fork) has no opening there."""
+    out = []
+    for p in paths:
+        for at, nxt in ((p[0], p[1]), (p[-1], p[-2])):
+            at_, nx_ = np.array(at, float), np.array(nxt, float)
+            inside = any(np.linalg.norm(at_ - np.array(q, float)) < 0.1 for o in paths if o is not p for q in o[1:-1])
+            if not inside:
+                v = at_ - nx_
+                out.append((at_, v / np.linalg.norm(v)))
+    return out
+
 def cave(seed, paths, inner, outer, size, step, extra_void=None, rock_paths=(), masses=()):
     """paths: the ways through (rock round them AND a tunnel inside). rock_paths: rock only
     (pillars, legs). masses: (centre, radius) blobs of fractured rock (round a big hall)."""
@@ -89,14 +120,77 @@ def cave(seed, paths, inner, outer, size, step, extra_void=None, rock_paths=(), 
             rock = smin(rock, chunk(X, Y, Z, np.array(c) + v * rad * 0.9, r.uniform(rad * 0.3, rad * 0.5), r, planes=14), 1.2)
     for p in list(paths) + list(rock_paths):
         rock = chunks_along(X, Y, Z, p, outer, r, rock)
+    # RAGGED MOUTHS (23 Dec 2026). The openings used to be a neat round hole in a round collar,
+    # like the end of a pipe. Real cave mouths are where rock has broken away: so big broken
+    # stones are piled all round each opening, at different depths, before the hole is cut...
+    mouths = ends_of(paths)
+    for at, outw in mouths:
+        side = np.cross(outw, [0, 0, 1.0]); side /= np.linalg.norm(side)
+        up = np.cross(side, outw)
+        for k in range(15):
+            ang = 2 * math.pi * (k + r.uniform(-0.35, 0.35)) / 15
+            far = outer * r.uniform(0.80, 1.08)
+            size_ = outer * r.uniform(0.30, 0.52)
+            c = at + side * math.cos(ang) * far + up * math.sin(ang) * far + outw * r.uniform(-1.5, 4.5)
+            rock = smin(rock, chunk(X, Y, Z, c, size_, r, planes=12, squash=(1.0, 1.0, 1.25)), 0.6)
     for p in paths:
-        d, _ = path_dist(X, Y, Z, extend(p, outer + 4))
-        hole = d - inner * (1 + 0.25 * n1 + 0.1 * n2)
+        ep = extend(p, outer + 8)
+        d, _ = path_dist(X, Y, Z, ep)
+        # ...the hole itself is lumpier near the openings, and flares out wide there: easier to
+        # swing into at speed, and it eats away the smooth collar so the broken stones are the edge...
+        near_end = np.zeros(X.shape, np.float32)
+        for at, _o in mouths:
+            dd = np.sqrt((X - at[0]) ** 2 + (Y - at[1]) ** 2 + (Z - at[2]) ** 2)
+            near_end = np.maximum(near_end, np.clip(1.9 - dd / (inner * 1.35), 0, 1))
+        # (outside the opening the hole keeps getting wider, so no lip is left standing)
+        beyond = np.zeros(X.shape, np.float32)
+        for at, outw in mouths:
+            past = (X - at[0]) * outw[0] + (Y - at[1]) * outw[1] + (Z - at[2]) * outw[2]
+            beyond = np.maximum(beyond, np.where(np.sqrt((X - at[0]) ** 2 + (Y - at[1]) ** 2 + (Z - at[2]) ** 2) < outer * 2.2, np.clip(past / (inner * 1.2), 0, 1), 0))
+        hole = d - inner * (1 + 0.38 * near_end + 0.55 * beyond + (0.25 + 0.30 * near_end) * n1 + (0.1 + 0.14 * near_end) * n2)
+        # ...and it has a rough FLOOR instead of being a round tube: the bottom third is filled
+        # in, so the opening reads as an arch and there's ground inside to land and plant on.
+        floor = path_height(X, Y, Z, ep) - inner * (0.66 + 0.55 * beyond + 0.20 * n1 + 0.10 * n2)
+        hole = smax(hole, floor - Z, 0.8)
         void = hole if void is None else smin(void, hole, 1.5)
     if extra_void is not None:
         void = smin(void, extra_void(X, Y, Z, n1), 2.0)
     d = np.maximum(rock, -void)
-    return finish(d, X, Y, Z, seed, 0.12, 0.12), axes
+    # Last, a few stones that stick INTO the opening: jagged teeth along the top, fallen blocks
+    # at the foot. They only take up the outer third, so the way through stays wide open.
+    for at, outw in mouths:
+        side = np.cross(outw, [0, 0, 1.0]); side /= np.linalg.norm(side)
+        up = np.cross(side, outw)
+        for ang in (62, 84, 104, 125, 205, 232, 308, 336):
+            ang = math.radians(ang + r.uniform(-9, 9))
+            size_ = inner * r.uniform(0.22, 0.40)
+            far = inner * r.uniform(1.30, 1.48) if math.sin(ang) > 0 else inner * r.uniform(1.0, 1.2)
+            c = at + side * math.cos(ang) * far + up * math.sin(ang) * far * (1.0 if math.sin(ang) > 0 else 0.75) + outw * r.uniform(-2.5, 2.0)
+            d = smin(d, chunk(X, Y, Z, c, size_, r, planes=11, squash=(0.8, 0.8, 1.5)), 0.35)
+    # Proof the way through is open: the distance from the path to the nearest rock, all along it.
+    clear = []
+    for p in paths:
+        for i in range(len(p) - 1):
+            for t in np.linspace(0, 1, 9):
+                q = np.array(p[i], float) * (1 - t) + np.array(p[i + 1], float) * t
+                ix = [int(np.argmin(np.abs(ax - q[k]))) for k, ax in enumerate(axes)]
+                clear.append(float(d[ix[0], ix[1], ix[2]]))
+    print("CLEARANCE: tightest %.1f m, typical %.1f m (x2-3 in the game)" % (min(clear), float(np.median(clear))), flush=True)
+    return only_attached(finish(d, X, Y, Z, seed, 0.12, 0.12)), axes
+
+def only_attached(d):
+    """Nothing may float: find every separate lump of rock and keep only the biggest one (the
+    cave itself). Any stone that isn't joined to it is removed."""
+    lab, count = ndimage.label(d < 0)
+    if count > 1:
+        sizes = np.bincount(lab.ravel()); sizes[0] = 0
+        keep = int(sizes.argmax())
+        loose = (lab > 0) & (lab != keep)
+        print("FLOATING: removed %d loose lumps" % (count - 1), flush=True)
+        # push the removed lumps (and the thin skin round them) clear of the surface
+        halo = ndimage.binary_dilation(loose, iterations=2) & (lab != keep)
+        d = np.where(halo, np.maximum(np.abs(d), 0.05), d)
+    return d
 
 def ball(c, rad):
     return lambda X, Y, Z, n: np.sqrt((X - c[0]) ** 2 + (Y - c[1]) ** 2 + ((Z - c[2]) / 0.7) ** 2) - rad * (1 + 0.2 * n)

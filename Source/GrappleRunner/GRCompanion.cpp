@@ -70,7 +70,6 @@ AGRCompanion::AGRCompanion()
 	Body->SetRelativeLocation(FVector(0.f, 0.f, -95.f));      // feet below the actor's centre
 	Body->SetRelativeRotation(FRotator(0.f, -90.f, 0.f));     // Paragon meshes face +Y; turn to face +X
 	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Body->SetRenderCustomDepth(true);                         // the anime outline draws round anything with custom depth
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	Rope = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Rope"));
@@ -316,30 +315,41 @@ void AGRCompanion::Watch(float Dt)
 // Hook a grapple rock ahead of us and above, near where we want to be. True if one was found.
 bool AGRCompanion::TryHook(const FVector& At, const FVector& Ahead, const FVector& Target)
 {
-	TArray<AActor*> Found;
-	UGameplayStatics::GetAllActorsWithTag(GetWorld(), FName(TEXT("GrappleAnchor")), Found);
-	const FVector Ideal = Target + Ahead * 900.f + FVector(0.f, 0.f, 900.f);   // a good rock is ahead of the spot beside you, and high
-	float Best = 1e12f;
-	AActor* Pick = nullptr;
-	for (AActor* A : Found)
+	AGrappleRig* R = Rig.Get();
+	if (!R)
 	{
-		const FVector D = A->GetActorLocation() - At;
+		return false;
+	}
+	const FVector Ideal = Target + Ahead * 900.f + FVector(0.f, 0.f, 900.f);   // a good rock is ahead of the spot beside you, and high
+	double Best = 1e12;
+	FVector Middle = FVector::ZeroVector;
+	bool Pick = false;
+	// The rig already keeps a list of every grapple rock and its middle, so use that. (Searching
+	// the whole level for them again every third of a second cost far more.)
+	for (const AGrappleRig::FAnchor& A : R->GetAnchors())
+	{
+		if (!A.Actor.IsValid() || A.Radius > 1500.f)
+		{
+			continue;   // gone, or a whole cave (its "middle" is thin air)
+		}
+		const FVector D = A.Centre - At;
 		if (D.Z < 300.f || D.Size() > 2400.f || FVector::DotProduct(D, Ahead) < 300.f)
 		{
 			continue;   // too low, too far, or behind
 		}
-		const float Score = FVector::DistSquared(A->GetActorLocation(), Ideal);
+		const double Score = FVector::DistSquared(A.Centre, Ideal);
 		if (Score < Best)
 		{
 			Best = Score;
-			Pick = A;
+			Middle = A.Centre;
+			Pick = true;
 		}
 	}
 	if (!Pick)
 	{
 		return false;
 	}
-	RopeAnchor = Pick->GetActorLocation();
+	RopeAnchor = Middle;
 	RopeLength = FVector::Dist(RopeAnchor, At) * 0.95f;   // a touch shorter, so the rope pulls tight at once
 	bSwinging = true;
 	SwingTime = 0.f;

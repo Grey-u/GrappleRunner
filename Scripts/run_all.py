@@ -152,6 +152,7 @@ def hide_shoulders():
 STEPS = [
     (5,   lambda: lsub.load_level("/Game/GrappleRunner/Maps/L_Endless")),
     (120, lambda: run_script("import_solid_rocks.py")),
+    (30,  lambda: run_script("fix_look.py")),
     (30,  lambda: run_script("realism_pass2.py")),
     (30,  lambda: run_script("paper_audit.py")),
     (10,  lambda: place_test_camera()),
