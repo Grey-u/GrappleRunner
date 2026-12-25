@@ -1551,7 +1551,15 @@ void AGrappleRig::SetUpBody()
 
 	// The ODM gear goes on the same hip bone, tilted so the blade boxes' back ends hang lower.
 	// The tilt turns round the body's sideways (X) axis.
-	if (UStaticMesh* GearMesh = GearAsset.LoadSynchronous())
+	// Our own gear first (if it has been imported), otherwise the old downloaded one.
+	UStaticMesh* OwnGear = bUseOwnGear ? OwnGearAsset.LoadSynchronous() : nullptr;
+	if (OwnGear && IsHealthyMesh(OwnGear))
+	{
+		// It's modelled at real size with room for the thighs, so no sideways stretch (GearScale).
+		const FQuat Tilt(FVector::XAxisVector, FMath::DegreesToRadians(OwnGearTilt));
+		Gear = StrapToBone(OwnGear, HarnessBone, GearOffset, Tilt, FVector::OneVector);
+	}
+	else if (UStaticMesh* GearMesh = GearAsset.LoadSynchronous())
 	{
 		const FQuat Tilt(FVector::XAxisVector, FMath::DegreesToRadians(GearTilt));
 		Gear = StrapToBone(GearMesh, HarnessBone, GearOffset, Tilt, GearScale);
@@ -1706,6 +1714,15 @@ FVector AGrappleRig::RopeStart(int32 Index) const
 		// The gear's nozzles if it's there, otherwise measured from the belt.
 		const FVector Muzzle(Index == 0 ? LauncherSpacing : -LauncherSpacing, LauncherForward, LauncherHeight);
 		const UStaticMeshComponent* From = Gear ? Gear.Get() : Harness.Get();
+		// Our own gear carries two marker points, one in each launcher's mouth. Take whichever is
+		// on this rope's side, so the rope always leaves from the real nozzle.
+		static const FName Marks[2] = { TEXT("CableA"), TEXT("CableB") };
+		if (Gear && Gear->DoesSocketExist(Marks[0]) && Gear->DoesSocketExist(Marks[1]))
+		{
+			const FVector A = Gear->GetSocketTransform(Marks[0], RTS_Component).GetLocation();
+			const bool bWantPlusX = Index == 0;
+			return Gear->GetSocketLocation((A.X > 0.f) == bWantPlusX ? Marks[0] : Marks[1]);
+		}
 		return From->GetComponentTransform().TransformPosition(Muzzle);
 	}
 	return HandPosition(Index);

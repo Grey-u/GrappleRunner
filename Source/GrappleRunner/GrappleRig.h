@@ -268,6 +268,14 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Grapple|Body") TSoftObjectPtr<UStaticMesh> GearAsset =
 		TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(TEXT("/Game/GrappleRunner/Harness/SM_ODM_Gear.SM_ODM_Gear")));
 	UPROPERTY(EditAnywhere, Category = "Grapple|Body") FVector GearOffset = FVector::ZeroVector;   // nudge it (cm): X sideways, Y forward, Z up
+	// OUR OWN gear (Art/HipGear, 25 Dec 2026), which replaces the downloaded model above because
+	// that one has no licence on record. If it has been imported (Scripts/import_hip_gear.py) the
+	// game uses it; if not, nothing changes and the old gear stays. Untick to go back to the old one.
+	UPROPERTY(EditAnywhere, Category = "Grapple|Body") bool bUseOwnGear = true;
+	UPROPERTY(EditAnywhere, Category = "Grapple|Body") TSoftObjectPtr<UStaticMesh> OwnGearAsset =
+		TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(TEXT("/Game/GrappleRunner/HipGear/SM_GR_HipGear.SM_GR_HipGear")));
+	// Its tilt: gentler than the old gear's, because our sheaths already sweep downwards.
+	UPROPERTY(EditAnywhere, Category = "Grapple|Body") float OwnGearTilt = 6.f;
 	// Tilt (degrees): positive lowers the back ends of the blade boxes, like real ODM gear.
 	UPROPERTY(EditAnywhere, Category = "Grapple|Body") float GearTilt = 12.f;
 	// Stretch: X widens the gap between the blade boxes so they clear the thighs.

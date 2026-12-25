@@ -1,6 +1,13 @@
-# NOW (updated 24 Dec 2026)
+# NOW (updated 25 Dec 2026)
 
 Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grapple-runner-design-bible.md`.
+
+## 25 Dec: our own hip gear + the game design. NOT RUN IN UNREAL YET
+- New hip gear in `Art/HipGear/` replaces the downloaded fan model. After the 23 Dec rebuild below, paste in the Python box:
+  `exec(open("C:/Users/User/Documents/Unreal Projects/GrappleRunner/Scripts/import_hip_gear.py").read())`
+  Then press Play and look down at your hips. To go back: untick "Use Own Gear" on the GrappleRig.
+- Check in Play: does it sit on the hips or float; do ropes leave the nozzles; do the sheaths clear the legs when running.
+- Design doc: Claude Doc "Grapple Runner: game design" (100-floor tower, story, co-op, powers). Decisions waiting on Grey are at the end of it.
 
 ## 24 Dec: new models and a cutscene. MADE IN BLENDER, NOT IN UNREAL YET
 - Finished blade v3, the Warden (stone giant), the drift ray (flying animal), and the cutscene "First Leap" (`Docs/media/film/first_leap.mp4`).

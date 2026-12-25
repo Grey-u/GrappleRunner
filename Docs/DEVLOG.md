@@ -395,3 +395,13 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Cutscene "First Leap"** (`Art/Cutscenes/film_first_leap.py`): five shots and a title, 11 seconds. A stand-in avatar (Microsoft Rocketbox, MIT licence) wears our harness, canisters, scarf and blades, moved by motion capture. The final hero still has to be sculpted.
   - *Learned:* the first test took over 3 minutes a frame because the rock pattern was worked out for every pixel. Painting the pattern on to the models once brought it down to about 15 to 25 seconds.
 - **Ready for Unreal:** `Art/Export/` (FBX and pictures) and `Scripts/import_new_models.py`, which only adds one new folder. Written, not run.
+
+## 25 Dec 2026: Our own hip gear, and the game design (Blender and writing; not run in Unreal yet)
+- **Hip gear replaced** (`Art/HipGear/`). The gear in the game was a downloaded Attack on Titan fan model with no licence on record, so it could never ship. The new one is our own design, based on real machinery: deep-sea reels, dive cylinders, braided aircraft hose.
+  - *Method:* size check against a body dummy, then detail, then render, list what's wrong, fix, repeat (three rounds).
+  - *Caught by looking:* a bracket that held nothing, gas cells blown out to white, cloudy steel, paint chips that looked like stickers, drum guards cutting into the bottles.
+  - *Numbers:* 48.5 x 64.2 x 28.9 cm, 70,706 vertices, 138,768 triangles, one 4K texture set. No open edges. The exported files were loaded again from scratch and photographed (`Docs/media/hipgear/`).
+  - Five glowing gas cells sit on top of each launcher, readable by looking down. They don't follow the gas level yet.
+- **Code:** `GrappleRig` uses the new gear if it has been imported, otherwise the old one. Ropes leave from marker points in the nozzles. The function names were checked against the UE 5.8 headers; it has NOT been compiled.
+- **Import:** `Scripts/import_hip_gear.py`. Adds one folder only. Written, not run.
+- **Game design doc** (Claude Doc "Grapple Runner: game design"): the 100-floor tower in Aeloria's Arena, story, multiplayer, avatar powers for co-op, enemies, effects.
