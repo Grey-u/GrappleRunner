@@ -416,3 +416,9 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Why they are there:** each floor's sky is painted on the underside of the floor above. Dragons who flew up after the war got stuck between floors.
 - **Cities stand for regions now**, each with several named peoples, so cultures are not blended into one.
 - **Honest limit:** only 23 of the entries have a culture link that was read in a source. The rest say "To check".
+
+## 25 Dec 2026 (night): a fourteenth region, Ninewater (design only)
+- **Asked for by Naomi:** an extra region next to Aeloria based on Southeast Asia. Aethos already covers Indonesia and the islands, so this one is the mainland (Vietnam, Thailand, Laos, Cambodia, Myanmar and their smaller peoples).
+- **Proposed idea:** it has no city and no god, because its people said no to theirs. No god means no Shadow Self, so the shadow can't take anyone born there. The name is a placeholder until she says yes.
+- Added 32 species, 3 dragons, 1 elder and 4 thinking beings. New totals: 432 species, 42 stray dragons, 19 elders, 56 thinking beings.
+- The floor 84 boss is now the Puppeteer. Nothing is built.
