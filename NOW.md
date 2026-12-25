@@ -7,6 +7,7 @@ Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grap
   `exec(open("C:/Users/User/Documents/Unreal Projects/GrappleRunner/Scripts/import_hip_gear.py").read())`
   Then press Play and look down at your hips. To go back: untick "Use Own Gear" on the GrappleRig.
 - Check in Play: does it sit on the hips or float; do ropes leave the nozzles; do the sheaths clear the legs when running.
+- Creatures: Claude Sheet "Grapple Runner: every creature and plant" (400 species, 39 stray dragons, 18 elders, 52 thinking beings). Design only. For floors 1-10 pick a small set first; do not model them all.
 - Design doc: Claude Doc "Grapple Runner: game design" (100-floor tower, story, co-op, powers). Decisions waiting on Grey are at the end of it.
 
 ## 24 Dec: new models and a cutscene. MADE IN BLENDER, NOT IN UNREAL YET

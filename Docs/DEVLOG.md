@@ -408,3 +408,11 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Design doc, second pass** (design only, nothing built): the tower now follows SAO's floor order (town, open land, field boss, dungeon, boss, gate) with a boss on all 100 floors: 62 open worlds, 38 dungeons; 40 solo, 48 party and 12 raid bosses. Gadget powers replaced by fantasy magic (hand sign + spoken word). Remnants of the Nyxos peoples live on the floors, and the shadow people are enemies. The guide is now Itohan (name to confirm).
 - **Design doc, third pass** (design only, nothing built): the modes explained (the Tower is the main co-op story mode), a proper levelling system (levels, skills that awaken from how you move, spell forms, boss weapons, a shadow rival), boss fights rebuilt around break, topple, finish, and the six quests of floors 1-10 written out. Studied Shangri-La Frontier, Genshin Impact, Assassin's Creed and The Witcher 3 for this.
 - **Creatures** (design only, nothing built): one shared set of species for Nyxos and this game, in the Claude Doc "Nyxos: dragons and creatures". A different dragon for each of the 13 nations, six wyverns, five elder dragons that can talk, and one creature for each nation. The dragons are now floor bosses in the tower. Age target changed to 18.
+
+## 25 Dec 2026 (late): 400 species, stray dragons and the false sky (design only)
+- **Nothing built.** All of this is written design, in Claude Docs and one Claude Sheet ("Grapple Runner: every creature and plant").
+- 100 plants, 100 sea, 100 land and 100 air species, sharing 37 base models. Also 39 stray dragons, 18 elder dragons and 52 thinking beings from real mythology.
+- **Changed by Naomi:** the thirteen city dragons are for the MMO only, so all thirteen dragon bosses in the tower were replaced with strays. No dragon is legless.
+- **Why they are there:** each floor's sky is painted on the underside of the floor above. Dragons who flew up after the war got stuck between floors.
+- **Cities stand for regions now**, each with several named peoples, so cultures are not blended into one.
+- **Honest limit:** only 23 of the entries have a culture link that was read in a source. The rest say "To check".
