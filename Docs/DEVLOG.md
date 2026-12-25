@@ -422,3 +422,8 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Proposed idea:** it has no city and no god, because its people said no to theirs. No god means no Shadow Self, so the shadow can't take anyone born there. The name is a placeholder until she says yes.
 - Added 32 species, 3 dragons, 1 elder and 4 thinking beings. New totals: 432 species, 42 stray dragons, 19 elders, 56 thinking beings.
 - The floor 84 boss is now the Puppeteer. Nothing is built.
+
+## 25 Dec 2026 (night, later): Ninewater gets its own god (design only)
+- **Changed by Naomi:** the new region has its own god, so it is now a full fourteenth city. This replaces the "no city, no god" idea in the entry above.
+- **Proposed:** Namlai, god of rivers and return, one god in two bodies; the Undertow, its Shadow Self; two peoples, the Songlani and the Doiyari; and a city dragon, the Ebbscale (MMO only).
+- Everything that said thirteen cities, gods or city dragons now says fourteen, except Naomi's own `NYXOS.docx`, which has not been touched.
