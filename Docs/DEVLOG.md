@@ -404,4 +404,4 @@ One entry per work session: what was built, what broke, and what was learned. Ne
   - Five glowing gas cells sit on top of each launcher, readable by looking down. They don't follow the gas level yet.
 - **Code:** `GrappleRig` uses the new gear if it has been imported, otherwise the old one. Ropes leave from marker points in the nozzles. The function names were checked against the UE 5.8 headers; it has NOT been compiled.
 - **Import:** `Scripts/import_hip_gear.py`. Adds one folder only. Written, not run.
-- **Game design doc** (Claude Doc "Grapple Runner: game design"): the 100-floor tower in Aeloria's Arena, story, multiplayer, avatar powers for co-op, enemies, effects.
+- **Game design doc** (Claude Doc "Grapple Runner: game design"): a prelude to the Nyxos MMO that ends at Aeloria's gate; the 100-floor tower, story, multiplayer, avatar powers for co-op, enemies, effects.
