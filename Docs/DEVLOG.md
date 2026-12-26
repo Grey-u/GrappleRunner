@@ -474,3 +474,11 @@ One entry per work session: what was built, what broke, and what was learned. Ne
   3. Check her Blender version first.
   4. Look at any download's texture names and inner label before using it.
   5. Never reuse an old part to save time without saying so.
+
+## 26 Dec 2026 (late night): Halfsong, the version built from Grey's brief
+- **Brief:** long slim body like a Chinese dragon's, gorilla arms, normal dragon wings, white fur, angular snout, short beard, two thin whiskers, a mane along the whole spine, a bell for a tail, no feathers, no extra eyes, no halo.
+- **Song bones (Grey's idea):** 38 vertebrae stand out of his back, graded like xylophone bars, each on its own joint. He flies in a ring with his body following his head; the bones knock together and play half a song while the tail bell tolls. The whole song only happens when two of them fly together.
+- **How the ring works:** one line drives him. Every link of the body is laid along the path the head already took (the same idea as the DragonIK plugin and Epic's Control Rig dragon). No mesh or code from either is used.
+- **Fixed on the way:** hair left on the ground when he flew (4 locks had no grip on the skin); 266 loose skin points; neck twisting half a turn where it goes steep; joints pinching the neck (links were too long); "balloon animal" body (now real muscle bands with darker hollows and shorter fur).
+- **Lessons:** build exactly the brief and add nothing. Look at the reference for every part (beard, snout, whiskers) before modelling it. When feedback comes, change only what was named and keep what worked.
+- **Still weak:** about 1.5 million triangles; nothing in Unreal; the wings' skin is plain.
