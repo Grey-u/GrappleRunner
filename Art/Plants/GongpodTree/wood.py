@@ -9,9 +9,10 @@ distances softly, and the wood swells into a collar at the fork like the real
 thing, with no pipe poked into another pipe. We only do the sum in small boxes
 close to the wood, otherwise it would need far too much memory.
 
-After that the bark is pushed in and out for real (plates, cracks, flakes,
-stretch wrinkles at the forks, healed-over scars), and finally the mesh is
-thinned so triangles are spent only where there is shape to show.
+After that the big forms are pushed in and out for real (muscles of wood, knots,
+folds at the forks, healed-over scars) and the mesh is thinned. The fine bark is
+not in the mesh: bark_coords() stores where each spot sits on its limb, and the
+recipe in barkclay.py draws plates, cracks and flakes from that.
 """
 import numpy as np, numba as nb
 from skimage import measure
@@ -156,18 +157,6 @@ def smooth(V,F,n=4,lam=0.5,mu=-0.53):
 def normals(V,F):
     n=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); N=np.stack([np.bincount(F.ravel(),np.repeat(n[:,k],3),len(V)) for k in range(3)],1)
     return N/(np.linalg.norm(N,axis=1)[:,None]+1e-20)
-
-def split_edges(V,F,mask):
-    """Cut the triangles smaller where mask says so, without leaving gaps."""
-    e=np.sort(np.r_[F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]],1); u,inv=np.unique(e,axis=0,return_inverse=True); inv=inv.ravel()
-    mk=mask[u[:,0]]&mask[u[:,1]]; idx=np.full(len(u),-1); idx[mk]=len(V)+np.arange(mk.sum()); V2=np.vstack([V,0.5*(V[u[mk,0]]+V[u[mk,1]])])
-    m=idx[inv].reshape(3,-1).T; out=[F[(m<0).all(1)]]
-    for r in range(3):
-        a,b,c=F[:,r],F[:,(r+1)%3],F[:,(r+2)%3]; ab,bc,ca=m[:,r],m[:,(r+1)%3],m[:,(r+2)%3]
-        q=(ab>=0)&(bc<0)&(ca<0); out+= [np.c_[a,ab,c][q],np.c_[ab,b,c][q]]
-        q=(ab>=0)&(bc>=0)&(ca<0); out+=[np.c_[ab,b,bc][q],np.c_[a,ab,bc][q],np.c_[a,bc,c][q]]
-    q=(m>=0).all(1); a,b,c=F[q].T; x,y,z=m[q].T; out+=[np.c_[a,x,z],np.c_[x,b,y],np.c_[z,y,c],np.c_[x,y,z]]
-    return V2,np.vstack(out)
 
 # ------------------------------------------------------------------- bark ---
 @nb.njit(cache=True)

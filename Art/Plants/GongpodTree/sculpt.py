@@ -24,6 +24,7 @@ HOW TO RUN IT   (needs Python with bpy, numpy, scipy, scikit-image, numba)
   Results go to /tmp/plants/GongpodTree/build/*.npz. Pictures: render.py.
 
 FILES     skeleton.py -> wood.py -> pods.py -> foliage.py -> (this file joins them)
+          barkclay.py = fine bark and pod fibre, render.py = pictures, board.py = photo board
 UNITS     metres, z is up, ground is z = 0
 ============================================================================
 """
