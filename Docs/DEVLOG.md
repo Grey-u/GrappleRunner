@@ -456,3 +456,9 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Halfsong, clay shape:** gorilla + Nile monitor, 16.8 m long, 8 m to the top of the bell. One neck sings, the other healed into a bell with the old backbone hanging in it as the clapper. 0 open edges, 833,550 triangles (a sculpt, far too heavy for the game).
 - **Fixed on the way:** the clapper first looked like a tongue (now real vertebrae); hands looked like paws (now folded knuckles, copied from gorilla photos); wrinkles looked woven (now patchy and wandering); a hole in the bell wall.
 - **Still to fix:** a small slit at the front elbow. No scales, colour, skeleton or Unreal yet.
+
+## 26 Dec 2026 (late): Halfsong, second design
+- **Feedback:** first body and bell were a no. Then: "are you following the protocol or taking shortcuts?" I had shrunk the old head and stuck it on the new body. That was a shortcut.
+- **New head, on its own, three rounds against Grey's references:** stronger muzzle, real throat, bigger eyes, skin that climbs the horn roots, layered horns. 349,119 points, about 5,000 scales.
+- **Still weak:** a visible edge where the big horns leave the skin, the small extra eyes have no lids, the inside of the mouth is plain.
+- **Mistake:** saved Blender files in 5.3 without checking her version (3.6), so they did not open. Check first next time.

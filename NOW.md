@@ -6,7 +6,9 @@ Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grap
 - Grey liked the realistic finish but said the first four "still look like earth species". Rule from now on: **every creature and plant is a visible hybrid, and it does something to the player.**
 - New designs, each with a sleeping and a waking state: Lantern pangolin (`Art/Creatures/LanternPangolin2/`), Gongpod tree, Ladderlight, Ashbride (`Art/Plants/*2/`).
 - **Lantern pangolin: Grey is happy with it (26 Dec).** Waiting for a yes or no on Gongpod tree, Ladderlight and Ashbride.
-- **Halfsong, floor 10 boss dragon:** `Art/Creatures/Halfsong/`. Clay shape only (stage 2), waiting for Grey's yes on the shape. Next: scales and hide, then colour, then the awake/silent poses.
+- **Halfsong, floor 10 boss dragon:** Grey rejected the first body and the bell (26 Dec). She wants it beautiful but scary, almost like a biblical angel, with white fur all over later. New design in `Art/Creatures/Halfsong/`: `seraph.py` (body, six feathered wings with eyes, horn halo, second neck = trumpet with a mouth inside) and `head2.py` (new head, about 5,000 scales). Head waiting for her yes. **Next, one part at a time:** trumpet and mouth, then neck and body, then wings, then white fur. `show.py` builds the whole animal but has not been rendered with the new head yet.
+- **Blender files:** on the PC in `Art/Models/` (not on GitHub, too big). They need Blender 5.3 or newer; Grey is updating from 3.6. Made by `Art/export_models.py`.
+- **Art bible page:** `Art/make_art_bible.py`. Add each new model and its progress pictures.
 - After a yes: light game versions (the sculpts are far too heavy), baked textures, skeleton and animation, then the Unreal import.
 
 ## 25 Dec: our own hip gear + the game design. NOT RUN IN UNREAL YET
