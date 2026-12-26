@@ -2,10 +2,11 @@
 
 Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grapple-runner-design-bible.md`.
 
-## 26 Dec: creatures and plants, done one stage at a time. NOTHING IN UNREAL YET
-- Waiting for Grey's yes or no on four picture boards: Lantern pangolin (scales), Gongpod tree, Ladderlight, Ashbride lily (clay shapes).
-- After a yes: colour and glow, then light game versions, then skeleton, then the Unreal import.
-- Code: `Art/Creatures/LanternPangolin/` and `Art/Plants/`. The method is THE FORMULA in the handover doc.
+## 26 Dec: fantasy creatures, second design. NOTHING IN UNREAL YET
+- Grey liked the realistic finish but said the first four "still look like earth species". Rule from now on: **every creature and plant is a visible hybrid, and it does something to the player.**
+- New designs, each with a sleeping and a waking state: Lantern pangolin (`Art/Creatures/LanternPangolin2/`), Gongpod tree, Ladderlight, Ashbride (`Art/Plants/*2/`).
+- Waiting for Grey's yes or no on those four picture boards.
+- After a yes: light game versions (the sculpts are far too heavy), baked textures, skeleton and animation, then the Unreal import.
 
 ## 25 Dec: our own hip gear + the game design. NOT RUN IN UNREAL YET
 - New hip gear in `Art/HipGear/` replaces the downloaded fan model. After the 23 Dec rebuild below, paste in the Python box:

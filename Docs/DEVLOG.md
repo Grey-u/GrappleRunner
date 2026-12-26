@@ -442,3 +442,11 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Plants, stage 2 (clay shape only):** Gongpod tree (16.9 m, 10 pairs of gong pods), Ladderlight (6.1 m dead trunk, 22 shelves, 293 small mushrooms), Ashbride lily (1.19 m, three stalks at different ages). Made by three helper agents on the same formula, checked and sent back where weak.
 - **Known limits:** these are heavy sculpts (up to 19 million triangles). The light game versions don't exist yet. No colour, no glow, nothing in Unreal.
 - **Waiting on Grey:** a yes or no on each of the four boards.
+
+## 26 Dec 2026 (evening): From real animals to fantasy ones
+- **Feedback:** the finish was a yes, the designs were a no: too close to real species. So the same realism now goes on real hybrids that act on the player.
+- **Lantern pangolin 2:** pangolin + firefly + sky lantern, about 4 m long. One number, 0 to 1, takes it from asleep (wrapped in its own wings) to awake (946 scales tilt open, the body swells and glows, four wings spread). A separate shape is the ball it drops as. That number is meant to drive the animation later.
+- **What it does:** hook the tail, it wakes and carries you up, then snaps shut and drops.
+- **Mistakes fixed on the way:** the ball had a bare gap (a step now finds uncovered skin and adds a scale there); wing veins broke into dashes because they were thinner than the grid they were drawn on; two chest scales hung loose.
+- **Plants:** Gongpod tree (oil-bean + elephant + double gong), Ladderlight (bracket fungus + jellyfish), Ashbride (fire lily + emperor moth), made by helpers on the same rules.
+- **Not done:** game-ready versions, textures, skeletons, Unreal. All pictures are Blender renders.

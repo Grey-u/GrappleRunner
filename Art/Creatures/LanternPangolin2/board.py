@@ -11,10 +11,10 @@ def tile(name, w, h, label=None):
     if label: ImageDraw.Draw(im).text((20, 16), label, font=font, fill=(235, 238, 240))
     return im
 
-half, third, quarter = (W - GAP) // 2, (W - 2 * GAP) // 3, (W - 3 * GAP) // 4
+half, wide = (W - GAP) // 2, 612; small = (W - 3 * GAP - wide) // 3
 rows = [[("awake", W, 1240, "AWAKE")],
         [("asleep", half, 690, "ASLEEP"), ("awake2", half, 690, "AWAKE")],
-        [("act1", quarter, 560, "WHAT IT DOES  1 hook"), ("act2", quarter, 560, "2 lift"), ("act3", quarter, 560, "3 carry"), ("ball", quarter, 560, "4 drop")],
+        [("act1", wide, 560, "WHAT IT DOES  1 hook"), ("act2", small, 560, "2 lift"), ("act3", small, 560, "3 carry"), ("ball", small, 560, "4 drop")],
         [("close", half, 690, "CLOSE UP"), ("tail", half, 690, "CLOSE UP")]]
 H = sum(r[0][2] for r in rows) + GAP * (len(rows) - 1); board = Image.new("RGB", (W, H), "white"); y = 0
 for r in rows:
