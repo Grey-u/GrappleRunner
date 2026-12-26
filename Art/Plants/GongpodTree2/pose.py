@@ -104,7 +104,7 @@ def arch_line(p,A,i):
     L=16.2*q*A['rise']; n=64; s=np.linspace(0,1,n)
     awake=74-168*np.clip((s-.16)/.84,0,1)**1.02+12*np.exp(-((s-.05)/.10)**2)
     awake=np.interp(s,[0,.12,.30,.55,.75,.90,1],[58,76,62,8,-48,-70,-78])
-    sleep=np.interp(s,[0,.10,.24,.42,.60,.78,.90,1],[62,88,76,14,-52,-86,-104,-104])
+    sleep=np.interp(s,[0,.10,.24,.42,.60,.78,.90,1],[62,88,78,22,-28,-82,-102,-104])
     h=rad(mix(sleep,awake,k)); h=h-rad(16)*p['hit']*(i==0)*np.sin(np.pi*s)*-1*np.clip(s-.3,0,1)
     st=L/(n-1); r=np.r_[0,np.cumsum(np.cos(h[:-1])*st)]; z=np.r_[0,np.cumsum(np.sin(h[:-1])*st)]
     side=(.55*np.sin(2.6*s+i*1.9)-.55*np.sin(i*1.9))*q*s**.5+(1-k)*1.1*q*s**2*(-1)**i

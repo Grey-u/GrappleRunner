@@ -20,13 +20,13 @@ DIM = [.008] * 10
 LAND = [.05, .08, .16, .75, .16, .10, .06, .05, .04, .03]; PUMP = [.05, .08, .14, 1.0, .55, .10, .06, .05, .04, .03]; NEXT = [.05, .08, .12, .28, 1.15, .14, .07, .05, .04, .03]
 ACT = ((-4.3, 9.3, 7.75), (-.35, .55, 7.45), 47, 616, 760)
 SHOTS = {   # state, detail, camera, look at, lens, width, height, glow, figure, extras
-    'hero': ('awake', 2.6, (3.0, -17.5, 2.9), (.45, 0, 6.75), 34, 1000, 960, CALM, ('stand', (3.1, -2.2, 0), 200), ''),
+    'hero': ('awake', 2.6, (3.0, -17.5, 2.9), (.45, 0, 6.95), 34.5, 1040, 900, CALM, ('stand', (3.1, -2.2, 0), 200), ''),
     'awake': ('awake', 2.6, (1.2, -24.5, 5.4), (.35, 0, 6.95), 56, 600, 900, CALM, ('stand', (2.7, -2.4, 0), 200), ''),
     'asleep': ('asleep', 2.6, (1.2, -24.5, 5.4), (.35, 0, 6.95), 56, 600, 900, DIM, ('stand', (2.7, -2.4, 0), 200), ''),
     # the climb. Figure place = (bell number, height above its crown, sideways shift)
     'act1': ('land', 2.0, *ACT, LAND, ('crouch', (3, 0., (0, 0)), 112), ''),
     'act2': ('pump', 2.0, *ACT, PUMP, ('leap', (3, .60, (.02, .85)), 100), 'puff'),
-    'act3': ('next', 2.0, *ACT, NEXT, ('crouch', (4, 0., (.10, .30)), 150), 'dust'),
+    'act3': ('next', 2.0, *ACT, NEXT, ('crouch', (4, 0., (-.62, .22)), 112), 'dust'),
     'close1': ('awake', 1.0, (-4.15, -2.95, 5.15), (-1.45, -.62, 3.62), 48, 900, 700, [.05, .30] + CALM[2:], None, ''),
     'close2': ('awake', 1.0, (1.75, -4.9, 6.9), (.45, -1.0, 8.75), 42, 900, 700, CALM[:4] + [.55, .42] + CALM[6:], None, ''),
 }
@@ -56,6 +56,12 @@ def soft_material():
     ad = N('ShaderNodeAddShader'); l.new(m2.outputs[0], ad.inputs[0]); l.new(em.outputs[0], ad.inputs[1]); out = N('ShaderNodeOutputMaterial'); l.new(ad.outputs[0], out.inputs[0])
     m.cycles.emission_sampling = 'NONE'      # the hidden lamps do the lighting; saves a lot of memory
     return m
+
+
+def matte():
+    """Soil and dead leaves: colour only, no shine at all."""
+    m = bpy.data.materials.new('soil'); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear()
+    a = n.new('ShaderNodeAttribute'); a.attribute_name = 'col'; d = n.new('ShaderNodeBsdfDiffuse'); o = n.new('ShaderNodeOutputMaterial'); l.new(a.outputs['Color'], d.inputs[0]); l.new(d.outputs[0], o.inputs[0]); return m
 
 
 def plain(name, c, rough=.9, emit=0):
@@ -106,7 +112,7 @@ def figure(pose, at, turn):
     add('figure', v @ R.T + np.array(at), F, plain('grey', (.82, .82, .82), .75))
 
 
-def ground():
+def ground(cam, at):
     """Forest floor: humps, soil, and a few thousand curled dead leaves."""
     from soft import grid_ring, part, unit
     n = 240; r = np.linspace(0, 1, n) ** 1.9 * 70; a = np.linspace(0, 2 * np.pi, 260, endpoint=False); R, A = np.meshgrid(r, a, indexing='ij'); X, Y = R * np.cos(A), R * np.sin(A)
@@ -114,23 +120,26 @@ def ground():
     v, f = grid_ring(np.stack([X, Y, hum(X, Y)], -1)); nn = noise(v[:, 0], v[:, 1], 0 * v[:, 0], .4, 5) + .7 * noise(v[:, 0], v[:, 1], 0 * v[:, 0], .07, 6); t = step(-.6, .8, nn)[:, None]
     c = np.array([.006, .005, .004]) * (1 - t) + np.array([.022, .018, .013]) * t; g = step(.1, .7, noise(v[:, 0], v[:, 1], 0 * v[:, 0] + 9, 1.3, 7))[:, None]; c = c * (1 - g) + np.array([.008, .017, .009]) * g
     far = step(12, 45, np.hypot(v[:, 0], v[:, 1]))[:, None]; c = c * (1 - far) + np.array([.006, .009, .010]) * far
-    add('ground', v, f, MAT[0], c, np.zeros((len(v), 3)))
-    rg = np.random.default_rng(1); m = 15000; q = 15 * rg.uniform(0, 1, m) ** .75; b = rg.uniform(0, 2 * np.pi, m); x, y = q * np.cos(b), q * np.sin(b); L = rg.uniform(.05, .17, m)
+    soil = matte(); add('ground', v, f, soil, c, np.zeros((len(v), 3)))
+    rg = np.random.default_rng(1); m = 7000; q = 12 * rg.uniform(0, 1, m) ** .75; b = rg.uniform(0, 2 * np.pi, m); x, y = q * np.cos(b), q * np.sin(b); L = rg.uniform(.05, .17, m)
     u = np.linspace(-1, 1, 6); w = np.array([-1, 0, 1.]); U, V = np.meshgrid(u, w, indexing='ij'); wd = np.sqrt(np.clip(1 - np.abs(U) ** 2.2, .0, 1)) * .36 + .01
     P = np.stack([U, V * wd, 0 * U], -1).reshape(-1, 3); curl = rg.uniform(-.5, .9, (m, 1)); fold = rg.uniform(0, 1.0, (m, 1)); Q = np.repeat(P[None], m, 0); Q[..., 2] = curl * Q[..., 0] ** 2 * .5 + fold * np.abs(Q[..., 1])
     Q = Q * L[:, None, None] * .5; ca, sa = np.cos(b * 7), np.sin(b * 7); tl = rg.normal(0, .35, m)[:, None]; Q[..., 2] += Q[..., 0] * tl
     vx = Q[..., 0] * ca[:, None] - Q[..., 1] * sa[:, None] + x[:, None]; vy = Q[..., 0] * sa[:, None] + Q[..., 1] * ca[:, None] + y[:, None]; vz = Q[..., 2] + hum(x, y)[:, None] + .022
     I, J = np.meshgrid(np.arange(5), np.arange(2), indexing='ij'); k = (I * 3 + J).ravel(); F = np.r_[np.c_[k, k + 3, k + 4], np.c_[k, k + 4, k + 1]]; F = (F[None] + (np.arange(m) * 18)[:, None, None]).reshape(-1, 3)
     pal = np.array([[.075, .052, .034], [.11, .085, .060], [.045, .034, .026], [.085, .060, .050], [.05, .055, .032]])[rg.integers(0, 5, m)] * rg.uniform(.6, 1.3, (m, 1))
-    undergrowth(hum); add('leaves', np.stack([vx, vy, vz], -1).reshape(-1, 3), F, MAT[0], np.repeat(pal, 18, 0), np.tile([.25, 0, .35], (m * 18, 1)))
+    undergrowth(hum, np.array(cam), np.array(at, float) - cam); add('leaves', np.stack([vx, vy, vz], -1).reshape(-1, 3), F, soil, np.repeat(pal, 18, 0) * .5, np.tile([.25, 0, .35], (m * 18, 1)))
 
 
-def undergrowth(hum):
+def undergrowth(hum, cam, fw):
     """Broad-leaved seedlings and ferny tufts, so the ground is a forest floor."""
     from soft import part
-    rg = np.random.default_rng(12); V, F, C, o = [], [], [], 0; na, nw = 9, 5; u = np.linspace(0, 1, na); w = np.linspace(-1, 1, nw); I, J = np.meshgrid(np.arange(na - 1), np.arange(nw - 1), indexing='ij'); k = (I * nw + J).ravel(); f0 = np.r_[np.c_[k, k + nw, k + nw + 1], np.c_[k, k + nw + 1, k + 1]]
+    rg = np.random.default_rng(12); V, F, C, o = [], [], [], 0; na, nw = 6, 3; u = np.linspace(0, 1, na); w = np.linspace(-1, 1, nw); I, J = np.meshgrid(np.arange(na - 1), np.arange(nw - 1), indexing='ij'); k = (I * nw + J).ravel(); f0 = np.r_[np.c_[k, k + nw, k + nw + 1], np.c_[k, k + nw + 1, k + 1]]
     for _ in range(2300):
-        q = 3.2 + 30 * rg.random() ** 1.25; b = rg.uniform(0, 2 * np.pi); x, y = q * np.cos(b), q * np.sin(b); z = hum(np.array([x]), np.array([y]))[0]; big = rg.uniform(.22, .75) * (1 + .05 * q); n = int(rg.integers(5, 12)); col = np.array([.022, .060, .026]) * rg.uniform(.6, 1.6) + np.array([.012, .0, .010]) * rg.random(); wd = rg.uniform(.10, .30)
+        q = 3.2 + 30 * rg.random() ** 1.25; b = rg.uniform(0, 2 * np.pi); x, y = q * np.cos(b), q * np.sin(b); z = hum(np.array([x]), np.array([y]))[0]; e_ = np.array([x, y]) - cam[:2]
+        if e_ @ fw[:2] < .62 * np.linalg.norm(e_) * np.linalg.norm(fw[:2]):      # out of the picture
+            continue
+        big = rg.uniform(.22, .75) * (1 + .05 * q); n = int(rg.integers(5, 12)); col = np.array([.022, .060, .026]) * rg.uniform(.6, 1.6) + np.array([.012, .0, .010]) * rg.random(); wd = rg.uniform(.10, .30)
         for a in np.arange(n) * 2.4 + rg.uniform(0, 6):
             L = big * rg.uniform(.6, 1.15); up = rg.uniform(.5, 1.25); r = L * (u * np.cos(up * (1 - .2 * u)) + .10 * u ** 2); h = L * (np.sin(up) * u - rg.uniform(.35, .85) * u ** 2.4); wdt = L * wd * np.sin(np.pi * u ** .75) ** .8 + .002; d = np.array([np.cos(a), np.sin(a)]); s_ = np.array([-d[1], d[0]])
             P = np.stack([x + r[:, None] * d[0] + w * wdt[:, None] * s_[0], y + r[:, None] * d[1] + w * wdt[:, None] * s_[1], z + h[:, None] + np.abs(w) * wdt[:, None] * .45 + .02 * L * np.sin(9 * u + a)[:, None] * w], -1)
@@ -214,14 +223,14 @@ def picture(name, scale=1., spp=48, sil=0):
         if p.endswith('gills.npz') and g > .05 and not sil:            # the gills light what is around them
             c = a['v'].mean(0); li = bpy.data.lights.new('b', 'POINT'); li.energy = 30 * g; li.color = (.10, 1., .68); li.shadow_soft_size = .35; o = bpy.data.objects.new('b', li); o.location = c - np.array([0, 0, .30]); bpy.context.collection.objects.link(o)
     if not sil:
-        ground(); backdrop(cam, at, lens, w, h)
-        for side, up, en, colr, ang in ((150, 30, 5.2, (.88, .82, 1.), 6), (-140, 22, 3.2, (.66, .78, 1.), 6), (-58, 38, 1.7, (.70, .78, 1.), 25)):      # last sky light behind, cool fill in front
+        ground(cam, at); backdrop(cam, at, lens, w, h)
+        for side, up, en, colr, ang in ((150, 30, 3.6, (.88, .82, 1.), 6), (-140, 22, 2.6, (.66, .78, 1.), 6), (-58, 38, 1.7, (.70, .78, 1.), 25)):      # last sky light behind, cool fill in front
             d = np.array(cam) - np.array(at); az = math.atan2(d[1], d[0]) + math.radians(side); el = math.radians(up); vv = Vector((math.cos(az) * math.cos(el), math.sin(az) * math.cos(el), math.sin(el)))
             li = bpy.data.lights.new('s', 'SUN'); li.energy = en; li.color = colr; li.angle = math.radians(ang); o = bpy.data.objects.new('s', li); o.rotation_euler = vv.to_track_quat('Z', 'Y').to_euler(); bpy.context.collection.objects.link(o)
         if fig:
             pose, place, turn = fig
             if state in ('land', 'pump', 'next'):                       # stand on, or above, a bell's crown
-                k, dz, sh = place; v = np.load(f'{OUT}{state}_{q:g}/bell{k:02d}_body.npz')['v']; crown = v[:200].mean(0); lo = person(pose)[0][:, 2].min(); place = (crown[0] + sh[0], crown[1] + sh[1], crown[2] + dz - lo - .02)
+                k, dz, sh = place; v = np.load(f'{OUT}{state}_{q:g}/bell{k:02d}_body.npz')['v']; crown = v[:200].mean(0); lo = person(pose)[0][:, 2].min(); x_, y_ = crown[0] + sh[0], crown[1] + sh[1]; near = v[np.hypot(v[:, 0] - x_, v[:, 1] - y_) < .10]; z_ = near[:, 2].max() if dz == 0 and len(near) else crown[2]; place = (x_, y_, z_ + dz - lo - .02)
             figure(pose, place, turn)
         if extra:
             import trunk as tk, sculpt as sc
@@ -230,4 +239,5 @@ def picture(name, scale=1., spp=48, sil=0):
     if not sil:
         c.dof.use_dof = True; c.dof.focus_distance = float(np.linalg.norm(np.array(cam) - at)); c.dof.aperture_fstop = .30 if c.dof.focus_distance > 9 else 2.8
     o = bpy.data.objects.new('c', c); o.location = cam; o.rotation_euler = (Vector(at) - Vector(cam)).to_track_quat('-Z', 'Y').to_euler(); bpy.context.collection.objects.link(o); s.camera = o
+    import gc; gc.collect()
     s.render.filepath = f'{OUT}{"sil" if sil else "v"}_{name}.png'; bpy.ops.render.render(write_still=True); print(name, tri, 'triangles')

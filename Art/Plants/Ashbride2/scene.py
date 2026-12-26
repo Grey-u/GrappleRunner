@@ -55,33 +55,41 @@ def ridges():
 # ---------------------------------------------------------------- fire and ash
 def box_points(lo, hi, n): ax = [lo[c] + (np.arange(n[c]) + .5) * (hi[c] - lo[c]) / n[c] for c in range(3)]; return np.stack(np.meshgrid(*ax, indexing='ij'), -1)
 
-def flames(spots, mouths, pull, seed=9, lo=(-1.7, -1.75, -.05), hi=(1.5, .35, 1.75), n=(288, 112, 176)):
-    """Small flames on the burnt tufts. pull = 0: they stand up like any flame. pull = 1: each one is
-    drawn out into a bent tongue that runs into the mouth of a trumpet."""
-    rng = np.random.default_rng(seed); lo, hi = np.array(lo), np.array(hi); g = np.zeros(n, np.float32); st = (hi - lo) / n; k = 0
-    M = mouths[np.argsort(mouths[:, 1])][:9]
-    for i, (x, y) in enumerate(spots):
-        z = float(height(np.array([x]), np.array([y]))[0][0]) + .03; p0 = np.array([x, y, z]); m = M[np.argmin(np.hypot(M[:, 0] - x, M[:, 1] - y) + .55 * rng.random(len(M)))]; end = m[:3] - m[3:6] * .05
-        for t in range(4):
-            b = p0 + np.r_[rng.normal(size=2) * .045, 0]; H = rng.uniform(.20, .38); free = b + np.array([0, 0, H]) + np.r_[rng.normal(size=2) * .06, 0]; pl = np.clip(pull * (1 if t < 2 else rng.uniform(.15, .45)), 0, 1); f = np.linspace(0, 1, 260)[:, None]
-            # leaves the ground like any flame, swings out sideways, then is drawn up into the mouth
-            tip = free * (1 - pl) + end * pl; out = np.array([x + .1, y, 0]); out = out / np.linalg.norm(out); sw = np.array([-out[1], out[0], 0]) * rng.choice([-1, 1]) * rng.uniform(.10, .30); c1 = b + np.array([0, 0, H * .9]) + (out * .16 + sw) * pl; c2 = free * (1 - pl) + (end - m[3:6] * -.34 + sw * .6) * pl; P = (1 - f) ** 3 * b + 3 * (1 - f) ** 2 * f * c1 + 3 * (1 - f) * f ** 2 * c2 + f ** 3 * tip
-            env = np.sin(np.pi * np.clip(f, 0, 1) ** .8); P = P + env * np.stack([.085 * noise(p3(f[:, 0] * 3.2, i * 3.1 + t), seed + c) + .030 * noise(p3(f[:, 0] * 9, i * 3.1 + t), seed + 5 + c) for c in range(3)], 1)
-            lick = .55 + .75 * noise(p3(f[:, 0] * 6.5, i * 2.3 + t), seed + 9); r = (.046 * smooth(f[:, 0], -.08, .10) * np.exp(-(f[:, 0] / (.26 + .5 * (1 - pl))) ** 1.6) + .0135 * pl * lick) * rng.uniform(.75, 1.2); I = (1 - pl) * (1 - f[:, 0]) ** .6 * .7 + pl * (.70 * np.exp(-(f[:, 0] / .30) ** 2) + np.clip(.10 + .75 * lick, 0, 1) * (.55 + .45 * f[:, 0])) * .85
+def flames(spots, mouths, pull, tail=0., seed=9, lo=(-2.25, -2.0, -.05), hi=(1.75, .30, 1.70), n=(344, 116, 168)):
+    """Small flames on the burnt tufts. pull = 0: they stand up like any flame. pull = 1: each one is laid
+    flat, dragged along the ground toward the creature, then sucked up into the mouth of a trumpet.
+    tail = .5 means the first half of every tongue has already been swallowed: only the last of it is left."""
+    rng = np.random.default_rng(seed); lo, hi = np.array(lo), np.array(hi); g = np.zeros(n, np.float32); st = (hi - lo) / n
+    from scipy.interpolate import CubicSpline
+    M = mouths[np.argsort(mouths[:, 1])][:10]; f = np.linspace(0, 1, 420); far = [(-2.0, -.75), (-1.75, -1.25), (-1.25, -1.62), (-.62, -1.78), (.05, -1.80), (.72, -1.66), (1.25, -1.30), (1.45, -.70)]
+    for i, (x, y) in enumerate(far):
+        m = M[np.argmin(np.hypot(M[:, 0] - x * .45, M[:, 1] - y * .3) + .35 * rng.random(len(M)))]; end = m[:3] - m[3:6] * .06
+        for t in range(7):
+            bx, by = np.array([x, y]) + rng.normal(size=2) * .13; b = np.array([bx, by, float(height(np.array([bx]), np.array([by]))[0][0]) + .02]); H = rng.uniform(.16, .32); lean = -b[:2] / np.hypot(*b[:2]) * H * rng.uniform(.5, 1.3) * pull; free = b + np.r_[lean, H * (1 - .3 * pull)]; pl = float(np.clip(pull * (1 if t < 2 else 0), 0, 1))
+            foot = np.array([m[0], m[1], 0]) + np.r_[(b - m[:3])[:2] * .16, 0]; way = foot - b * [1, 1, 0]; sd = np.array([-way[1], way[0], 0]) * rng.normal() * .10
+            # the long path: up a little, along the ground, round the bend, up into the mouth
+            K = np.array([b, b + way * .10 + [0, 0, H * .55], b + way * .42 + sd + [0, 0, .11], b + way * .78 + sd * .8 + [0, 0, .12], foot + [0, 0, .34], (foot + end) / 2 * [1, 1, 0] + [0, 0, .5 * (end[2] + .34)], end]); L = CubicSpline(np.r_[0, np.cumsum(np.linalg.norm(np.diff(K, axis=0), axis=1))] / np.linalg.norm(np.diff(K, axis=0), axis=1).sum(), K)(f * (1 if t < 2 else pl))
+            S0 = b + f[:, None] * (free - b); w = float(smooth(np.array(pl), 0, .30)); P = S0 * (1 - w) + L * w; env = np.sin(np.pi * f ** .8)[:, None]; P = P + env * np.stack([.055 * noise(p3(f * 5, i * 3.1 + t), seed + c) + .022 * noise(p3(f * 14, i * 3.1 + t), seed + 5 + c) for c in range(3)], 1); P[:, 2] = np.maximum(P[:, 2], .035)
+            lick = np.clip(.55 + .85 * noise(p3(f * 11, i * 2.3 + t), seed + 9), .05, 1.2); r = ((.020 * np.exp(-(f / .10) ** 2) + .024 * (.40 + .75 * lick) * (1 - .30 * f)) if w > .5 else .034 * smooth(f, -.10, .14) * (1 - f) ** .75) * rng.uniform(.7, 1.25); I = lick * .78 if w > .5 else (1 - f) ** .5 * .52
+            if tail: I = I * (smooth(f, tail - .12, tail + .16) if w > .5 else (.55 if t == 2 else 0)); r = r * (1 if w > .5 else .7)
             for c, rr, ii in zip(P[::2], r[::2], I[::2]):
                 rr = max(rr, .008); j0 = np.maximum(((c - lo - 2.6 * rr) / st).astype(int), 0); j1 = np.minimum(((c - lo + 2.6 * rr) / st).astype(int) + 2, n)
                 if (j1 <= j0).any(): continue
                 gx = [lo[a] + (np.arange(j0[a], j1[a]) + .5) * st[a] - c[a] for a in range(3)]; e = (gx[0][:, None, None] ** 2 + gx[1][None, :, None] ** 2 + (gx[2][None, None, :] * .8) ** 2) / rr ** 2; s = np.s_[j0[0]:j1[0], j0[1]:j1[1], j0[2]:j1[2]]; g[s] = np.maximum(g[s], ii * np.exp(-e))
     return g, lo, hi
 
-def ash(K, amount, seed=13, lo=(-2.7, -1.9, -.05), hi=(2.7, 2.1, 2.6), n=(144, 96, 80)):
+def ash(K, amount, bank=1., seed=13, lo=(-2.7, -1.9, -.05), hi=(2.7, 2.1, 2.6), n=(144, 96, 80)):
     """A soft cloud that pours out from under the wings, rolls down and spreads along the ground."""
     lo, hi = np.array(lo), np.array(hi); G = box_points(lo, hi, n).astype(np.float32); x, y, z = G[..., 0] - K[0], G[..., 1] - K[1], G[..., 2]; big = np.stack([fbm(G * 1.5, seed + i, 2) for i in range(3)], -1); X, Y, Z = x + .34 * big[..., 0], y + .34 * big[..., 1] - .1, z + .26 * big[..., 2]
     d = np.zeros(n, np.float32)
     for s in (-1, 1):                                               # two streams, one under each pair of wings
         for t in np.linspace(0, 1, 15):
             c = np.array([s * (.28 + 1.22 * t ** .8), .12 - .34 * t, K[2] - .10 - 1.72 * t ** 1.45]); r = .17 + .44 * t; e = ((X - c[0]) ** 2 + (Y - c[1]) ** 2 + ((Z - c[2]) * 1.15) ** 2) / r ** 2; d = np.maximum(d, np.exp(-e * 1.4) * (1.15 - .35 * t))
-    d = np.maximum(d, .75 * np.exp(-(np.hypot(X * .55, Y * .85) / .95) ** 4) * np.exp(-(np.maximum(Z, 0) / .42) ** 2)); puff = 1 - np.abs(noise(G * 3.4 + big * .9, seed + 5)) * 1.5; fine = 1 - np.abs(noise(G * 7.5 + big, seed + 6)) * 1.5
+    d = np.maximum(d, .75 * np.exp(-(np.hypot(X * .55, Y * .85) / .95) ** 4) * np.exp(-(np.maximum(Z, 0) / .42) ** 2))
+    rng = np.random.default_rng(seed)                               # the bank that rolls over whoever stands beside her: a heap of separate puffs
+    for k in range(22 if bank else 0):
+        c = np.array([1.45, -.80, .75]) + rng.normal(size=3) * [.40, .24, .42]; c[2] = abs(c[2]); r = rng.uniform(.34, .60); e = ((G[..., 0] + .24 * big[..., 0] - c[0]) ** 2 + (G[..., 1] + .24 * big[..., 1] - c[1]) ** 2 + (G[..., 2] + .24 * big[..., 2] - c[2]) ** 2) / r ** 2; d = np.maximum(d, bank * 1.2 * np.exp(-e * 1.3))
+    puff = 1 - np.abs(noise(G * 3.4 + big * .9, seed + 5)) * 1.5; fine = 1 - np.abs(noise(G * 7.5 + big, seed + 6)) * 1.5
     d = smooth(d - .40 + .24 * puff + .13 * fine - .16, 0, .62) * amount; e = np.ones(n, np.float32)
     for a in range(3):                                              # fade to nothing at the walls of the box
         q = (np.arange(n[a]) + .5) / n[a]; w = smooth(q, 0, .10) * (1 - smooth(q, .90, 1)); w = w if a < 2 else 1 - smooth(q, .85, 1); e = e * w.reshape([-1 if b == a else 1 for b in range(3)])

@@ -9,7 +9,7 @@ from build import POSES,OUT
 D='/tmp/plants/GongpodTree2/'; shot=sys.argv[1]; quick='quick' in sys.argv
 #        pose     camera from          looking at         lens  size
 SHOTS=dict(hero=('awake',(-4.5,-31,1.75),(2.3,0,9.7),35,(1200,800)), awake=('awake',(1.8,-35,2.6),(1.9,0,9.55),44.5,(900,700)), asleep=('asleep',(1.8,-35,2.6),(1.9,0,9.55),44.5,(900,700)),
-  hit1=('hit1',(13.6,-20.5,9.6),(13.9,-3.0,12.5),39,(600,600)), hit2=('hit2',(13.6,-20.5,9.6),(13.9,-3.0,12.5),39,(600,600)), hit3=('hit3',(13.6,-20.5,9.6),(13.9,-3.0,12.5),39,(600,600)),
+  hit1=('hit1',(12.4,-20.5,9.0),(11.9,-3.0,11.0),46,(600,600)), hit2=('hit2',(13.8,-20.5,9.8),(14.0,-3.0,12.9),56,(600,600)), hit3=('hit3',(14.4,-20.5,9.8),(14.9,-3.0,12.9),45,(600,600)),
   throat=('awake',(-1.2,-10.5,5.2),(-.35,0,9.0),40,(900,700)), gong=('awake',(11.0,-13.0,6.3),(10.6,-1.4,12.3),42,(900,700)))
 pn,eye,look,lens,res=SHOTS[shot]; p=POSES[pn]; rng=np.random.default_rng(2)
 M.wipe(); sc=bpy.context.scene
@@ -72,7 +72,7 @@ def ring(C,d,R,thick,power,wake):
     T,Ph=np.meshgrid(th,np.linspace(0,2*np.pi,25),indexing='ij')
     for j,(f_,tk,al) in enumerate(((0,1.0,1.0),(.20,.50,.60),(.42,.38,.42),(.66,.28,.28))): shell('%d'%j,R*(1-.62*f_)*wob[:,None]+thick*tk*np.cos(Ph),thick*tk*.8*np.sin(Ph)-f_*wake,al,T,Ph)
     T,S=np.meshgrid(th,np.linspace(0,1,40),indexing='ij'); shell('horn',R*(1-.62*S)*wob[:,None],-S*wake,.20*(1-S)**.7,T,S)
-    k=2600; a=rng.uniform(0,6.283,k); s=thick*(.9+np.abs(rng.normal(0,.55,k))); b_=rng.uniform(-1.9,1.0,k); rr=R*(1+.03*np.sin(3*a+1))+s*np.cos(b_*.9); P=C+rr[:,None]*(np.cos(a)[:,None]*u+np.sin(a)[:,None]*v)+(s*np.sin(b_)*1.2)[:,None]*d; grains(P,rng.uniform(.006,.020,k),'dust')
+    k=4200; a=rng.uniform(0,6.283,k); s=thick*(.9+np.abs(rng.normal(0,.55,k))); b_=rng.uniform(-1.9,1.0,k); rr=R*(1+.03*np.sin(3*a+1))+s*np.cos(b_*.9); P=C+rr[:,None]*(np.cos(a)[:,None]*u+np.sin(a)[:,None]*v)+(s*np.sin(b_)*1.2)[:,None]*d; grains(P,rng.uniform(.004,.012,k),'dust')
 def aim(x,z):
     """turn a person so that head points along z and chest along x"""
     z=z/np.linalg.norm(z); x=x-z*(x@z); x/=np.linalg.norm(x); return np.stack([x,np.cross(z,x),z],1)
@@ -82,12 +82,12 @@ if shot.startswith('hit'):
     o,sd,fr,dn,_=Q.pair_frame(POSES['hit2'],0); L=5.0; mouth=o+dn*1.28*L; rope=clay('rope',(.05,.05,.055),.5); d=dn/np.linalg.norm(dn); go=d*.93+np.array([.35,-.10,.12]); go/=np.linalg.norm(go)
     o1,sd1,fr1,dn1,_=Q.pair_frame(p,0); lipL=o1+dn1*1.27*L-sd1*.66*L
     if shot=='hit1':
-        at=lipL+np.array([-.9,-2.6,-4.3]); v,f,h=person('swing',at); M.add('person',v,f,grey); t=np.linspace(0,1,14)[:,None]; tube(h*(1-t)+lipL*t+[0,0,-.35]*np.sin(np.pi*t),.030,rope)
+        at=lipL+np.array([1.0,-3.0,-4.2]); v,f,h=person('swing',at); M.add('person',v,f,grey); t=np.linspace(0,1,14)[:,None]; tube(h*(1-t)+lipL*t+[0,0,-.35]*np.sin(np.pi*t),.030,rope)
         k=260; P=lipL+rng.normal(0,.30,(k,3))+(sd1*-.35+[0,-.3,-.3]); grains(P,rng.uniform(.012,.035,k),'puff')
     if shot=='hit2':
-        ring(mouth+go*.9,go,2.0,.20,1.0,2.0); at=mouth+go*2.1+np.array([0,-.2,-1.1]); v,f,h=person('fly',at,aim(np.array([.2,-.4,1.]),go+[0,0,.45])); M.add('person',v,f,grey)
+        ring(mouth+go*.9,go,2.0,.20,1.0,2.0); at=mouth+go*2.1+np.array([-.3,-2.2,-1.2]); v,f,h=person('fly',at,aim(np.array([.2,-.4,1.]),go+[0,0,.45])); M.add('person',v,f,grey)
     if shot=='hit3':
-        ring(mouth+go*2.9,go,3.1,.24,.95,3.9); at=mouth+go*5.0+np.array([0,-.2,-.9]); v,f,h=person('fly',at,aim(np.array([.1,-.4,1.]),go+[0,0,.30])); M.add('person',v,f,grey)
+        ring(mouth+go*2.9,go,3.1,.24,.95,3.9); at=mouth+go*4.6+np.array([-.9,-2.6,-1.1]); v,f,h=person('fly',at,aim(np.array([.1,-.4,1.]),go+[0,0,.30])); M.add('person',v,f,grey)
         for j in range(5): w0=at+[0,0,1.1]+rng.normal(0,.28,3); t=np.linspace(.8,2.2+j*.25,8)[:,None]; tube(w0-go*t,.007,pm,'streak')
 # ---- light: the sun has just gone, behind and to the left --------------------
 w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; t=w.node_tree; bg=t.nodes['Background']; g=K.Net.__new__(K.Net); g.t=t; g.n=t.nodes; tc=g.n.new('ShaderNodeTexCoord'); N=g.split(tc.outputs['Generated']); r=g.n.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].position=.0; r.color_ramp.elements[0].color=(.30,.215,.225,1); r.color_ramp.elements[1].position=1; r.color_ramp.elements[1].color=(.035,.052,.110,1)
@@ -102,10 +102,10 @@ if p['glow']>0:
         for a in (-1.2,1.0,2.9): lamp(c+[1.15*np.cos(a),1.15*np.sin(a),0],34*p['glow']*k*(1+1.6*p['flare']),.28)
     for i in range(5):
         o,sd,fr,dn,_=Q.pair_frame(p,i); L=Q.ARCHES[i]['pod']; v=np.load(OUT+pn+'_pair%d.npz'%i); 
-        for sg in (-1,1): lamp(o+(dn*.74+sd*sg*.325)*L,5.5*L**2*p['glow'],.03*L)
+        for sg in (-1,1): lamp(o+(dn*.74+sd*sg*.325)*L,3.6*L**2*p['glow'],.03*L)
 # ---- camera, picture, then a distance picture for the evening haze -----------
 c=bpy.data.cameras.new('c'); c.lens=lens; c.clip_end=600; o=bpy.data.objects.new('c',c); o.location=eye; o.rotation_euler=(Vector(look)-Vector(eye)).to_track_quat('-Z','Y').to_euler(); sc.collection.objects.link(o); sc.camera=o
-sc.render.engine='CYCLES'; cy=sc.cycles; cy.device='CPU'; cy.samples=10 if quick else 40; cy.use_denoising=True; cy.max_bounces=5; cy.transparent_max_bounces=24; cy.sample_clamp_indirect=4; cy.use_adaptive_sampling=True; sc.render.threads_mode='FIXED'; sc.render.threads=1; k=.5 if quick else 1
+sc.render.engine='CYCLES'; cy=sc.cycles; cy.device='CPU'; cy.samples=10 if quick else 30; cy.use_denoising=True; cy.max_bounces=5; cy.transparent_max_bounces=24; cy.sample_clamp_indirect=4; cy.use_adaptive_sampling=True; sc.render.threads_mode='FIXED'; sc.render.threads=1; k=.5 if quick else 1
 sc.render.resolution_x,sc.render.resolution_y=int(res[0]*k),int(res[1]*k); sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=.62; sc.render.filepath=D+'raw_%s.png'%shot; bpy.ops.render.render(write_still=True)
 zm=bpy.data.materials.new('z'); zm.use_nodes=True; zt=zm.node_tree; zt.nodes.clear(); cd=zt.nodes.new('ShaderNodeCameraData'); mu=zt.nodes.new('ShaderNodeMath'); mu.operation='DIVIDE'; mu.inputs[1].default_value=200; em=zt.nodes.new('ShaderNodeEmission'); ou=zt.nodes.new('ShaderNodeOutputMaterial'); zt.links.new(cd.outputs['View Distance'],mu.inputs[0]); zt.links.new(mu.outputs[0],em.inputs[0]); zt.links.new(em.outputs[0],ou.inputs[0])
 for ob in sc.objects:

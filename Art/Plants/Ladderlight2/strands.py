@@ -35,8 +35,8 @@ def arm(path, width, rng, wake, q=1.):
     for j in range(3):
         an = j * TAU / 3 + rng.normal(0, .25) + tw * u * TAU * .5 + .5 * np.sin(u * 7 + j)
         o = A * np.cos(an)[:, None] + B * np.sin(an)[:, None]; sd = np.cross(T, o); W = width * prof * rng.uniform(.65, 1.15) * (.62 + .38 * wake)
-        k = L / width * rng.uniform(.75, 1.05); a = rng.uniform(0, TAU, 3)
-        wave = .42 * np.sin(k * TAU * u + a[0] + 1.5 * np.sin(u * 9)) + .24 * np.sin(k * 2.2 * TAU * u + a[1]) + .10 * np.sin(k * 4.1 * TAU * u + a[2])
+        k = L / width * rng.uniform(.62, .90); a = rng.uniform(0, TAU, 3)
+        wave = .42 * np.sin(k * TAU * u + a[0] + 1.5 * np.sin(u * 9)) + .24 * np.sin(k * 2.2 * TAU * u + a[1]) + .05 * np.sin(k * 4.1 * TAU * u + a[2])
         W = W * (1 + .16 * np.sin(k * 1.7 * TAU * u + a[2]) + .22 * raw(u * L / width * 3.2, 0 * u + j, 0 * u, 1))
         ruf = (W[:, None] * w ** 1.35) * wave[:, None]
         v, f, V, _ = sheet(path, o, sd, W, ruf, .004 + width * .012, nv)
@@ -48,7 +48,7 @@ def arm(path, width, rng, wake, q=1.):
 def thread(path, r0, rng, m=7):
     n = len(path); u = np.linspace(0, 1, n); L = np.linalg.norm(np.diff(path, axis=0), axis=1).sum(); q0 = rng.uniform(0, 9)
     r = r0 * ((1 - u) ** .8 * .62 + .36 + .9 * np.exp(-u / .03)) * (1 + .10 * np.sin(u * rng.uniform(30, 60)))
-    r = r * (1 + .30 * np.clip(raw(u * L * 11 + q0, 0 * u, 0 * u, 1), -.6, 1.2) + .16 * raw(u * L * 34 + q0, 0 * u, 0 * u, 2))        # knobbly with stinging buds
+    r = r * (.22 + .78 * step(0, .035, u)) * (1 + .30 * np.clip(raw(u * L * 11 + q0, 0 * u, 0 * u, 1), -.6, 1.2) + .16 * raw(u * L * 34 + q0, 0 * u, 0 * u, 2))        # knobbly with stinging buds
     v, f = tube(path, r, m, .20, int(rng.integers(9)), nr=2, twist=9); U = ends(np.broadcast_to(u[:, None], (n, m)))
     c = mix(mix((.17, .035, .07), (.52, .38, .45), step(.0, .55, U)), (.66, .58, .62), step(.2, .7, raw(U * L * 11 + q0, 0 * U, 0 * U, 1)) * .6); bead = step(.80, .99, np.sin(U * 60 + 5 * np.sin(U * 9) + rng.uniform(0, 6)))
     return part(v, f, c, .25, .05 * (1 - U) ** 1.5 + .05 * bead * (1 - U), .45)

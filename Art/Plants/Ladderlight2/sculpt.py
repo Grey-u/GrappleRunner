@@ -106,6 +106,8 @@ class Body:
         else:
             zb = tk.BREAKS[k + 1][0]; ax, ay = tk.axis(zb); lo = self.put(k, np.array([ax, ay, zb])); hi = self.put(k + 1, np.array([ax, ay, zb]))
             a = np.radians(deg); off = R * .40 * w; c = lo + (hi - lo) * h + [np.cos(a) * off, np.sin(a) * off, .10 * (1 - w)]; ex = np.array([np.cos(a), np.sin(a), 0])
+        if i == 0:
+            c = c + [0, 0, .42 * (1 - w)]                       # folded, the lowest bell hitches itself off the soil
         ex = unit(ex * [1, 1, 0]); ey = np.cross([0, 0, 1.], ex); t = np.radians(tilt * w); ez = np.array([0, 0, 1.]) * np.cos(t) + ex * np.sin(t)
         press, sq = self.beat(i); c = c + np.array([0, 0, -.16 * press + .20 * sq]) * R
         return c, np.stack([np.cross(ey, ez), ey, ez], 1)
@@ -125,13 +127,13 @@ class Body:
 
     def keep_clear(self, p, own, gap=.05):
         """Push a hanging line out of the wood."""
-        p = p.copy()
+        p = p.copy(); root = p[0].copy()
         for k in range(6):
             lo = tk.BREAKS[k][0] if k else 0; hi = tk.BREAKS[k + 1][0]; R, c, o = self.M[k]; q = (p - o - c) @ R + c
             m = (q[:, 2] > lo - .25) & (q[:, 2] < hi + .25); ax, ay = tk.axis(q[:, 2]); dx, dy = q[:, 0] - ax, q[:, 1] - ay; r = np.hypot(dx, dy) + 1e-6
             need = self.T.look(np.arctan2(dy, dx), np.clip(q[:, 2], lo + .02, hi - .02), True) + gap; f = np.where(m & (r < need), need / r, 1.)
             q[:, 0] = ax + dx * f; q[:, 1] = ay + dy * f; p = (q - c) @ R.T + c + o
-        s = gaussian_filter1d(p, 2.0, axis=0, mode='nearest'); s[0] = p[0]; return s
+        s = gaussian_filter1d(p, 2.0, axis=0, mode='nearest'); return s + (root - s[0]) * np.exp(-np.arange(len(s)) / 4.)[:, None]     # the foot never leaves its bell
 
     def free_length(self, p, own):
         """How much of the line is clear before it meets a lower bell or the ground."""
@@ -179,7 +181,7 @@ def build(name, q=2.2, only=None):
             ph = rg.uniform(-.3, .3) + (j - 2) * .75 if kind == 'gap' else rg.uniform(-.25, .25) + (j - 1.5) * .72
             s = (.60 / (R * 1.1) + rg.uniform(0, .06)) if kind == 'gap' else rg.uniform(.14, .34); s = min(s, .5)
             p0 = P(b, b.B, s, ph); n0 = b.at(b.N, s, ph) @ b.M.T; p0 = p0 + n0 * .03; L = R * rg.uniform(1.7, 3.9); sd = int(rg.integers(1e6))
-            go = lambda L: B.keep_clear(st.trail(p0, -n0 + .25 * (b.M @ [np.cos(ph), np.sin(ph), 0]), L, wake, np.random.default_rng(sd), int((230 if q < 1.5 else 130) / q ** .4), STREAM * rg_s, .07), i, .10)
+            go = lambda L: B.keep_clear(st.trail(p0, -n0 + .25 * (b.M @ [np.cos(ph), np.sin(ph), 0]), L, wake, np.random.default_rng(sd), int((320 if q < 1.5 else 130) / q ** .4), STREAM * rg_s, .07), i, .10)
             rg_s = rg.uniform(.4, .9); path = go(L); path = go(L * B.free_length(path, i)); ps.append(st.arm(path, R * rg.uniform(.15, .25), np.random.default_rng(sd + 1), wake, q))
         # ---- threads from the notches of the rim
         for j in range(b.nlap):

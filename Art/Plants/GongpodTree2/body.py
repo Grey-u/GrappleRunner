@@ -113,7 +113,7 @@ def sculpt(p,verbose=True):
     L=lines(p); kinds=[l['kind'] for l in L]; S,B,M=W.pack([{**l,'kind':'branch'} for l in L]); M=np.array(M,float); M[:,1]=kinds
     M[:,2]=[np.linalg.norm(np.diff(l['P'],axis=0),axis=1).sum() for l in L]
     ax=L[0]['P'].astype(float); SL=SLITS.copy(); z0=.30; size=BLOCK*H; act={}
-    K=M[B,0]; K=np.where(M[B,1]==3,1.0,K)*1.0+.25; lo=np.minimum(S[:,:3],S[:,3:6])-(S[:,6:8].max(1)+K)[:,None]; hi=np.maximum(S[:,:3],S[:,3:6])+(S[:,6:8].max(1)+K)[:,None]
+    K=M[B,0]; K=np.where(M[B,1]==3,1.9,1.35*K+.35); lo=np.minimum(S[:,:3],S[:,3:6])-(S[:,6:8].max(1)+K)[:,None]; hi=np.maximum(S[:,:3],S[:,3:6])+(S[:,6:8].max(1)+K)[:,None]
     a=np.floor(lo/size).astype(int); b=np.floor(hi/size).astype(int)
     for i in range(len(S)):
         for x in range(a[i,0],b[i,0]+1):

@@ -77,10 +77,13 @@ def wingmap(kind, seed, folder):
     U, V = np.log(R + .25) * 9 + 11 * wob, (T + wob) * 21
     g = np.stack(np.meshgrid(np.arange(-19, 14), np.arange(-60, 61), indexing='ij'), -1).reshape(-1, 2) + rng.uniform(-.48, .48, (33 * 121, 2)); dd, _ = cKDTree(g).query(np.stack([U.ravel(), V.ravel()], 1), k=2)
     cell = (dd[:, 1] - dd[:, 0]).reshape(h, w); net = np.exp(-(cell / .075) ** 2)
-    # ---- the eyespot: a flat ring of six glassy tepals, stretched along the wing (a window, not an eye)
-    ec = f(W['eye'])[0]; er = W['er'] * MM; ex, ey = (X - ec[0]) / 1.28, (Y - ec[1]) * 1.05; a = np.arctan2(ey, ex); rr = np.hypot(ex, ey) / er * (1 + .10 * noise(q * 9, seed + 8) + .09 * np.cos(3 * a + 1) - .05 * np.cos(2 * a))
-    tl = np.array([.86, .52, .94, .44, .78, .60]); sec = (a + .3 + np.pi) / (np.pi / 3); si = np.floor(sec).astype(int) % 6; sa = np.abs((sec % 1) - .5) * 2      # six tepals, no two the same length
-    tep = tl[si] * (1 - .74 * sa ** .9) * (1 + .22 * noise(q * 26, seed + 9)) + .06; window = smooth(tep - rr, 0, .05) * smooth(rr, .05, .16); ribs = np.exp(-(sa / .07) ** 2) + .5 * np.exp(-((np.abs(sa * rr * 9 % 1 - .5)) / .09) ** 2)
+    # ---- the eye-spot: a scorch mark, not an emblem. Everything is decided scale by scale (a scale is
+    # one little shingle, 5 x 3.5 mm here), so the rings have the ragged, stepped edge of real moth markings.
+    ec = f(W['eye'])[0]; er = W['er'] * MM; row = np.floor((X - ec[0]) / .0052 + 1.1 * noise(q * 20, seed + 7)); col = np.floor((Y - ec[1]) / .0036 + .5 * (row % 2)); hsh = np.abs(np.sin(row * 12.99 + col * 78.23 + seed) * 43758.5) % 1; tip = ((X - ec[0]) / .0052 + 1.1 * noise(q * 20, seed + 7)) % 1
+    ex, ey = (X - ec[0]) / 1.35, (Y - ec[1]) * 1.05; a = np.arctan2(ey, ex); r0 = np.hypot(ex, ey) / er; lop = rng.uniform(0, 6.28)          # lop = the side the mark leans to
+    rr = r0 * (1 + .30 * noise(q * 5.5, seed + 8) + .12 * noise(q * 15, seed + 9)) - .10 * np.cos(a - lop) * r0 + .16 * (hsh - .5)
+    r2 = r0 + .20 * np.cos(a - lop) + .42 * noise(q * 9, seed + 31) + .16 * noise(q * 27, seed + 32); pane_edge = .50; window = smooth(pane_edge - r2, 0, .05); hole = (r2 < .17 + .10 * noise(q * 13, seed + 33)) & (net < .75) & (big < .5)          # smoky membrane, burnt right through in the middle
+    ribs = np.clip(np.exp(-(cell / .10) ** 2) + .6 * smooth(noise(q * 34, seed + 34), .15, .5), 0, 1)
     # ---- what the fire took. Bigger number = burnt away. The veins hold out longest, then the net, then the skin.
     burn = 1.25 * np.exp(-dout / .055) + .60 * np.exp(-dout / .24) + .70 * fbm(q * 6.5, seed + 10, 4, .6) + .28 * noise(p3(along * 9, .3), seed + 11) * np.exp(-dout / .25)
     for _ in range(5 if kind == 'fore' else 4):                            # long rips running in from the margin, between two veins
@@ -89,7 +92,7 @@ def wingmap(kind, seed, folder):
         wide = rng.uniform(.010, .030) * np.clip(1 - s / L, 0, 1) ** .8; burn += 2.2 * smooth(wide - np.abs(c), -.002, .002) * (s > -.05) * (s < L)
     keep = 1 - .9 * np.exp(-((rr) / 1.25) ** 6); burn = burn * keep - 1.1 * np.exp(-R / .16)
     skin = burn - .30 * smooth(.35 - cell, 0, .35) < .80 + .10 * noise(q * 70, seed + 14); lace = (burn < 1.62 + .3 * noise(q * 12, seed + 15)) & (net > .30); bones = (burn < 2.15) & (big > .25)
-    pin = (noise(q * 55, seed + 16) > .55) & (burn > .55) & (big < .2); alive = ((skin & ~pin) | lace | bones) & (m > 0) & (rr > 0)
+    pin = (noise(q * 55, seed + 16) > .55) & (burn > .55) & (big < .2); alive = ((skin & ~pin) | lace | bones) & (m > 0) & ~hole
     l, _ = label(alive); c0 = np.clip(((np.array([.10, .02]) - lo) / PX).astype(int), 0, None); alive = l == np.argmax(np.bincount(l.ravel())[1:]) + 1       # no floating confetti
     de = distance_transform_edt(alive) * PX                                                                                             # distance to the nearest burnt edge
     # ---- colour, following the bands of the real moth: blood root, pale zigzag, sooty field, pale line, ashy border
@@ -98,11 +101,13 @@ def wingmap(kind, seed, folder):
     C = mix(C, WINE * 1.5, smooth(n1 + .5 * streak, -.35, .45) * .85); L0 = 1.95 if kind == 'fore' else 1.15
     C = mix(C, BLOOD * 1.1, smooth(1 - R / (.36 * L0) + .25 * n1, 0, .45) * .9)
     z1 = R - (.33 * L0 + .045 * np.sin(T * 17 + 1.3 * np.sin(T * 9)) + .02 * n1); C = mix(C, BONE * .9, np.exp(-(z1 / .013) ** 2) * (.75 + .5 * streak)); C = mix(C, SOOT, .8 * np.exp(-((z1 - .028) / .016) ** 2))
-    pm = dout - (.235 if kind == 'fore' else .20) - .012 * np.sin(along * 60) - .02 * n1; C = mix(C, SOOT, .9 * np.exp(-((pm - .016) / .013) ** 2)); C = mix(C, BONE * [.98, .78, .74], np.where(pm < 0, np.exp(pm / .045), np.exp(-(pm / .006) ** 2)) * np.clip(.80 + .7 * streak, 0, 1))
+    pm = dout - (.235 if kind == 'fore' else .20) - .012 * np.sin(along * 60) - .02 * n1; C = mix(C, SOOT, .9 * np.exp(-((pm - .016) / .013) ** 2)); C = mix(C, BONE * [.70, .69, .70], np.where(pm < 0, np.exp(pm / .045), np.exp(-(pm / .006) ** 2)) * np.clip(.80 + .7 * streak, 0, 1))
     term = smooth(-pm, .03, .12); C = mix(C, ASH * (.62 + .5 * n1[..., None] + .25 * streak[..., None]), term * np.clip(.75 + .5 * streak, 0, 1)); C = mix(C, WINE * 1.3, term * smooth(np.sin(along * 95 + 3 * n1), .5, 1) * .6)
     cost = smooth(-Y - .02 * n1 - (.055 + .20 * np.sin(np.clip(X / 1.9, 0, 1) * np.pi)) + .035, 0, .06) if kind == 'fore' else 0 * X; C = mix(C, ASH * 1.35, cost * np.clip(.6 + .8 * streak, 0, 1))
     # rings of the eyespot
-    C = mix(C, SOOT * .8, smooth(1.30 - rr, 0, .10) * .9); C = mix(C, BONE, np.exp(-((rr - 1.02 - .06 * n1) / (.060 + .035 * noise(q * 8, seed + 28))) ** 2) * np.clip(.62 + 1.1 * streak + .8 * noise(q * 11, seed + 29), 0, 1)); C = mix(C, SOOT * .5, smooth(.90 - rr, 0, .05)); C = mix(C, BLOOD * 1.3, np.exp(-((rr - tep - .03) / .05) ** 2) * (rr < .9) * .8); C = mix(C, np.array([.30, .185, .19]) * (1 - .6 * ribs[..., None]) * (1 + .5 * n1[..., None]), window)
+    sc_ = (.62 + .55 * tip) * (.75 + .5 * hsh); side = .5 + .5 * np.cos(a - lop)                                              # each scale is darker at its root; the pale ring fades to nothing on one side
+    C = mix(C, SOOT * .9, smooth(1.42 - rr, 0, .25) * .85); C = mix(C, BONE * [.80, .76, .76] * sc_[..., None], np.exp(-((rr - 1.02) / .13) ** 2) * smooth(side + .5 * noise(q * 8, seed + 29), .25, .75) * (hsh > .22)); C = mix(C, ASH * sc_[..., None], np.exp(-((rr - 1.26) / .07) ** 2) * (hsh > .55) * .6)
+    C = mix(C, BLOOD * 1.7 * sc_[..., None], np.exp(-((rr - .76) / .12) ** 2) * (1 - .75 * side) * (hsh > .15)); C = mix(C, SOOT * .5, smooth(pane_edge + .16 - r2, 0, .10)); C = mix(C, np.array([.21, .155, .155]) * (1 - .75 * ribs[..., None]) * (1 + .5 * n1[..., None]), window)
     # scales: millions of tiny shingles read as a fine directional grain; veins dark; edges charred with a thin ash rim
     grain = noise(p3(np.log(R + .1) * 70, T * 420), seed + 24); C = C * (1 + .30 * grain + .22 * noise(q * 330, seed + 25))[..., None] * (1 - .25 * window[..., None])
     C = mix(C, WINE * .6, big * .8 * term); C = mix(C, ASH * .9 + BLOOD * .5, big * .75 * (1 - term) * smooth(R / L0, .15, .4)); C = mix(C, SOOT * .7, net * .32); C = mix(C, SOOT * .4, smooth(.030 + .02 * n1 - de, 0, .028)); C = mix(C, ASH * 1.75, np.exp(-((de - .0022) / .0022) ** 2) * smooth(noise(q * 24, seed + 26), -.35, .2) * .75)

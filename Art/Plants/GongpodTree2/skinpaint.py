@@ -121,7 +121,7 @@ def gong(mat,glow,L):
     finish(g,g.mul(h,.017*L**.8,inv(g,g.mul(tg,.8)))); n2=g.noise(g.stretch(q,.09,1,.05),4,.6)
     c=mixc(g,g.step(.05,.62,h),(.040,.020,.017),(.205,.120,.085)); c=mixc(g,g.mul(g.step(.45,.72,n2),.65),c,(.300,.225,.175)); c=mixc(g,g.mul(fl,.35),c,(.070,.036,.032)); geo=g.n.new('ShaderNodeNewGeometry')
     c=mixc(g,g.mul(g.step(.505,.56,geo.outputs['Pointiness']),.55),c,(.40,.32,.25)); c=mixc(g,inn,c,mixc(g,g.step(.30,.70,n2),(.130,.048,.085),(.340,.165,.230))); c=mixc(g,tg,c,mixc(g,g.step(.80,.95,deep),(.190,.085,.110),(.060,.030,.024))); p=pr(g); g.t.links.new(c,p.inputs['Base Color'])
-    g.put(p.inputs['Roughness'],g.add(.62,g.mul(tg,-.36),g.mul(inn,-.15))); e=g.mul(inn,inv(g,g.step(.50,1.30,deep)),g.step(.30,.62,g.noise(g.stretch(q,.16,1,.05,(1,4,2)),3,.6)),glow*1.0)
+    g.put(p.inputs['Roughness'],g.add(.62,g.mul(tg,-.36),g.mul(inn,-.15))); e=g.mul(inn,inv(g,g.step(.50,1.30,deep)),g.step(.30,.62,g.noise(g.stretch(q,.16,1,.05,(1,4,2)),3,.6)),glow*.62)
     p.inputs['Emission Color'].default_value=(.215,.075,1.0,1); g.t.links.new(e,p.inputs['Emission Strength']); return mat
 
 def leaf(mat):

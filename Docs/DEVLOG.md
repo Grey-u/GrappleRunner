@@ -450,3 +450,9 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Mistakes fixed on the way:** the ball had a bare gap (a step now finds uncovered skin and adds a scale there); wing veins broke into dashes because they were thinner than the grid they were drawn on; two chest scales hung loose.
 - **Plants:** Gongpod tree (oil-bean + elephant + double gong), Ladderlight (bracket fungus + jellyfish), Ashbride (fire lily + emperor moth), made by helpers on the same rules.
 - **Not done:** game-ready versions, textures, skeletons, Unreal. All pictures are Blender renders.
+
+## 26 Dec 2026 (night): Three plants finished as pictures, and the first dragon
+- **Gongpod tree** 20 m, **Ladderlight** 14.4 m, **Ashbride** 3.4 m: asleep, awake and action pictures done. Known weak spots: sleeping Ladderlight and Ashbride still look a bit like tree stumps; one throat slit on the Gongpod tree shows sky through it.
+- **Halfsong, clay shape:** gorilla + Nile monitor, 16.8 m long, 8 m to the top of the bell. One neck sings, the other healed into a bell with the old backbone hanging in it as the clapper. 0 open edges, 833,550 triangles (a sculpt, far too heavy for the game).
+- **Fixed on the way:** the clapper first looked like a tongue (now real vertebrae); hands looked like paws (now folded knuckles, copied from gorilla photos); wrinkles looked woven (now patchy and wandering); a hole in the bell wall.
+- **Still to fix:** a small slit at the front elbow. No scales, colour, skeleton or Unreal yet.

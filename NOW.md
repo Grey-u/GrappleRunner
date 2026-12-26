@@ -5,7 +5,8 @@ Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grap
 ## 26 Dec: fantasy creatures, second design. NOTHING IN UNREAL YET
 - Grey liked the realistic finish but said the first four "still look like earth species". Rule from now on: **every creature and plant is a visible hybrid, and it does something to the player.**
 - New designs, each with a sleeping and a waking state: Lantern pangolin (`Art/Creatures/LanternPangolin2/`), Gongpod tree, Ladderlight, Ashbride (`Art/Plants/*2/`).
-- Waiting for Grey's yes or no on those four picture boards.
+- **Lantern pangolin: Grey is happy with it (26 Dec).** Waiting for a yes or no on Gongpod tree, Ladderlight and Ashbride.
+- **Halfsong, floor 10 boss dragon:** `Art/Creatures/Halfsong/`. Clay shape only (stage 2), waiting for Grey's yes on the shape. Next: scales and hide, then colour, then the awake/silent poses.
 - After a yes: light game versions (the sculpts are far too heavy), baked textures, skeleton and animation, then the Unreal import.
 
 ## 25 Dec: our own hip gear + the game design. NOT RUN IN UNREAL YET

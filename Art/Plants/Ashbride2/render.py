@@ -4,6 +4,7 @@ render.py  -  first pass of colour, glow and light for the Ashbride
 HOW TO RUN IT
   python3 render.py awake hero.png view=hero w=1200 h=800 s=96
   Extra words you can add:
+    tail=.5       the first half of each flame has already been swallowed
     glow=1        how hard the deep parts shine (asleep uses about .15)
     pulse=.5      where the travelling light is on the body: 0 = ground, 1 = collar (leave out for none)
     pull=1        flames on, bent into the trumpets        fire=0  flames standing up
@@ -17,7 +18,7 @@ from shapes import *
 OUT = '/tmp/plants/Ashbride2/'; T0 = time.time()
 A = dict(x.split('=') for x in sys.argv[3:]); F = lambda k, d: float(A.get(k, d)); w, h, spp = int(F('w', 480)), int(F('h', 480)), int(F('s', 16)); flat = 'flat' in A
 # name: look-at point, distance, az (which side the camera stands: -90 = in front), el (height angle), lens
-VIEWS = dict(hero=((.32, 0, 1.66), 8.8, -78, -1.2, 54), pair=((0, 0, 1.68), 9.4, -80, 1, 78), act=((-.02, 0, 1.55), 8.6, -84, 1, 76), collar=((.03, -.05, 2.13), 3.15, -64, 4, 80), throat=((.15, -.40, 1.35), 1.75, -72, -22, 75), body=((-.32, .1, .62), 2.7, -58, 8, 80))
+VIEWS = dict(hero=((.36, 0, 1.76), 5.3, -80, -13, 34), pair=((0, 0, 1.68), 9.4, -80, 1, 78), act=((.10, 0, 1.62), 8.6, -84, 2, 66), collar=((.03, -.05, 2.13), 3.15, -64, 4, 80), throat=((.15, -.40, 1.35), 1.75, -72, -22, 75), body=((-.32, .1, .62), 2.7, -58, 8, 80))
 tgt, dist, az, el, lens = VIEWS[A.get('view', 'pair')]; tgt = [float(x) for x in A['tgt'].split(',')] if 'tgt' in A else tgt; dist, az, el, lens = F('dist', dist), F('az', az), F('el', el), F('lens', lens)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 glow, pulse = F('glow', 1.), F('pulse', -9); HAZE = tuple(np.array([.235, .165, .185]) * F('sky', .85))
@@ -115,7 +116,7 @@ for k in parts:
     mesh(k, get(k, 'V'), get(k, 'Q'), wing_mat(k.replace('wing_', '')) if kind == 'wing' else mat(kind), get(k, 'col'), g, get(k, 'uv'))
 if not flat:
     V, Q, C = S.ground(); mesh('ground', V, Q, mat('ground'), C); V, Q, C, spots = S.stubble(); mesh('stubble', V, Q, mat('grass'), C); V, Q, C = S.ridges(); mesh('hills', V, Q, mat('hill'))
-    if 'pull' in A or 'fire' in A: cloud('flames', *S.flames(spots[int(F('skip', 0)):], Z['mouths'], F('pull', 0)), True)
+    if 'pull' in A or 'fire' in A: cloud('flames', *S.flames(spots[int(F('skip', 0)):], Z['mouths'], F('pull', 0), F('tail', 0)), True)
     if 'ash' in A: K = get('collar', 'V').mean(0); cloud('ash', *S.ash(K, F('ash', 1)), False)
 if 'man' in A: V, Q = S.person(); a = 25 * np.pi / 180; V = V @ np.array([[np.cos(a), np.sin(a), 0], [-np.sin(a), np.cos(a), 0], [0, 0, 1]]); x, y = F('manx', 2.05), F('many', -.35); mesh('man', V + [x, y, 0 if flat else float(S.height(np.array([x]), np.array([y]))[0][0])], Q, mat('grey'))
 
