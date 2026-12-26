@@ -33,7 +33,7 @@ import skeleton, wood as W
 OUT='/tmp/plants/GongpodTree/build/'; os.makedirs(OUT,exist_ok=True)
 
 # ---- the triangle budget (whole tree must stay under about 350,000) --------
-TRI_WOOD=84000; TRI_PAIR=7000; N_PAIRS=10; N_LEAVES=2020; N_NEAR=48
+TRI_WOOD=84000; TRI_PAIR=6200; N_PAIRS=10; N_LEAVES=2760; N_NEAR=32; N_MID=130
 SEED=11; WEIGHT=4.0
 
 def hang_points(S,rng):
@@ -86,13 +86,13 @@ def layout():
         m=int(drop/0.09)+6; t=np.linspace(0,1,m); a,b,c=rng.uniform(0,6.28,3); sway=0.05+0.05*drop
         X=p[0]+T[0]*0.12*np.exp(-t*7)*-1+sway*(np.sin(2.4*t*drop+a)-np.sin(a))*t**0.7*0.6; Y=p[1]+T[1]*0.12*np.exp(-t*7)*-1+sway*(np.sin(2.1*t*drop+b)-np.sin(b))*t**0.7*0.6; Z=p[2]-r0*0.4-(drop)*t
         Q=np.c_[X,Y,Z]; tail=np.linspace(0,1,m)[:,None]; Q[-5:,0]=Q[-5,0]+(Q[-4,0]-Q[-5,0])*np.array([0,.8,1.2,1.3,1.3]); Q[-5:,1]=Q[-5,1]+(Q[-4,1]-Q[-5,1])*np.array([0,.8,1.2,1.3,1.3])
-        R=0.0275+0.028*np.exp(-t*drop/0.10)+0.003*np.sin(9*t*drop+c)+0.0135*np.exp(-((1-t)*drop/0.085)**2); L.append(dict(P=Q,R=R,kind='vine',k=0.075))
+        R=0.0335+0.028*np.exp(-t*drop/0.10)+0.003*np.sin(9*t*drop+c)+0.0095*np.exp(-((1-t)*drop/0.085)**2); L.append(dict(P=Q,R=R,kind='vine',k=0.075))
         hang.append(np.r_[Q[-1]-[0,0,0.030],rng.uniform(0,2*np.pi),p])
     return S,L,twigs,np.array(hang)
 
-def build_wood():
-    import meshtools as M
-    t=time.time(); S,L,twigs,hang=layout(); V,F,(Sg,B,Mt)=W.mesh_wood(L); V=W.smooth(V,F,3); print('mesh',time.time()-t,flush=True)
+def shape_wood(S,L):
+    """The hungry half of the job. It runs in a helper process that gives its memory back."""
+    t=time.time(); V,F,(Sg,B,Mt)=W.mesh_wood(L,False); V=W.smooth(V,F,3); print('mesh',time.time()-t,'holes',W.holes(F),flush=True)
     cid,st,ca=W.candidates(V,Sg)
     d,rad=W.bark(V,cid,st,ca,Sg,B,Mt); N=W.normals(V,F)
     tr=S['branches'][0]['P']; at=lambda z:np.array([np.interp(z,tr[:14*2,2],tr[:14*2,k]) for k in range(3)])
@@ -100,15 +100,20 @@ def build_wood():
     d+=W.scars(V,N,spots)
     d*=np.clip((V[:,2]+0.055)/0.05,0,1)                          # no bark under the soil, nobody sees it
     V=V+N*d[:,None]; print('bark',len(V),len(F),time.time()-t,flush=True)
-    keep=np.ones(len(F),bool)
-    V,F=W.smooth(V,F,1,0.35,-0.36),F
+    V=W.smooth(V,F,1,0.35,-0.36); return V,F,W.normals(V,F).astype(np.float32),rad,Sg,B,Mt
+
+def build_wood():
+    t=time.time(); S,L,twigs,hang=layout()
+    import multiprocessing as mp
+    with mp.get_context('spawn').Pool(1) as pool: V,F,hN,rad,Sg,B,Mt=pool.apply(shape_wood,(S,L))
+    import meshtools as M
     twV=[];twF=[];o=0; rng=np.random.default_rng(3)
     for Q,q in twigs:
         n=len(Q); k=max(2,int(np.ceil(np.linalg.norm(np.diff(Q,axis=0),axis=1).sum()/0.60))+1); s=np.linspace(0,n-1,k) if n>2 else np.arange(n); P2=np.stack([np.interp(s,np.arange(n),Q[:,c]) for c in range(3)],1); r2=np.interp(s,np.arange(n),q)
         v,f=W.twig(P2,r2,rng,5 if q[0]>0.016 else 3); twV.append(v);twF.append(f+o);o+=len(v)
     twV=np.vstack(twV);twF=np.vstack(twF); print('twigs',len(twF),flush=True)
     limb=np.clip(np.maximum(np.clip((V[:,2]-3.0)/1.2,0,1)*np.interp(rad,[0.05,0.12,0.25],[1,0.7,0.5]),0.55*np.clip((0.16-V[:,2])/0.12,0,1)+0.45*(V[:,2]<-0.015)),0.1,1)                          # 1 = limbs may be thinned hard, 0 = keep the trunk bark
-    hV,hN=V,W.normals(V,F)
+    hV=V
     V,F=M.decimate(V,F,TRI_WOOD-len(twF),weight=limb,factor=WEIGHT); V,F=M.close_holes(V,F); print('thin',len(F),'by height',np.histogram(V[F[:,0],2],[-.3,-.02,.2,1,2,3.6,5,20])[0],M.open_edges(F),time.time()-t,flush=True)
     cid,st,ca=W.candidates(V[F].mean(1),Sg,pad=0.38); qa,qb,wr=W.bark_coords(V,F,cid,st,ca,Sg,B,Mt)
     np.savez(OUT+'wood.npz',qa=qa,qb=qb,wr=wr,V=V,F=F,N=M.borrow_normals(V,F,hV,hN),tV=twV,tF=twF,hang=hang)
@@ -116,20 +121,20 @@ def build_wood():
 def build_pods(which=None):
     import meshtools as M, pods
     for i in which or range(N_PAIRS):
-        t=time.time(); hV,hF=pods.make_pair(200+i*7); V,F=M.decimate(hV,hF,TRI_PAIR); V,F=M.close_holes(V,F); np.savez(OUT+'pair%02d.npz'%i,V=V,F=F,N=M.borrow_normals(V,F,hV,W.normals(hV,hF))); print('pair',i,len(F),M.open_edges(F),round(time.time()-t),flush=True)
+        t=time.time(); hV,hF,info=pods.make_pair(200+i*7); V,F=M.decimate(hV,hF,TRI_PAIR); V,F=M.close_holes(V,F); np.savez(OUT+'pair%02d.npz'%i,qa=pods.grain_coords(V,F,info),V=V,F=F,N=M.borrow_normals(V,F,hV,W.normals(hV,hF))); print('pair',i,len(F),M.open_edges(F),round(time.time()-t),flush=True)
 
 def build_leaves():
     import foliage
     S,L,twigs,hang=layout(); rng=np.random.default_rng(SEED+9)
     avoid=[(h[:3]+[0,0,0.55],h[:3]-[0,0,0.75],1.02) for h in hang]+[(h[4:7]-[0,0,0.5],h[:3],0.55) for h in hang]
     front=lambda P: np.linalg.norm((P-np.array([3.9,-3.0,4.6]))*[0.8,1,1.1],axis=1)     # full-detail leaves go round the low limb with the most hook points
-    V,F,n,nt,near=foliage.grow_leaves(S['branches'],rng,avoid,N_LEAVES,N_NEAR,front); np.savez(OUT+'leaves.npz',V=V,F=F,near=near); print('leaves',n,'tris far/near',nt,len(F))
+    V,F,n,nt,near=foliage.grow_leaves(S['branches'],rng,avoid,N_LEAVES,N_NEAR,N_MID,front); np.savez(OUT+'leaves.npz',V=V,F=F,near=near); print('leaves',n,'tris far/middle/near',nt,len(F))
 
 def load():
     """Everything placed in the tree: {name: (points, triangles, and sometimes surface directions)}"""
     w=np.load(OUT+'wood.npz'); o={'wood':(w['V'],w['F'],w['N'],dict(qa=w['qa'],qb=w['qb'],wr=w['wr'])),'twigs':(w['tV'],w['tF'])}
     for i,h in enumerate(w['hang']):
-        p=np.load(OUT+'pair%02d.npz'%i); a=h[3]; c,s=np.cos(a),np.sin(a); R=np.array([[c,s,0],[-s,c,0],[0,0,1]]); o['pair%02d'%i]=(p['V']@R+h[:3],p['F'],p['N']@R)
+        p=np.load(OUT+'pair%02d.npz'%i); a=h[3]; c,s=np.cos(a),np.sin(a); R=np.array([[c,s,0],[-s,c,0],[0,0,1]]); o['pair%02d'%i]=(p['V']@R+h[:3],p['F'],p['N']@R,dict(qa=p['qa']))
     l=np.load(OUT+'leaves.npz'); o['leaves']=(l['V'],l['F']); return o
 
 if __name__=='__main__':

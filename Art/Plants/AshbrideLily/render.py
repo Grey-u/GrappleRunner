@@ -35,11 +35,11 @@ for k in [k[2:] for k in D.files if k.startswith('V_')]:
     me = bpy.data.meshes.new(k); me.vertices.add(len(V)); me.vertices.foreach_set('co', V.ravel()); me.loops.add(Q.size); me.loops.foreach_set('vertex_index', Q.ravel())
     me.polygons.add(len(Q)); me.polygons.foreach_set('loop_start', np.arange(0, Q.size, n, dtype=np.int32)); me.polygons.foreach_set('loop_total', np.full(len(Q), n, np.int32))
     me.polygons.foreach_set('use_smooth', np.ones(len(Q), bool)); me.update(calc_edges=True); me.materials.append(M[c]); tris += len(Q) * (n - 2)
-    sc.collection.objects.link(bpy.data.objects.new(k, me))
+    sc.collection.objects.link(bpy.data.objects.new(k, me)); del V, Q
 cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; cam.lens = lens; cam.clip_start = .005
 t = Vector(tgt) * .001; a, e = np.radians(az), np.radians(el); d = Vector((np.cos(e) * np.cos(a), np.cos(e) * np.sin(a), np.sin(e)))
 co.location = t + d * dist * .001; co.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
-sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = spp; sc.cycles.use_denoising = True; sc.render.threads_mode = 'FIXED'; sc.render.threads = 1
+sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = spp; sc.cycles.use_denoising = True; sc.cycles.denoising_prefilter = 'FAST'; sc.render.threads_mode = 'FIXED'; sc.render.threads = 1
 for p_ in ('debug_use_compact_bvh',):
     if hasattr(sc.cycles, p_): setattr(sc.cycles, p_, True)
 sc.render.resolution_x, sc.render.resolution_y = w, h; sc.view_settings.view_transform = 'AgX' if not mask else 'Standard'; sc.view_settings.look = 'AgX - Medium High Contrast' if not mask else 'None'
@@ -53,7 +53,7 @@ else:
     lamp(-52, 42, 62, .35, (1, .95, .88)); lamp(150, 30, 40, .5, (.85, .92, 1)); lamp(60, 12, 9, 1.4, (.9, .95, 1)); lamp(-48 if 'low' in A else 10, -20 if 'low' in A else 8, float(A.get('low', 4)), .5, (1, .97, .92))
     # studio floor and curved back wall, mid grey like the pangolin board
     n = 40; g = np.linspace(-1, 1, 2) * 12; prof = [(-4 + 0, 0)]; pr = [(x, 0) for x in (6, -2)] + [(-2 - 2 * np.sin(q), 2 - 2 * np.cos(q)) for q in np.linspace(0, 1.57, 24)] + [(-4, 12)]
-    r = Vector((np.cos(a), np.sin(a), 0)); s = Vector((-np.sin(a), np.cos(a), 0)); vs = [tuple(r * p + s * y + Vector((0, 0, q - .001 - float(A.get('drop', 0))))) for p, q in pr for y in g]
+    r = Vector((np.cos(a), np.sin(a), 0)); s = Vector((-np.sin(a), np.cos(a), 0)); vs = [tuple(r * p + s * y + Vector((0, 0, q - .0002 - float(A.get('drop', 0))))) for p, q in pr for y in g]
     me = bpy.data.meshes.new('b'); me.from_pydata(vs, [], [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(pr) - 1)]); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
     me.materials.append(clay('floor', (.16, .165, .17), .8)); sc.collection.objects.link(bpy.data.objects.new('b', me))
 sc.render.filepath = sys.argv[2] if sys.argv[2][0] == '/' else OUT + sys.argv[2]; bpy.ops.render.render(write_still=True); import resource; print('tris', tris, 'peak MB', resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024)

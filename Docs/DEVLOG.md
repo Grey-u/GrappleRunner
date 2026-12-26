@@ -435,3 +435,10 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **What the outline check caught:** back 5 cm too high over the hips, arms 8 cm too far forward, feet 4 cm too long.
 - Research correction: giant pangolins walk on all fours, and have only 15-17 rows of scales across the back.
 - Not done: scales, skin detail, colour, glow, low-poly version, skeleton. Not in Unreal.
+
+## 26 Dec 2026 (night): Pangolin scales, and the first three plants
+- **Lantern pangolin, stage 3:** 986 scales, each drawn separately (chips, hooked tip, bend to fit the body), plus skin relief. Size follows the photos: about 1 cm on the forehead, 8 cm on the back, five across the tail.
+- **How bare spots were fixed:** a step looks for uncovered patches in the armour and grows a scale there that matches its neighbours.
+- **Plants, stage 2 (clay shape only):** Gongpod tree (16.9 m, 10 pairs of gong pods), Ladderlight (6.1 m dead trunk, 22 shelves, 293 small mushrooms), Ashbride lily (1.19 m, three stalks at different ages). Made by three helper agents on the same formula, checked and sent back where weak.
+- **Known limits:** these are heavy sculpts (up to 19 million triangles). The light game versions don't exist yet. No colour, no glow, nothing in Unreal.
+- **Waiting on Grey:** a yes or no on each of the four boards.

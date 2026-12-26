@@ -78,14 +78,14 @@ def finish(g,height_m,strength=1.0):
 def bark(mat):
     g=Net(mat); wr=g.split(g.attr('wr').outputs['Vector']); w,r=wr[0],wr[1]; H=[]
     for n in ('qa','qb'):
-        q=g.attr(n).outputs['Vector']; old=g.step(.055,.17,r); deep=g.mul(g.m('POWER',g.m('MAXIMUM',r,.004),.80),.0290)       # metres of relief per unit: 18 mm on the trunk
+        q=g.attr(n).outputs['Vector']; old=g.step(.035,.115,r); deep=g.mul(g.m('POWER',g.m('MAXIMUM',r,.004),.80),.0350)       # metres of relief per unit: 22 mm on the trunk
         H.append(g.add(g.mul(bark_height(g,q,r),old,deep),g.mul(young_height(g,q),g.m('SUBTRACT',1.0,old),g.mul(r,.030))))
     finish(g,g.add(g.mul(H[0],g.m('SUBTRACT',1.0,w)),g.mul(H[1],w)))
     return mat
 
 def pod(mat):
     """Hard dry pod wall. qa = (across the pod, which face, down the pod), in centimetres."""
-    g=Net(mat); q=g.attr('qa').outputs['Vector']; q=g.warp(q,(.10,.3,.035),(1.1,0,2.0))
+    g=Net(mat); q=g.attr('qa').outputs['Vector']; q=g.warp(q,(.10,.3,.035),(.55,0,2.0))
     h=0
     for x,z,d,k,sh in ((.42,.020,1,.34,.17),(1.05,.035,1,.17,.18),(2.8,.07,2,.075,.2)):       # broad cords, ribs, fibres: rounded crests, sharp valleys
         a=g.m('ABSOLUTE',g.add(g.noise(g.stretch(q,x,1,z,(k*50,0,k*9)),d,.5),-.5)); h=g.add(h,g.mul(g.m('POWER',g.step(0,sh,a),.55),k))

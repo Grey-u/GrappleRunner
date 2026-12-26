@@ -1,6 +1,11 @@
-# NOW (updated 25 Dec 2026)
+# NOW (updated 26 Dec 2026)
 
 Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grapple-runner-design-bible.md`.
+
+## 26 Dec: creatures and plants, done one stage at a time. NOTHING IN UNREAL YET
+- Waiting for Grey's yes or no on four picture boards: Lantern pangolin (scales), Gongpod tree, Ladderlight, Ashbride lily (clay shapes).
+- After a yes: colour and glow, then light game versions, then skeleton, then the Unreal import.
+- Code: `Art/Creatures/LanternPangolin/` and `Art/Plants/`. The method is THE FORMULA in the handover doc.
 
 ## 25 Dec: our own hip gear + the game design. NOT RUN IN UNREAL YET
 - New hip gear in `Art/HipGear/` replaces the downloaded fan model. After the 23 Dec rebuild below, paste in the Python box:

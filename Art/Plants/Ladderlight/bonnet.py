@@ -3,8 +3,9 @@ bonnet.py  -  the small glowing mushrooms (modelled on real Mycena bonnets).
 
 Each one is grown from its own numbers: how old it is (closed egg, bell,
 open umbrella, or old and turned up), how its stalk bent to stand upright,
-how many gills it has, and where its edge is torn. Measured from photos:
-cap height about 0.47 of its width, stalk about 0.11 of cap width.
+how many gills it has, and where its edge is torn. Proportions judged by eye
+from photos: cap height about 0.47 of its width, stalk about 0.11 of cap width.
+The caps are bigger than real ones (2-5 cm) so they can be seen from a distance.
 """
 import numpy as np
 

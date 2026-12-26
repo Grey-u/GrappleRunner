@@ -155,7 +155,7 @@ def subdivide(Q, n):
 
 # ---------------------------------------------------------------- paper
 def crumple(X, ok, rest_u, rest_v, steps=160, inner=5, pin=None, collide=None,
-            gravity=(0, 0, -.02), bend=.12, damp=.93, follow=0.):
+            gravity=(0, 0, -.02), bend=.12, damp=.93, follow=0., iron=0):
     """Crumple a sheet of dry skin.
       X       grid of points (rows along the fibres, columns across)
       ok      True where a tile of paper exists (False = torn away)
@@ -202,38 +202,81 @@ def crumple(X, ok, rest_u, rest_v, steps=160, inner=5, pin=None, collide=None,
         V = (f - old); sp = np.linalg.norm(V, axis=1, keepdims=True); V *= np.minimum(1, 1.5 / (sp + 1e-9))
     X = f.reshape(m, n, 3)
     # iron out the zigzag of the net itself: fibres are stiff along their length
-    for k in range(5):
-        if k < 4:
+    for k in range(5 + iron * 2):                    # iron: extra passes, for skin so stiff that it only bends in big flat sheets
+        if k < 4 or (k - 5) % 2:
             A = np.zeros_like(X); c = np.zeros((m, n, 1)); h = hasv[..., None]; A[:-1] += X[1:] * h; A[1:] += X[:-1] * h; c[:-1] += h; c[1:] += h; X = np.where(c > 1, .5 * X + .5 * A / np.maximum(c, 1), X)
         else:
             A = np.zeros_like(X); c = np.zeros((m, n, 1)); h = hasu[..., None]; A[:, :-1] += X[:, 1:] * h; A[:, 1:] += X[:, :-1] * h; c[:, :-1] += h; c[:, 1:] += h; X = np.where(c > 1, .6 * X + .4 * A / np.maximum(c, 1), X)
     return X
 
-def paper(X, ok, uv, thick=.35, sub=1, fibre=1.4, relief=.18, seed=0, fray=.6, wrinkle=.35):
-    """Turn a crumpled grid into a finished scrap of skin: finer tiles, raised
-    parallel fibres, small creases, a frayed rim, and real thickness."""
+def facets(u, v, size, seed, stretch=1.35):
+    """Flat angular facets, like a sheet of paper that was scrunched and opened.
+    Scatter points over the flat sheet, join them into triangles, give every point
+    a random height: each triangle is then a FLAT plate and each join a SHARP crease.
+    Returns the height, which triangle each place is in, and how near its edge it is."""
+    from scipy.spatial import Delaunay
+    rng = np.random.default_rng(seed); q = np.stack([u, v / stretch], 1); lo, hi = q.min(0) - 2 * size, q.max(0) + 2 * size
+    g = np.stack(np.meshgrid(np.arange(lo[0], hi[0] + size, size), np.arange(lo[1], hi[1] + size, size), indexing='ij'), -1).reshape(-1, 2)
+    g = g + rng.uniform(-.46, .46, g.shape) * size; t = Delaunay(g); k = np.maximum(t.find_simplex(q), 0); M = t.transform[k]
+    b = np.einsum('nij,nj->ni', M[:, :2], q - M[:, 2]); b = np.c_[b, 1 - b.sum(1)]; H = np.clip(rng.normal(size=len(g)), -1.8, 1.8)
+    return np.sum(b * H[t.simplices[k]], 1), k, b.min(1)
+
+def split_pinches(V, Q, *more):
+    """Where two scraps touch at a single point, give each its own copy of that
+    point, so the finished skin is a clean solid. Also drops loose confetti."""
+    from scipy.sparse.csgraph import connected_components as cc
+    n, m = Q.shape[1], len(Q); a = Q.ravel(); c2 = np.roll(np.arange(n * m).reshape(m, n), -1, 1).ravel(); b = a[c2]     # edge = corner i -> next corner
+    key = np.minimum(a, b).astype(np.int64) * len(V) + np.maximum(a, b); o = np.argsort(key, kind='stable'); same = key[o][1:] == key[o][:-1]; i, j = o[:-1][same], o[1:][same]
+    flip = a[i] != a[j]; i2, j2 = c2[i], c2[j]; p = np.r_[i, i2]; q = np.r_[np.where(flip, j2, j), np.where(flip, j, j2)]
+    k, lab = cc(sparse.coo_matrix((np.ones(len(p)), (p, q)), (n * m, n * m)), False)
+    f = np.repeat(np.arange(m), n); kf, fl = cc(sparse.coo_matrix((np.ones(len(i)), (f[i], f[j])), (m, m)), False); big = np.argmax(np.bincount(fl)); keep = fl == big
+    src = np.zeros(k, int); src[lab] = a; Q = lab.reshape(m, n)[keep]; used, Q = clean(src, Q); src = src[used]
+    return (V[src], Q) + tuple(x[src] for x in more)
+
+def paper(X, ok, uv, thick=.35, sub=1, fibre=1.4, relief=.18, seed=0, fray=.6, wrinkle=.35, crease=(), flake=(0, 0), burns=(), guard=12., curl=0.):
+    """Turn a crumpled grid into a finished scrap of brittle burnt skin.
+      crease  list of (plate size, height): big flat plates first, then smaller ones
+      flake   (reach, chance): plates this close to a torn edge may have snapped off
+      burns   list of (u, v, radius): holes the embers ate through
+      guard   leave the first few mm, where the skin is still attached, whole"""
     m, n = X.shape[:2]; Q = grid_quads(m, n)[ok.ravel()]
     used, Q = clean(X.reshape(-1, 3), Q); V = X.reshape(-1, 3)[used]; U = uv.reshape(-1, 2)[used]
-    e = open_edges(Q)                                               # soften the staircase the torn tiles leave
-    for _ in range(3):
+    for _ in range(sub):
+        Q, S = subdivide(Q, len(V)); V = S @ V; U = S @ U
+    from scipy.spatial import cKDTree
+    c, uf = V[Q].mean(1), U[Q].mean(1); d = cKDTree(V[np.unique(open_edges(Q))]).query(c)[0]; gone = np.zeros(len(Q), bool); rng = np.random.default_rng(seed + 77)
+    near = .12 + .88 * smooth(uf[:, 1], guard, guard + 55 * min(1, flake[0] / 9))      # next to the seat the skin is young and tough
+    if flake[0]:
+        for size, reach, chance in ((flake[0] * 1.3, flake[0], flake[1]), (4.2, flake[0] * .4, flake[1] * .9)):
+            _, k, edge = facets(uf[:, 0], uf[:, 1], size, seed + 50, 1.6); nk = k.max() + 1; md = np.bincount(k, d, nk) / np.maximum(np.bincount(k, minlength=nk), 1)
+            gone |= (md[k] < reach * near) & (rng.random(nk) < chance)[k]                                       # whole angular plates snapped off
+            gone |= (edge * size < .34) & (d < reach * 1.7 * near) & (rng.random(nk) < .12)[k]                  # hair cracks running in along the creases
+        gone |= d < 1.1 * near * noise(p3(uf[:, 0] / 1.3, uf[:, 1] / 1.7), seed + 60)                             # crumbled edge
+    for bu, bv, br in burns:
+        du, dv = uf[:, 0] - bu, (uf[:, 1] - bv) / 1.25; an = np.arctan2(dv, du)
+        gone |= np.hypot(du, dv) < br * (1 + .55 * noise(p3(np.cos(an) * 1.7, np.sin(an) * 1.7, bu), seed + 61) + .40 * noise(p3(uf[:, 0] / 1.7, uf[:, 1] / 1.7), seed + 62))
+    was = len(Q); V, Q, U = split_pinches(V, Q[~(gone & (uf[:, 1] > guard))], U)
+    print('    skin left after the fire: %d%%' % (100 * len(Q) / was))
+    e = open_edges(Q)                                               # take the tile-staircase off the torn edges, but leave them jagged
+    for _ in range(2):
         for M in (V, U):
             A = np.zeros_like(M); c = np.zeros(len(M))
             for a, b in ((0, 1), (1, 0)): np.add.at(A, e[:, a], M[e[:, b]]); np.add.at(c, e[:, a], 1)
             k = c == 2; M[k] = .5 * M[k] + .25 * A[k]
-    for _ in range(sub):
-        Q, S = subdivide(Q, len(V)); V = S @ V; U = S @ U
-    N = normals(V, Q); u, v = U[:, 0], U[:, 1]       # both in mm on the flat sheet
-    wob = u + 1.2 * fbm(p3(u / 14, v / 30), seed + 3)
-    q = wob / fibre; q = np.abs(q - np.round(q)); f = np.exp(-(q / .17) ** 2) * 1.5 - .45          # narrow raised veins, flat skin between
-    amp = relief * (.55 + .6 * fbm(p3(u / 9, v / 22), seed + 5))
-    cr = ridged(p3(u / 5, v / 9), seed + 9, 3) ** 3 - .5 * np.exp(-(noise(p3(u / 9, v / 6), seed + 10) / .05) ** 2)
-    V = V + N * (amp * f + wrinkle * cr + .10 * fbm(p3(u / .8, v / 1.6), seed + 12, 2))[:, None]
-    rim = np.unique(open_edges(Q)); e = np.zeros(len(V)); e[rim] = 1
-    # frayed rim: every rim point slides a random distance along the sheet
-    j = fray * noise(p3(u[rim] / .55, v[rim] / 1.1), seed + 21)
-    k = fray * noise(p3(u[rim] / .7, v[rim] / .9), seed + 22)
-    V[rim] += np.stack([j, k, .5 * (j - k)], 1)
-    N = normals(V, Q); t = thick * (.8 + .35 * fbm(p3(u / 6, v / 6), seed + 30)); t = np.where(e > 0, t * .45, t)
+    N = normals(V, Q); u, v = U[:, 0], U[:, 1]                       # both in mm on the flat sheet
+    # veins: faint, unevenly spaced, some missing, strong only in patches (as on the Hippeastrum bulb)
+    q = (u + 3.2 * fbm(p3(u / 11, v / 60), seed + 3, 3)) / fibre; i = np.round(q).astype(int); w = np.random.default_rng(seed + 4).random(997)[i % 997]
+    f = np.exp(-((q - i) / (.12 + .12 * w)) ** 2) * w ** 1.5 * (.25 + 1.3 * smooth(noise(p3(u / 24, v / 34), seed + 5), -.05, .45))
+    h = relief * 1.5 * f + wrinkle * .5 * (ridged(p3(u / 4, v / 7), seed + 9, 3) ** 3 - .4) + .05 * fbm(p3(u / .9, v / 1.4), seed + 12, 2)
+    rim = np.unique(open_edges(Q)); d = cKDTree(V[rim]).query(V)[0]
+    for i, (size, amp) in enumerate(crease): h = h + amp * facets(u, v, size, seed + 30 + i)[0] * smooth(v, guard * .3, guard * 1.6)
+    h = h + curl * np.exp(-d / 3.2) * (.35 + 1.5 * noise(p3(u / 13, v / 13), seed + 14))                  # dry edges lift and curl
+    V = V + N * h[:, None]
+    V[rim] += fray * np.stack([noise(p3(u[rim] / .55, v[rim] / 1.1), seed + 21 + i) for i in range(3)], 1)
+    N = normals(V, Q); t = thick * (.35 + .65 * smooth(d, 0, 1.6)) * (.85 + .3 * fbm(p3(u / 6, v / 6), seed + 30))     # thins to almost nothing at the edge
+    c = V[Q].mean(1); A = np.zeros_like(V); w = np.bincount(Q.ravel(), minlength=len(V))[:, None]
+    for i in range(4): np.add.at(A, Q[:, i], c)
+    paper.rim = V[rim], unit(V[rim] - (A / np.maximum(w, 1))[rim]), v[rim]                                  # so loose fibres can start from the real torn edge
     return shell(Q, V + N * t[:, None] / 2, V - N * t[:, None] / 2)
 
 # ---------------------------------------------------------------- strands

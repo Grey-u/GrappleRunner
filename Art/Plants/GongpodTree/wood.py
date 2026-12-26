@@ -16,10 +16,10 @@ thinned so triangles are spent only where there is shape to show.
 import numpy as np, numba as nb
 from skimage import measure
 
-H=0.0205           # size of one little cube, metres
+H=0.0235            # size of one little cube, metres
 BLOCK=32           # cubes per box side
 BASE=0.1037         # how far the solid goes below the ground
-THIN=0.023         # wood thinner than this radius is drawn by twigs() instead
+THIN=0.026         # wood thinner than this radius is drawn by twigs() instead
 
 # ------------------------------------------------------------------ noise ---
 @nb.njit(cache=True)
@@ -133,6 +133,9 @@ def mesh_wood(lines,verbose=True):
         from meshtools import open_edges; print('wood raw',len(V),len(F),'holes',open_edges(F),flush=True)
     return V,F,(S,B,M)
 
+def holes(F):
+    e=np.sort(np.r_[F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]],1); k=np.sort(e[:,0].astype(np.int64)*(F.max()+1)+e[:,1]); _,c=np.unique(k,return_counts=True); return int((c==1).sum())
+
 def vol(V,F): a,b,c=V[F[:,0]],V[F[:,1]],V[F[:,2]]; return np.einsum('ij,ij->',a,np.cross(b,c))/6
 
 def largest(V,F):
@@ -144,8 +147,8 @@ def largest(V,F):
 def smooth(V,F,n=4,lam=0.5,mu=-0.53):
     """Taubin smoothing: takes off the stair-steps without shrinking the wood."""
     from scipy.sparse import coo_matrix
-    e=np.r_[F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]; N=len(V); A=coo_matrix((np.ones(len(e)*2),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),shape=(N,N)).tocsr()
-    A.data[:]=1; d=np.maximum(np.asarray(A.sum(1)).ravel(),1)
+    e=np.r_[F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]; N=len(V); A=coo_matrix((np.ones(len(e)*2,np.float32),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),shape=(N,N)).tocsr()
+    del e; A.data[:]=1; d=np.maximum(np.asarray(A.sum(1)).ravel(),1)
     for i in range(n):
         for l in (lam,mu): V=V+l*(A@V/d[:,None]-V)
     return V
@@ -230,8 +233,9 @@ def _along(x,y,z,S,B,cand,a,e,b):
     ux=L[10]+(L[13]-L[10])*t;uy=L[11]+(L[14]-L[11])*t;uz=L[12]+(L[15]-L[12])*t; k=ux*ax+uy*ay+uz*az; ux-=k*ax;uy-=k*ay;uz-=k*az; n=np.sqrt(ux*ux+uy*uy+uz*uz)+1e-12; ux/=n;uy/=n;uz/=n
     vx=ay*uz-az*uy;vy=az*ux-ax*uz;vz=ax*uy-ay*ux
     px=x-(L[0]+(L[3]-L[0])*t);py=y-(L[1]+(L[4]-L[1])*t);pz=z-(L[2]+(L[5]-L[2])*t)
+    past=(px*ax+py*ay+pz*az)/(0.080*(max(r,0.01)/0.56)**0.72)          # beyond the end of the bone the pattern must carry on
     th=np.arctan2(px*vx+py*vy+pz*vz,px*ux+py*uy+pz*uz)+0.16*s
-    return best,r,th,L[16]+(L[17]-L[16])*t
+    return best,r,th,L[16]+(L[17]-L[16])*t+past
 
 @nb.njit(cache=True)
 def bark_coords(V,F,cid,start,cand,S,B,M):
@@ -252,7 +256,7 @@ def bark_coords(V,F,cid,start,cand,S,B,M):
             da,ra,ta,ga=_along(x[k,0],x[k,1],x[k,2],S,B,cand,a,e,b1); db,rb,tb,gb=_along(x[k,0],x[k,1],x[k,2],S,B,cand,a,e,b2)
             m=0.080*(max(ra,0.01)/0.56)**0.72; qa[f,k,0]=ra/m*np.cos(ta)+b1*13.7; qa[f,k,1]=ra/m*np.sin(ta); qa[f,k,2]=ga
             m=0.080*(max(rb,0.01)/0.56)**0.72; qb[f,k,0]=rb/m*np.cos(tb)+b2*13.7; qb[f,k,1]=rb/m*np.sin(tb); qb[f,k,2]=gb
-            wd=0.10*min(ra,rb)+0.004; w=0.5-0.5*(db-da)/wd; w=min(1.0,max(0.0,w)); wr[f,k,0]=w; wr[f,k,1]=ra*(1-w)+rb*w
+            wd=0.10*min(ra,rb)+0.004; w=0.5-0.5*(db-da)/wd; w=min(1.0,max(0.0,w)); wr[f,k,0]=w; wr[f,k,1]=(max(ra,0.085) if M[b1,1]==2 else ra)*(1-w)+(max(rb,0.085) if M[b2,1]==2 else rb)*w      # vines have rough old bark though they are thin
     return qa,qb,wr
 
 def candidates(V,S,cell=0.5,pad=0.35):
