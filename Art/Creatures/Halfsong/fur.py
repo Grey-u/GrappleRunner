@@ -14,15 +14,16 @@ def strands(P, N, flow, L, lift, droop, wave, k=7, clump=0, cs=.02):
     if clump:                                                     # neighbouring hairs share a wave, so the mane falls in locks
         c = P[rng.choice(n, clump, replace=False)]; from scipy.spatial import cKDTree; j = cKDTree(c).query(P)[1]; ph = (rng.random(clump) * 6.28)[j][:, None, None]; tip = (c[j] - P)[:, None]
     side = np.cross(N, d); X = P[:, None] + N[:, None] * lift * L * s * (1 - .45 * s) + d[:, None] * L * s + A([0, 0, -1.]) * droop * L * s ** 2.2 + side[:, None] * wave * L * np.sin(s * 5.5 + ph) * s
-    return X + tip * .75 * s ** 1.3 if clump else X
+    return X + tip * (.75 if k > 5 else .60) * s ** 1.3 if clump else X
 def coat(body, face):
     v, f = body; h = lambda p: (p - M.HC) @ M.S.HR / M.QH; near = lambda p: np.linalg.norm(p - M.HC, axis=1); out = []
-    horn = lambda p: M.horn.dist(p) < .012
-    trumpet = lambda p: horn(p) & (p[:, 2] > .86); hand = lambda p: np.clip((p[:, 2] - .10) / .08, 0, 1)
-    P, N = roots(v, f, 330000, lambda p, n: hand(p) * (~trumpet(p)) * (.35 + .65 * (p[:, 0] < 1.25))); big = np.interp(P[:, 0], [.2, .45, .8, 1.3, 2.2], [1.15, 1.0, .8, .6, .5]) * np.where(P[:, 2] < .42, .75, 1); out.append((strands(P, N, np.tile(A([.75, 0, -.75]), (len(P), 1)), .026 * big * rng.uniform(.6, 1.25, len(P)), .38, .15, .06, 5), .00042))
+    horn_t = lambda p: M.horn.t[M.horn.local(p)[0]]
+    horn = lambda p: M.horn.dist(p) < .045
+    trumpet = lambda p: horn(p) & (horn_t(p) > .38); hand = lambda p: np.clip((p[:, 2] - .11) / .09, 0, 1) * (1 - .97 * M.chest(p)) * ~((np.abs(p[:, 1]) > .31) & (p[:, 2] > .52))      # none on hands, chest plate or wing arms
+    P, N = roots(v, f, 620000, lambda p, n: hand(p) * (~trumpet(p)) * (.35 + .65 * (p[:, 0] < 1.35))); big = np.interp(P[:, 0], [.2, .45, .8, 1.3, 2.2], [1.15, 1.0, .8, .6, .5]) * np.where(P[:, 2] < .42, .75, 1); out.append((strands(P, N, np.tile(A([.75, 0, -.75]), (len(P), 1)), (.034 * big * (1 + .22 * np.sin(P @ A([60, 45, 52.])) * np.sin(P @ A([-38, 66, 31.]))))[:] * rng.uniform(.6, 1.25, len(P)), .42, .22, .07, 5, 34000), (.00056)))
     # mane: the top and sides of the living neck, spilling over the shoulders
-    def top(p, n): i, a, nn, bb = M.neck.local(p); return (M.neck.dist(p) < .012) * (np.abs(np.arctan2(bb, nn)) < 1.25) * 1.0
-    P, N = roots(v, f, 60000, top); i = M.neck.local(P)[0]; t = M.neck.t[i]; out.append((strands(P, N, -M.neck.T[i] * .8 + A([.45, 0, -.30]), (.125 + .105 * np.sin(np.pi * np.clip(1.05 - t, 0, 1))) * rng.uniform(.55, 1.15, len(P)), .62, .52, .055, 10, 900), .00036))
+    def top(p, n): i, a, nn, bb = M.neck.local(p); return (M.neck.dist(p) < .012) * (np.abs(np.arctan2(bb, nn)) < 1.35) * 1.0
+    P, N = roots(v, f, 78000, top); i = M.neck.local(P)[0]; t = M.neck.t[i]; out.append((strands(P, N, -M.neck.T[i] * .8 + A([.45, 0, -.30]), (.150 + .130 * np.sin(np.pi * np.clip(1.05 - t, 0, 1))) * rng.uniform(.55, 1.15, len(P)), .62, .52, .055, 10, 900), .00036))
     fv, ff = face[0], face[1]
     P, N = roots(fv, ff, 34000, lambda p, n: (lambda q: ((q[:, 0] < .035) & (q[:, 2] > -.02) & (n[:, 2] > -.25)) * 1.0)(h(p))); out.append((strands(P, N, np.tile(-M.F * .9 + A([.25, 0, .10]), (len(P), 1)), .150 * rng.uniform(.45, 1.15, len(P)), .70, .50, .055, 10, 520), .00034))
     # beard: under the jaw, longest at the chin; and a ruff on the cheeks

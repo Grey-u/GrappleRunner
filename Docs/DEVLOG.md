@@ -462,3 +462,15 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **New head, on its own, three rounds against Grey's references:** stronger muzzle, real throat, bigger eyes, skin that climbs the horn roots, layered horns. 349,119 points, about 5,000 scales.
 - **Still weak:** a visible edge where the big horns leave the skin, the small extra eyes have no lids, the inside of the mouth is plain.
 - **Mistake:** saved Blender files in 5.3 without checking her version (3.6), so they did not open. Check first next time.
+
+## 26 Dec 2026 (night): Halfsong on a skeleton, and painted files that move
+- **Rigged Halfsong** (`Art/Creatures/Halfsong/rigged.py`): a free rigged red dragon as the base, with our own gorilla arms, six feathered wings, halo, trumpet and mouth, extra eyes, short fur, mane and beard. One loop: breathing, song, take off and fly, land. About 312,000 triangles without hair: about 6 times lighter than the Ashbride sculpt, still too heavy for VR.
+- **The base mesh is not in this repo.** Its artist and licence still have to be written in `CREDITS` before release.
+- **Not used:** Meleys, Syrax, Drogon (Game of Thrones characters) and Kong (Godzilla vs Kong). A free download of a film character is still the film's character.
+- **Painted files with loops** for all creatures: `Art/save_painted.py`.
+- **Lessons (Grey: "learn from your mistakes so you don't repeat them"):**
+  1. Start big animals from a free rigged base with a clear licence. Sculpting from nothing took hours; this took under one.
+  2. Every Blender file goes out painted, lit AND moving, the first time. Check frames before sending.
+  3. Check her Blender version first.
+  4. Look at any download's texture names and inner label before using it.
+  5. Never reuse an old part to save time without saying so.
