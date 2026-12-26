@@ -11,13 +11,18 @@ for k, L in d.items():
     for v, f in L: V_.append(v); F_ += (np.asarray(f) + o).tolist(); o += len(v)
     keep.append(add(k, np.concatenate(V_), F_, clay(k, *C[k])))
 S = bpy.context.scene
+import fur
+def hair_mat(): m = bpy.data.materials.new("Fur"); m.use_nodes = True; T = m.node_tree; b = T.nodes.new("ShaderNodeBsdfHairPrincipled"); b.model = "CHIANG"; b.parametrization = "COLOR"; b.inputs["Color"].default_value = (.80, .77, .71, 1); b.inputs["Roughness"].default_value = .32; b.inputs["Radial Roughness"].default_value = .45; T.links.new(b.outputs[0], T.nodes["Material Output"].inputs[0]); return m
+hm = hair_mat()
+for i, (X, r) in enumerate(fur.coat(d["Body"][0], (fv, ff))):
+    n, k = X.shape[:2]; hc = bpy.data.hair_curves.new("Fur%d" % i); hc.add_curves([k] * n); X = X * (-1, 1, 1); hc.position_data.foreach_set("vector", X.astype(np.float32).ravel()); R = hc.attributes.get("radius") or hc.attributes.new("radius", "FLOAT", "POINT"); R.data.foreach_set("value", np.tile(r * np.linspace(1, .18, k), n).astype(np.float32)); o = bpy.data.objects.new("Fur%d" % i, hc); S.collection.objects.link(o); hc.materials.append(hm); keep.append(o)
 if sys.argv[1] == "export":
     for o in keep: o.scale = (6.5,) * 3
-    bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.transform_apply(scale=True); bpy.ops.wm.save_as_mainfile(filepath=sys.argv[2] + ".blend", compress=True); bpy.ops.export_scene.gltf(filepath=sys.argv[2] + ".glb"); sys.exit()
+    bpy.ops.object.select_all(action="SELECT"); bpy.ops.wm.save_as_mainfile(filepath=sys.argv[2] + ".blend", compress=True); sys.exit()
 w = bpy.data.worlds.new("w"); S.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.012, .014, .020, 1)
 bpy.ops.mesh.primitive_plane_add(size=60); bpy.context.object.data.materials.append(clay("floor", (.020, .021, .025), .55))
 for at, e, z, c in (((2.4, -3.2, 3.4), 210, 1.0, (1, .95, .88)), ((-2.6, 2.2, 3.0), 420, 1.2, (.80, .88, 1)), ((-2.2, -2.6, 1.6), 130, 1.2, (.75, .84, 1)), ((3.0, 2.4, .8), 60, 2, (1, .86, .72))): l = bpy.data.lights.new("l", "AREA"); l.energy = e; l.size = z; l.color = c; q = bpy.data.objects.new("l", l); S.collection.objects.link(q); q.location = at; q.rotation_euler = (V((-.4, 0, .75)) - V(at)).to_track_quat("-Z", "Y").to_euler()
 m = 1.75 / 6.5; A = K.np.array; g = lambda X: (lambda x: K.melt(K.limb(x, [A([0, 0, .80]) * m, A([0, 0, .53]) * m, A([0, .055, .28]) * m, A([0, .06, .02]) * m], [.072 * m, .070 * m, .038 * m, .028 * m], .02 * m), K.melt(K.limb(x, [A([0, .10, .80]) * m, A([0, .145, .64]) * m, A([0, .15, .47]) * m], [.036 * m, .028 * m, .02 * m], .02 * m), K.limb(X, [A([0, 0, .82]) * m, A([0, 0, .935]) * m], [.032 * m, .060 * m]), .01 * m), .02 * m))(np.c_[X[:, 0], np.abs(X[:, 1]), X[:, 2]]); pv, pf = K.march(g, A([-.05, -.07, -.01]), A([.05, .07, .30]), .003, .6, 8); p = add("Person", pv, pf, clay("grey", (.16, .22, .32), .7)); p.location = (.30, -.62, 0)
 S.render.engine = "CYCLES"; S.cycles.device = "CPU"; S.cycles.use_denoising = True; S.view_settings.view_transform = "AgX"; S.view_settings.look = "AgX - Medium High Contrast"; z, spp = float(sys.argv[3]), int(sys.argv[4])
-W = dict(hero=((2.6, -3.1, .42), (-.46, .04, .84), 46, (1500, 1300)), front=((5.2, -.6, .75), (0, 0, .86), 62, (1300, 1300)), head=((1.75, -.55, 1.12), (.12, .06, 1.24), 58, (1300, 1000)), face=((1.05, -1.05, 1.02), (.30, -.115, 1.075), 82, (1300, 1000)), side=((-.75, -6.5, .8), (-.75, 0, .78), 62, (1700, 1000)))
+W = dict(hero=((2.6, -3.1, .42), (-.46, .04, .84), 46, (1500, 1300)), front=((5.2, -.6, .75), (0, 0, .86), 62, (1300, 1300)), head=((1.75, -.55, 1.12), (.12, .06, 1.24), 58, (1300, 1000)), face=((1.35, -1.30, 1.00), (.24, -.115, 1.06), 70, (1300, 1000)), side=((-.75, -6.5, .8), (-.75, 0, .78), 62, (1700, 1000)))
 for k in sys.argv[2].split(","): c, a, l, r = W[k]; shot("/tmp/hs/s_%s.png" % k, c, a, l, (int(r[0] * z), int(r[1] * z)), spp, None, False); print("photo", k, flush=True)
