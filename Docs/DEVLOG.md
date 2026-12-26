@@ -427,3 +427,11 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Changed by Naomi:** the new region has its own god, so it is now a full fourteenth city. This replaces the "no city, no god" idea in the entry above.
 - **Proposed:** Namlai, god of rivers and return, one god in two bodies; the Undertow, its Shadow Self; two peoples, the Songlani and the Doiyari; and a city dragon, the Ebbscale (MMO only).
 - Everything that said thirteen cities, gods or city dragons now says fourteen, except Naomi's own `NYXOS.docx`, which has not been touched.
+
+## 26 Dec 2026: Creatures, starting again properly
+- **What went wrong:** I built three creatures at once, each from one script of tubes and balls. They looked primitive. I threw all three away.
+- **The method from now on:** one creature at a time. Photos from four angles, real measurements, clay body, outline laid over the photo, fix proportions, then show it and wait for a yes before scales, before materials, and before export.
+- **Lantern pangolin, stage 2 (clay body):** `Art/Creatures/LanternPangolin/sculpt.py`. One continuous solid, no joins, 0 open edges. 1.41 m long, 0.44 m wide, 0.52 m high, measured from a museum specimen.
+- **What the outline check caught:** back 5 cm too high over the hips, arms 8 cm too far forward, feet 4 cm too long.
+- Research correction: giant pangolins walk on all fours, and have only 15-17 rows of scales across the back.
+- Not done: scales, skin detail, colour, glow, low-poly version, skeleton. Not in Unreal.
