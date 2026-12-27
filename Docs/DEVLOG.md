@@ -490,3 +490,4 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Checked by reading the exported files back:** 96,223 triangles, 4 joints a point at most, and the three loops meet to the millimetre. The first swim loop did not (it jumped 14 m); fixed.
 - **Mistakes:** he rolled over when slow, because "lean into the turn" ignored his speed; 339 points were tied to deleted joints; a typo stopped one build and cost 18 minutes because the wait did not check for it.
 - **Not done:** nothing run in Unreal, no frame-rate test in a headset, no hit areas for the boss fight.
+
