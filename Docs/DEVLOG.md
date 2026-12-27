@@ -482,3 +482,11 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Fixed on the way:** hair left on the ground when he flew (4 locks had no grip on the skin); 266 loose skin points; neck twisting half a turn where it goes steep; joints pinching the neck (links were too long); "balloon animal" body (now real muscle bands with darker hollows and shorter fur).
 - **Lessons:** build exactly the brief and add nothing. Look at the reference for every part (beard, snout, whiskers) before modelling it. When feedback comes, change only what was named and keep what worked.
 - **Still weak:** about 1.5 million triangles; nothing in Unreal; the wings' skin is plain.
+
+## 27 Dec 2026: Halfsong made light enough for VR, and taught to fly properly
+- **VR version** (`game_mesh.py`): from about 1.5 million triangles and 800,000 hairs down to 96,223 triangles and 4 materials. Scales, cracks and muscle are baked into bump pictures; the short fur is painted strand by strand from the sculpt's own hairs; each of the 747 mane locks is one curved ribbon.
+- **Movement** (`flight.py`): Grey's reference clips showed what "circular" meant: the dragon swims like a ribbon, and every part of him passes through the place his head was. One line drives him, with other movements layered on top: a wave down the body, gallop or paddle, wings that beat, glide or fold, a head that looks ahead, and springs on the whiskers, mane and bell.
+- **Animations:** Idle_Coil, Roar, Strike, Gallop, Swim, Loop, Corkscrew, CoilDown, and Showreel (all joined).
+- **Checked by reading the exported files back:** 96,223 triangles, 4 joints a point at most, and the three loops meet to the millimetre. The first swim loop did not (it jumped 14 m); fixed.
+- **Mistakes:** he rolled over when slow, because "lean into the turn" ignored his speed; 339 points were tied to deleted joints; a typo stopped one build and cost 18 minutes because the wait did not check for it.
+- **Not done:** nothing run in Unreal, no frame-rate test in a headset, no hit areas for the boss fight.

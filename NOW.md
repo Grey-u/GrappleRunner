@@ -6,7 +6,9 @@ Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grap
 - Grey liked the realistic finish but said the first four "still look like earth species". Rule from now on: **every creature and plant is a visible hybrid, and it does something to the player.**
 - New designs, each with a sleeping and a waking state: Lantern pangolin (`Art/Creatures/LanternPangolin2/`), Gongpod tree, Ladderlight, Ashbride (`Art/Plants/*2/`).
 - **Lantern pangolin: Grey is happy with it (26 Dec).** Waiting for a yes or no on Gongpod tree, Ladderlight and Ashbride.
-- **Halfsong, floor 10 boss dragon:** now `Art/Creatures/Halfsong/halfsong.py` (body, hair, movement), `head4.py` (head), `spine.py` (song bones and the tune). On the PC: `Art/Models/Dragons/Halfsong_v4.blend`. Older Halfsong files are rejected designs. Waiting for Grey's yes. **Needs from Grey:** the page the red dragon came from (artist and licence; only its wings and back legs are still used). Next: about 1.5 million triangles, so cut it to under 100,000 for VR, split the loop into game animations, export to Unreal.
+- **Halfsong, floor 10 boss dragon: VR version made (27 Dec), NOT YET IN UNREAL.** 96,223 triangles, 255 joints, 4 materials, 9 animations. Files on the PC in `Art/Models/Dragons/Halfsong_Unreal/`.
+  **To bring him in:** open Unreal, then paste in the Python box: `exec(open("C:/Users/User/Documents/Unreal Projects/GrappleRunner/Scripts/import_halfsong.py").read())`. It only adds the folder `/Game/GrappleRunner/Halfsong`.
+  Scripts: `halfsong.py` (sculpt), `game_mesh.py` (light version), `flight.py` (movement), `export_game.py`. **Needs from Grey:** the red dragon's artist and licence (his wings and back legs come from it).
 - **Blender files:** on the PC in `Art/Models/` (not on GitHub, too big). They need Blender 5.3 or newer; Grey is updating from 3.6. Made by `Art/export_models.py`.
 - **Art bible page:** `Art/make_art_bible.py`. Add each new model and its progress pictures.
 - After a yes: light game versions (the sculpts are far too heavy), baked textures, skeleton and animation, then the Unreal import.
