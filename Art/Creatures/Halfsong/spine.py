@@ -48,13 +48,19 @@ def score(start):
     out = [(start + round(i * .9), i, .40 + .008 * i) for i in range(NKEY)]; t0 = start + 38; t = 0      # first a ripple runs down his whole back
     for k, l in TUNE: out.append((t0 + t * BEAT, bar(k), .95)); t += l
     out += [(t0 + w * BEAT, bar(k), .60) for w, k in LOW]; return sorted(out), [t0 + b * 8 * BEAT for b in range(4)] + [t0 + 32 * BEAT]
-def sound(path, first, last, start, rate=44100):
+def voice(secs, rate, seed=2, low=58., high=96.):
+    """His own voice: a deep call that slides up and sinks again, like a whale heard through a stone hall, with breath round it."""
+    from scipy.signal import butter, sosfilt; n = int(secs * rate); t = np.arange(n) / rate; u = t / secs; r = np.random.default_rng(seed); f = low + (high - low) * np.sin(np.pi * np.clip(u * 1.15, 0, 1)) ** 1.4 - 10 * u; f = f * (1 + .012 * np.sin(6.2832 * 5.2 * t) * np.clip(u * 3, 0, 1)); ph = 6.2832 * np.cumsum(f) / rate; s = np.zeros(n)
+    for h in range(1, 26): fr = f * h; s += np.sin(ph * h + .4 * np.sin(ph * .5) * (h < 6) + r.random() * 6.28) / h ** .85 * (.30 + 1.3 * np.exp(-((fr - 330) / 120) ** 2) + .9 * np.exp(-((fr - 820) / 190) ** 2) + .35 * np.exp(-((fr - 1500) / 300) ** 2))
+    air = sosfilt(butter(2, [260, 1500], "bandpass", fs=rate, output="sos"), r.normal(0, 1, n)) * (.55 + .45 * np.sin(ph * .5)); hum = np.sin(ph * 1.5) * .35 + np.sin(ph * 3.007) * .22; env = np.clip(u / .10, 0, 1) ** 1.5 * np.clip((1 - u) / .30, 0, 1) ** 1.3; o = np.tanh((s * .42 + air * .55 + hum) * 1.1) * env; return o / np.abs(o).max()
+def sound(path, first, last, start, rate=44100, calls=()):
     """Plays the score: struck bone bars, a deep bell, and the echo of a very large room."""
-    from scipy.io import wavfile; from scipy.signal import fftconvolve; hits, tolls = score(start); n = int((last - first) / 24 * rate) + 5 * rate; o = np.zeros((n, 2)); r = np.random.default_rng(4); step = [0, 2, 3, 5, 7, 9, 10]
+    from scipy.io import wavfile; from scipy.signal import fftconvolve; hits, tolls = score(start) if start < 10 ** 5 else ([], []); n = int((last - first) / 24 * rate) + 5 * rate; o = np.zeros((n, 2)); r = np.random.default_rng(4); step = [0, 2, 3, 5, 7, 9, 10]
     def put(s, fr, pan): i = int((fr - first) / 24 * rate); m = min(len(s), n - i); o[i:i + m, 0] += s[:m] * (1 - pan) ** .5; o[i:i + m, 1] += s[:m] * pan ** .5
     for fr, k, g in hits:
         f0 = 146.83 * 2 ** ((12 * (k // 7) + step[k % 7]) / 12); t = np.arange(int(1.6 * rate)) / rate; dec = 2.6 + f0 / 260; s = sum(a * np.sin(6.2832 * f0 * m * t) * np.exp(-t * dec * d) for m, a, d in ((1, 1, 1), (3.98, .32, 2.6), (9.3, .13, 6), (1.004, .35, .9)) if f0 * m < 18000); click = r.normal(0, 1, len(t)) * np.exp(-t * 420) * .30; hollow = np.sin(6.2832 * min(f0 * .5, 420) * t) * np.exp(-t * 32) * .35; put((s + click + hollow) * g * .30 * np.minimum(1, t / .0008), fr, .25 + .5 * k / NKEY)
     for fr in tolls: t = np.arange(int(5 * rate)) / rate; f0 = 146.83; s = sum(a * np.sin(6.2832 * f0 * m * t + i) * np.exp(-t * d) for i, (m, a, d) in enumerate(((.5, .7, .5), (1, 1, .8), (1.19, .5, 1.1), (1.503, .35, 1.5), (2, .55, 1.6), (2.51, .22, 2.6), (3.01, .2, 3.2), (4.1, .12, 5)))); put(s * .20 * np.minimum(1, t / .004), fr, .72)
+    for f0, f1, g, lo, hi, sd in calls: put(voice((f1 - f0) / 24, rate, sd, lo, hi) * g, f0, .56)
     t = np.arange(int(3.2 * rate)) / rate; ir = r.normal(0, 1, (len(t), 2)) * np.exp(-t * 1.9)[:, None]; ir = np.stack([np.convolve(ir[:, c], np.ones(9) / 9, "same") for c in (0, 1)], 1); ir /= np.sqrt((ir ** 2).sum(0)); w = np.stack([fftconvolve(o[:, c], ir[:, c])[:n] for c in (0, 1)], 1); o = o + .42 * w; o = o / np.abs(o).max() * .89; wavfile.write(path, rate, (o * 32767).astype(np.int16)); return n / rate
 if __name__ == "__main__":
     import bpy, sys, time; sys.path.insert(0, "."); import rigged; from rigged import mesh, material; bpy.ops.wm.read_factory_settings(use_empty=True); rigged.RIG = None; t = time.time(); m = material("Song bone", rough=.38, attr="Col"); v, f, c = bone(1); print(len(v), len(f), round(time.time() - t), "s"); S = bpy.context.scene

@@ -491,3 +491,10 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Mistakes:** he rolled over when slow, because "lean into the turn" ignored his speed; 339 points were tied to deleted joints; a typo stopped one build and cost 18 minutes because the wait did not check for it.
 - **Not done:** nothing run in Unreal, no frame-rate test in a headset, no hit areas for the boss fight.
 
+## 27 Dec 2026 (later): Halfsong's mouth, voice and the way home
+- **Grey's notes on the flight film:** "Only the seconds 20-24 looked off", and could he close his mouth or send out sound waves.
+- **20-24 s:** he rolled twice in a row and opened his wings upside down, then landed leaning over with a wing through the ground. Now one roll, then a long level glide; wings fold and limbs tuck before the grass.
+- **Mouth:** he was sculpted 17 degrees open, so "shut" is a real pose now, with the long fangs outside the lip. The jaw joint was moved to the hinge the head was sculpted around.
+- **Sound you can see** (`waves()` in `flight.py`): curved shells for a roar, a thin ring for every bone note (violet = low, ice blue = high), wide rings for the bell. **His voice** is made in `spine.py`.
+- **Mistake:** one line of a patch did not match, so none of it went in, and I tested the old version once without noticing.
+- **Not done:** the waves in Unreal; nothing has been run in Unreal or a headset.

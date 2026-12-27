@@ -94,6 +94,16 @@ def run():
         if q and a in ("Strike", "Loop", "Corkscrew", "CoilDown"):  # in these he really travels, and Unreal should move him with the animation
             q.set_editor_property("enable_root_motion", True); eal.save_loaded_asset(q)
         log("%s %s" % (a, "in" if q else "MISSING"))
+    # his sounds, played at the right moment of the right animation
+    for snd, anim, at in (("Roar", "Roar", .1), ("Strike", "Strike", .1), ("HalfSong", None, 0)):
+        w = bring("Sounds/S_Halfsong_%s.wav" % snd, D + "/Sounds", "S_Halfsong_" + snd)
+        seq = unreal.load_asset(D + "/Animations/A_Halfsong_%s" % anim) if anim else None
+        if w and seq:
+            try:
+                lib = unreal.AnimationLibrary
+                if "Sound" not in [str(t) for t in lib.get_animation_notify_track_names(seq)]: lib.add_animation_notify_track(seq, "Sound")
+                n = lib.add_animation_notify_event(seq, "Sound", at, unreal.AnimNotify_PlaySound); n.set_editor_property("sound", w); eal.save_loaded_asset(seq)
+            except Exception as e: unreal.log_warning("HALFSONG: could not tie the %s sound to its animation: %s" % (snd, e))
     log("DONE - everything is in " + D)
 
 run()
