@@ -498,3 +498,4 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Sound you can see** (`waves()` in `flight.py`): curved shells for a roar, a thin ring for every bone note (violet = low, ice blue = high), wide rings for the bell. **His voice** is made in `spine.py`.
 - **Mistake:** one line of a patch did not match, so none of it went in, and I tested the old version once without noticing.
 - **Not done:** the waves in Unreal; nothing has been run in Unreal or a headset.
+
