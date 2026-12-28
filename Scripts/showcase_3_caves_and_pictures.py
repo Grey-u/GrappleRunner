@@ -35,7 +35,7 @@ def dress():
 def cam(n): return [a for a in asub.get_all_level_actors() if a.get_actor_label() == "Cam " + n][0]
 def snap(n): unreal.AutomationLibrary.take_high_res_screenshot(1920, 1080, OUT + "hub_%s.png" % n, cam(n)); note("picture " + n)
 S3 = [] if ONLY else [(3, lambda n=n: bring(n)) for n in ("SBend", "Fork", "Cavern", "Arch", "Twist")] + [(5, dress), (5, lambda: note("READY FOR PICTURES"))]
-if ONLY: S3 = [x for n in ("arrive", "tower", "above", "dragon", "back") for x in ((5, lambda n=n: lsub.pilot_level_actor(cam(n))), (90, lambda n=n: snap(n)))] + [(60, lambda: lsub.eject_pilot_level_actor()), (2, lambda: note("ALL DONE"))]
+if ONLY: S3 = [x for n in globals().get("CAM_NAMES", ("arrive", "gate", "tower", "above", "dragon")) for x in ((5, lambda n=n: lsub.pilot_level_actor(cam(n))), (90, lambda n=n: snap(n)))] + [(60, lambda: lsub.eject_pilot_level_actor()), (2, lambda: note("ALL DONE"))]
 st3 = {"i": 0, "w": 3, "b": False}
 def tick3(dt):
     if st3["b"]: return

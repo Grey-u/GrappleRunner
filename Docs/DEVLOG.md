@@ -4,6 +4,20 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 
 ---
 
+## 28 December 2026, evening: a tower lost in the clouds
+
+![The portal](media/28dec/gate.jpg)
+
+**Made:** a 40 m stone portal (worked out as a distance field, like the caves), giant roots and ivy grown over the real measured shape of the tower, a cloud layer written as a material so that it always wraps the tower, an autopilot that plays the endless run, and a film camera inside the game.
+
+**Learned:** the game looked bad for a simple reason. Every rock I had imported was wearing Unreal's grey placeholder, because the import script changed a copy of the material list. Reading each slot back after setting it showed the fault straight away.
+
+![The endless run](media/28dec/run_b.jpg)
+
+**Went wrong:** I saved over the original endless level while making a copy. The morning's backup put it back exactly. Now the file is copied before anything is opened.
+
+**Next:** play it by hand, then make the portal lead somewhere.
+
 ## Before Nov 2026: Swing physics test bench
 - Built `Tools/physics-bench.html`, a 2D canvas pendulum and rope simulation in real units (70 kg player, 1/120 s fixed step, live rope tension readout).
 - **Why:** to tune the swing feel cheaply before writing any Unreal code. Settled on rope 18 m, reel speed 2 m/s, hooks 11–21 m high and 7–16 m apart.

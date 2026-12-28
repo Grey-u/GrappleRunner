@@ -424,6 +424,10 @@ void AGrappleRig::ReadInput(float DeltaSeconds)
 		bBoost = AnyDown(BoostKeys);
 		MoveInput = FVector::ZeroVector;   // in VR you move with the grapple (and the template's teleport)
 	}
+	else if (bAutoPilot)
+	{
+		AutoPilot(DeltaSeconds, bHookDown);   // nobody at the keyboard: see below
+	}
 	else
 	{
 		// ---- Mouse and keyboard (testing without a headset) ----
@@ -531,6 +535,12 @@ void AGrappleRig::GetAim(int32 Index, FVector& OutStart, FVector& OutDir) const
 	// slightly outward so they don't land on exactly the same spot.
 	const FVector CamLoc = Camera.IsValid() ? Camera->GetComponentLocation() : BodyPos + FVector(0.f, 0.f, DesktopEyeHeight);
 	const FRotator CamRot = Camera.IsValid() ? Camera->GetComponentRotation() : FRotator(DesktopPitch, DesktopYaw, 0.f);
+	if (bAutoPilot && !AutoAim.IsZero())
+	{
+		OutStart = CamLoc;                              // the autopilot points its hook straight at the rock it chose
+		OutDir = (AutoAim - CamLoc).GetSafeNormal();
+		return;
+	}
 	const FVector Fwd = CamRot.Vector();
 	const FVector Right = FRotationMatrix(CamRot).GetUnitAxis(EAxis::Y);
 	OutStart = CamLoc + Fwd * 20.f;
@@ -1893,3 +1903,138 @@ static FAutoConsoleCommandWithWorldAndArgs GGrappleTestCommand(
 	TEXT("gr.Test"),
 	TEXT("Grapple Runner scripted physics test. Usage: gr.Test snap|reel [stiff|soft]"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&RunGrappleTest));
+
+
+// =====================================================================================
+//  AUTOPILOT: swings along the endless route by itself, for filming and route testing.
+//  It uses exactly the same hooks, ropes and physics as a player; it only presses the keys.
+// =====================================================================================
+// Could a body this wide move from one point to the other without touching anything?
+bool AGrappleRig::PathClear(const FVector& From, const FVector& To, float Radius) const
+{
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(GRAutoPath), true, this);
+	if (Pawn.IsValid()) Q.AddIgnoredActor(Pawn.Get());
+	FHitResult H;
+	return !GetWorld()->SweepSingleByChannel(H, From, To, FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(Radius), Q);
+}
+
+// The best rock to swing from: ahead and above, with open air underneath it and beyond it.
+bool AGrappleRig::FindAutoTarget(FVector& Out) const
+{
+	const FVector C = BodyCenter();
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(GRAutoAim), true, this);
+	if (Pawn.IsValid()) Q.AddIgnoredActor(Pawn.Get());
+	float Best = TNumericLimits<float>::Max();
+	for (const FAnchor& A : Anchors)
+	{
+		if (!A.Actor.IsValid()) continue;
+		const FVector D = A.Centre - C;
+		if (D.X < 700.0 || D.X > 5200.0 || FMath::Abs(D.Y) > 2600.0 || D.Z < 100.0 || D.Z > 4200.0) continue;
+		FHitResult H;
+		if (!GetWorld()->LineTraceSingleByChannel(H, C, C + D * 1.05, ECC_Visibility, Q)) continue;
+		const FVector P = H.ImpactPoint, To = P - C;
+		if (To.X < 600.0 || To.Z < 250.0 || To.Size() > MaxFireRange) continue;
+		// The lowest point of the swing, and where we would fly off to after it.
+		const FVector Low(P.X, C.Y + To.Y * 0.55, FMath::Min(C.Z, P.Z - To.Size() * 0.62));
+		const FVector Off = Low + FVector(1900.0, To.Y * 0.25, 650.0);
+		float Score = FMath::Abs(To.X - 2300.0) + FMath::Abs(To.Y) * 0.7 + FMath::Abs(To.Z - 1500.0) * 0.5;
+		if (!PathClear(C, Low, 170.f)) Score += 6000.f;
+		if (!PathClear(Low, Off, 170.f)) Score += 4000.f;
+		if (Score < Best) { Best = Score; Out = P; }
+	}
+	return Best < TNumericLimits<float>::Max();
+}
+
+void AGrappleRig::AutoPilot(float Dt, bool (&bHookDown)[2])
+{
+	const FVector C = BodyCenter();
+	Gas = FMath::Max(Gas, GasMax * 0.35f);             // it doesn't slice canisters, so it may not run dry
+	bReel[0] = bReel[1] = true;
+	bBoost = false;
+	MoveInput = FVector::ZeroVector;
+	bHookDown[0] = bHookDown[1] = false;
+
+	// WHERE THE ROUTE GOES: it bends as it runs, so look at the rocks 8 to 55 m ahead and find
+	// their middle. If there are none that close, take the nearest one further on.
+	FVector Ahead = FVector::ZeroVector; int32 Num = 0; FVector Far = C + FVector(3000.0, 0.0, 0.0); double FarX = 1e12;
+	for (const FAnchor& A : Anchors)
+	{
+		if (!A.Actor.IsValid()) continue;
+		const double DX = A.Centre.X - C.X;
+		if (DX > 800.0 && DX < 5500.0) { Ahead += A.Centre; ++Num; }
+		else if (DX >= 5500.0 && DX < FarX) { FarX = DX; Far = A.Centre; }
+	}
+	Ahead = Num > 0 ? Ahead / Num : Far;
+
+	// Is there rock straight ahead? Then find the open side and lean that way.
+	const FVector Going = FVector(FMath::Max(Velocity.X, 600.0), Velocity.Y, Velocity.Z).GetSafeNormal();
+	const bool bBlocked = !PathClear(C, C + Going * 2000.0, 120.f);
+	if (bBlocked)
+	{
+		float BestTurn = 1e9f; FVector Way = FVector(0.3, 0.0, 1.0);
+		for (float Side = -70.f; Side <= 70.f; Side += 20.f)
+			for (float Up = -20.f; Up <= 60.f; Up += 20.f)
+			{
+				const FVector Dir = FRotator(Up, Side, 0.f).Vector();
+				const float Turn = FMath::Abs(Side) + FMath::Abs(Up - 10.f) * 0.8f;
+				if (Turn < BestTurn && PathClear(C, C + Dir * 2200.0, 120.f)) { BestTurn = Turn; Way = Dir; }
+			}
+		MoveInput = FVector(FMath::Clamp(Way.X, -1.0, 1.0), FMath::Clamp(Way.Y * 2.0, -1.0, 1.0), 0.0);
+		Velocity = FMath::VInterpTo(Velocity, Way * FMath::Max(Velocity.Size(), 900.0), Dt, 1.6f);   // a burst from the side jets
+	}
+	else Velocity.Y += FMath::Clamp((Ahead.Y - C.Y) * 1.1 - Velocity.Y * 1.5, -1500.0, 1500.0) * Dt;     // the side jets keep us with the bends of the route
+
+	// On a rope? Hold it until we have passed under the hook, then let go.
+	bool bHanging = false;
+	for (int32 i = 0; i < 2; ++i)
+	{
+		if (!Hooks[i].bAttached) continue;
+		AutoHold += Dt;
+		const FVector To = Hooks[i].Anchor - C;
+		if (To.X < 150.0 || To.Size() < 750.0 || AutoHold > 2.6f || (bBlocked && AutoHold > 0.5f && To.X < 900.0)) { AutoWait = 0.22f; AutoHold = 0.f; }
+		else { bHookDown[i] = true; bHanging = true; }
+	}
+
+	if (!bHanging)
+	{
+		AutoWait -= Dt;
+		if (AutoWait <= 0.f)
+		{
+			FVector Target;
+			if (FindAutoTarget(Target)) AutoAim = Target;
+			else AutoAim = C + FVector(1700.0, (AutoHand ? 700.0 : -700.0), 1500.0);                     // in a cave: the roof, a little to one side
+			bHookDown[AutoHand] = true;                // press: the code after this fires the hook
+			AutoHand = 1 - AutoHand;
+			AutoWait = 0.08f;                          // missed? try again a moment later
+			AutoHold = 0.f;
+		}
+		if (bGrounded)
+		{
+			MoveInput = FVector(1.f, 0.f, 0.f);        // run down the route and jump off
+			Velocity.Z = JumpSpeed * 1.2f; Velocity.X = FMath::Max(Velocity.X, 800.0); bGrounded = false;
+		}
+		else if (Velocity.Z < -1500.0) bBoost = true;  // falling hard: a burst of gas
+	}
+
+	// Stay up among the islands, just above their middles, so there is plenty to see.
+	if (C.Z < Ahead.Z + 250.0 && Velocity.Z < 900.0) Velocity.Z += FMath::Clamp((Ahead.Z + 250.0 - C.Z) * 2.0, 0.0, 1900.0) * Dt;   // the gas jets lift us back
+	// Wedged in a corner for more than a second? Hop back up onto the route and carry on.
+	AutoStuck = FVector::Dist(C, AutoWas) < 250.0 * Dt ? AutoStuck + Dt : FMath::Max(0.f, AutoStuck - Dt * 2.f);
+	AutoWas = C;
+	if (AutoStuck > 1.f) { BodyPos = FVector(C.X + 600.0, Ahead.Y, Ahead.Z + 2600.0); Velocity = FVector(1000.0, 0.0, 300.0); AutoStuck = 0.f; ReleaseHook(0); ReleaseHook(1); }
+	Velocity.X = FMath::Max(Velocity.X, FMath::Min(Velocity.X + 500.0 * Dt, 1300.0));         // and keep us moving down the route
+
+	// The view: look where we are going, slowly, the way a calm person would.
+	const FRotator Way = (Velocity.GetSafeNormal() * 0.35 + (Ahead + FVector(1500.0, 0.0, 0.0) - C).GetSafeNormal() * 0.65).Rotation();
+	const float WantYaw = FMath::Clamp(static_cast<float>(Way.Yaw), -55.f, 55.f), WantPitch = FMath::Clamp(static_cast<float>(Way.Pitch) * 0.55f + 2.f, -13.f, 15.f);
+	DesktopYaw += FMath::FindDeltaAngleDegrees(DesktopYaw, WantYaw) * FMath::Clamp(1.7f * Dt, 0.f, 1.f);
+	DesktopPitch += (WantPitch - DesktopPitch) * FMath::Clamp(1.7f * Dt, 0.f, 1.f);
+	Pawn->SetActorRotation(FRotator(0.f, DesktopYaw, 0.f));
+	if (Camera.IsValid()) Camera->SetRelativeRotation(FRotator(DesktopPitch, 0.f, 0.f));
+}
+
+static FAutoConsoleCommandWithWorldAndArgs GRAutoCmd(TEXT("gr.Auto"), TEXT("gr.Auto 1 or 0: the autopilot swings for you"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		for (TActorIterator<AGrappleRig> It(World); World && It; ++It) It->SetAutoPilot(Args.Num() == 0 || FCString::Atoi(*Args[0]) != 0);
+	}));

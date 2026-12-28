@@ -335,6 +335,9 @@ public:
 	void UseEndlessRules() { bRefillOnGround = false; }   // called by the endless spawner
 	bool IsGrounded() const { return bGrounded; }
 	FVector GetBodyVelocity() const { return Velocity; }
+	// AUTOPILOT (for filming and for testing the route): picks rocks ahead, aims, fires, lets go.
+	// Console: gr.Auto 1 to start, gr.Auto 0 to stop. Desktop only.
+	void SetAutoPilot(bool bOn) { bAutoPilot = bOn; }
 	const TArray<TWeakObjectPtr<class AGRVine>>& GetVines() const { return Vines; }
 	// Desktop: with a weapon out, the mouse buttons fire and aim, so the hooks move to Q and E.
 	// With empty hands (weapon put away), the mouse buttons fire the hooks again.
@@ -360,6 +363,15 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
+	bool bAutoPilot = false;
+	int32 AutoHand = 0;            // which hook fires next (they take turns)
+	float AutoHold = 0.f;          // seconds on this rope
+	float AutoWait = 0.5f;         // short pause between letting go and the next shot
+	float AutoStuck = 0.f; FVector AutoWas = FVector::ZeroVector;   // how long it has been wedged, and where it was
+	FVector AutoAim = FVector::ZeroVector;   // where its next hook goes. Your view does NOT follow it, so the picture stays calm
+	bool FindAutoTarget(FVector& Out) const;
+	bool PathClear(const FVector& From, const FVector& To, float Radius) const;
+	void AutoPilot(float DeltaSeconds, bool (&bHookDown)[2]);
 	// ================================================================================
 	//  MEMORY  (things the rig keeps track of while the game runs; not editable)
 	// ================================================================================

@@ -878,31 +878,47 @@ bool AGRStylizedNature::PlantOneSpot(FDressJob& Job)
 	const FGroundSpot& Spot = Job.Map[Here];
 	if (Spot.bGround && Spot.Normal.Z >= MinFlatness)
 	{
-		// No overhang: a wide clump whose edge has no ground under it sticks out into the air
-		// (Grey's screenshot, 15 Nov). The ground at its edges may be up to 60 cm higher or 40 lower.
-		const int32 Cx = Here % Job.Across, Cy = Here / Job.Across;
-		const int32 Step = FMath::Max(1, FMath::RoundToInt(45.f * GrassWidth / Job.Gap));
-		const FIntPoint Around[4] = { FIntPoint(Cx + Step, Cy), FIntPoint(Cx - Step, Cy), FIntPoint(Cx, Cy + Step), FIntPoint(Cx, Cy - Step) };
-		bool bSolidAround = true;
-		for (const FIntPoint& N : Around)
+		EKind K = PickKind(Spot.At);
+		if (Job.MaxOnIt < 1000 && (K == EKind::StoneA || K == EKind::StoneB || K == EKind::Bush))
 		{
-			const bool bInside = N.X >= 0 && N.Y >= 0 && N.X < Job.Across && N.Y < Job.Deep;
-			const FGroundSpot* Edge = bInside ? &Job.Map[N.Y * Job.Across + N.X] : nullptr;
-			const double Rise = Edge && Edge->bGround ? Edge->At.Z - Spot.At.Z : -1000.0;
-			if (Rise < -40.0 || Rise > 60.0)
+			K = EKind::Grass;   // keep the swing rocks clean of extra lumps
+		}
+		FTransform Xf = ClumpTransform(Spot.At, Spot.Normal, K);
+		// No overhang: a wide clump whose edge has no ground under it sticks out into the air
+		// (Grey's screenshot, 15 Nov). Fixed 28 Dec: it used to look 45 cm out, but the real field
+		// grass is metres wide, so whole lawns hung off the rocks. Now it measures THIS clump, and
+		// near an edge it plants a narrower one, or none. Ground may be 60 cm higher or 40 lower.
+		const UStaticMesh* Mesh = MeshFor(K);
+		const float Radius = (Mesh ? static_cast<float>(FMath::Max(Mesh->GetBounds().BoxExtent.X, Mesh->GetBounds().BoxExtent.Y)) : 45.f) * static_cast<float>(Xf.GetScale3D().X);
+		const int32 Cx = Here % Job.Across, Cy = Here / Job.Across;
+		auto GroundAllRound = [&Job, &Spot, Cx, Cy](float Reach)
+		{
+			for (int32 a = 0; a < 8; ++a)                       // eight directions, half way out and all the way out
 			{
-				bSolidAround = false;
-				break;
+				for (float Part : { 0.5f, 1.f })
+				{
+					const float Turn = a * PI / 4.f;
+					const int32 X = Cx + FMath::RoundToInt(FMath::Cos(Turn) * Reach * Part / Job.Gap), Y = Cy + FMath::RoundToInt(FMath::Sin(Turn) * Reach * Part / Job.Gap);
+					if (X < 0 || Y < 0 || X >= Job.Across || Y >= Job.Deep) return false;
+					const FGroundSpot& Edge = Job.Map[Y * Job.Across + X];
+					const double Rise = Edge.bGround ? Edge.At.Z - Spot.At.Z : -1000.0;
+					if (Rise < -40.0 - Reach * Part * 0.35 || Rise > 60.0 + Reach * Part * 0.35) return false;
+				}
 			}
+			return true;
+		};
+		bool bSolidAround = false;
+		for (float Narrow : { 1.f, 0.6f, 0.35f })
+		{
+			if (!GroundAllRound(FMath::Max(Radius * Narrow, Job.Gap))) continue;
+			const FVector Sc = Xf.GetScale3D();
+			Xf.SetScale3D(FVector(Sc.X * Narrow, Sc.Y * Narrow, Sc.Z * FMath::Lerp(0.6f, 1.f, Narrow)));
+			bSolidAround = true;
+			break;
 		}
 		if (bSolidAround)
 		{
-			EKind K = PickKind(Spot.At);
-			if (Job.MaxOnIt < 1000 && (K == EKind::StoneA || K == EKind::StoneB || K == EKind::Bush))
-			{
-				K = EKind::Grass;   // keep the swing rocks clean of extra lumps
-			}
-			Job.Waiting.FindOrAdd(static_cast<int32>(K)).Add(ClumpTransform(Spot.At, Spot.Normal, K));
+			Job.Waiting.FindOrAdd(static_cast<int32>(K)).Add(Xf);
 			Spots.Add(Spot.At);
 			++Job.Count;
 			if (Rng.FRand() < MossUnderGrass)

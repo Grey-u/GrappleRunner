@@ -1,6 +1,16 @@
-# NOW (updated 26 Dec 2026)
+# NOW (updated 28 Dec 2026)
 
-Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grapple-runner-design-bible.md`.
+Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grapple-runner-design-bible.md`. Full state: Claude Doc "Grapple Runner: what's in the game so far".
+
+## 28 Dec evening: the overgrown tower, the portal, the new endless look. ALL RUN IN UNREAL
+- **Works, seen on film:** `L_Hub` (load-in area, 40 m portal, colossal tower lost in cloud) and `L_EndlessRun` (a COPY of `L_Endless` with the new sky; the original is unchanged).
+- **Big fault found:** Unreal 5.8's importer had left every rock, cave, Halfsong, the Warden and the rays on the grey placeholder material. `Scripts/fix_materials.py` repairs it and writes `Saved/showcase/materials.txt`. **Run it after every model import.**
+- **Also fixed:** grass hanging off rocks (it checked 45 cm out, but clumps are metres wide); green grass that was never saved (`make_grass_green.py`); cave shapes for hooks and feet (`fix_rock_shapes.py`).
+- **New tools (console):** `gr.Auto 1` = the autopilot swings the route. `gr.Film Name Seconds` = films the real game. Or `FILM=("Run",45)` then exec `Scripts/film_it.py`.
+- **To rebuild the hub:** exec `Scripts/showcase_5_overgrown.py`. The models come from `Art/Overgrown/` (the FBX files are on the PC only, too big for GitHub).
+- **Half done:** the portal doesn't take you anywhere; Halfsong flies on the spot; the menu still opens the old `L_Endless` (change EndlessLevel in GRMenuGameMode.h when Grey says yes); arms are stiff while swinging.
+- **Next:** Grey plays `L_EndlessRun` by hand and says what feels wrong. Then make the portal lead to floor 1.
+- **Slip to remember:** saving a copy with save_map and then "save level" wrote over `L_Endless`. It was restored from the backup, exact match. Copy the FILE first, then open the copy.
 
 ## 26 Dec: fantasy creatures, second design. NOTHING IN UNREAL YET
 - Grey liked the realistic finish but said the first four "still look like earth species". Rule from now on: **every creature and plant is a visible hybrid, and it does something to the player.**
