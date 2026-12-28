@@ -70,3 +70,9 @@ Art/SuitCAD/__pycache__/
 Art/SuitCAD/exitsuit/__pycache__/
 *.3dm
 Art/Models/
+
+# THE SUIT IS PRIVATE. This repo is public and holds only the game (Grey, 28 Dec 2026).
+# These folders stay on our own computers and must never be added here.
+/Art/SuitCAD/
+/Firmware/
+/Suit/

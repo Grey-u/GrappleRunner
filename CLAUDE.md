@@ -23,7 +23,8 @@ Read NOW.md first, every session.
 - Never delete or overwrite anything in Content/ without asking. Remind me to commit before big changes.
 
 - **Comment every code file for a complete beginner.** Each file opens with a plain-English "what this is / how to read it" block, and every step gets a comment saying what it does and why. Update the comments whenever the code changes.
-- **Log all code to GitHub** (github.com/Grey-u/GrappleRunner) and add an entry to Docs/DEVLOG.md for every work session (portfolio record).
+- **Log the GAME's code to GitHub** (github.com/Grey-u/GrappleRunner) and add an entry to Docs/DEVLOG.md for every work session (portfolio record).
+- **The repo is public and is for the game only. Never put suit designs, suit code, suit pictures or suit notes in it** (Grey, 28 Dec 2026).
 
 ## VR comfort rules
 - No HUD stuck to the screen. Put information in the world: gas gauge on the hip gear, distance on the wrist, hooks glow when in range.
