@@ -504,3 +504,10 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - `Art/make_art_bible.py`: his entry now shows the finished design and a film of him flying; the three rejected designs are kept as dropped versions. New `FILM` list: add a line there to give any other model a video.
 - The creature list and the Nyxos creatures doc no longer describe the old two-necked version.
 - **Not done:** nothing has been run in Unreal. Still to make: the sound-wave effect, the places that can be hit, his second form.
+
+## 28 Dec 2026: First build since 20 December, new caves, and the load-in map
+- The game compiled first time with every fix from 23 and 25 December. Imported into Unreal: hip gear, blade v3, the Warden, the drift ray and Halfsong.
+- **Caves v3** (`Art/Caves/v3/`): rebuilt as weathered rock with layers, cracks and stalactites, 0.8 to 1.7 million triangles each, drawn with Nanite.
+- **L_Hub** (`Scripts/showcase_2_hub.py`): the place players load into. Real sky and cloud sea, plaza with 8 arrival points, a 400 m tower from Epic's Paragon kit, islands, waterfalls.
+- **Known faults:** Halfsong shows brown and frozen (material and animation), loose gold pieces round the tower, trees too thin. The endless run has not been played with the new caves yet.
+- **Learned:** Unreal doesn't take pictures while its window is behind others.

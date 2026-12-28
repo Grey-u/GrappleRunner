@@ -76,3 +76,6 @@ Art/Models/
 /Art/SuitCAD/
 /Firmware/
 /Suit/
+
+# Big cave models: made by Art/Caves/v3/make_caves_v3.py, too large for GitHub
+/Art/Caves/v3/*.fbx
