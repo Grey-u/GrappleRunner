@@ -499,3 +499,8 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Mistake:** one line of a patch did not match, so none of it went in, and I tested the old version once without noticing.
 - **Not done:** the waves in Unreal; nothing has been run in Unreal or a headset.
 
+## 28 Dec 2026: Halfsong approved and written up
+- Grey approved the dragon. He now has his own section in the game design doc (looks, why he sings, moves, how to beat him, what is left), with three pictures.
+- `Art/make_art_bible.py`: his entry now shows the finished design and a film of him flying; the three rejected designs are kept as dropped versions. New `FILM` list: add a line there to give any other model a video.
+- The creature list and the Nyxos creatures doc no longer describe the old two-necked version.
+- **Not done:** nothing has been run in Unreal. Still to make: the sound-wave effect, the places that can be hit, his second form.
