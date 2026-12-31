@@ -551,3 +551,5 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 **Learned:** the first eight animals failed because I skipped laying the shape beside real photos. Doing that for one animal, six times over, fixed more than any amount of extra detail. Fur direction and bone weights both need smoothing over a distance, or dark patches show where one muscle meets the next.
 
 **Went wrong:** the same method gave the jaguar a dog's face. A cat needs its own skull. That is a good reason to start from real sculpted models.
+
+**Later the same day:** Grey liked the hog, so I made the Umbrella okapi, measured from a side-on photo before any detail. Every animal can now have a proper eyelid with lashes. **Learned:** an okapi walks with both legs of one side together, like a giraffe. **Went wrong:** hairs near the hog's ear were pinned to the wrong surface, which first tore the ear tip and then left a bald patch. Now each hair knows whether it grows on the body or the ear.

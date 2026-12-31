@@ -17,6 +17,9 @@ def armature(b):
 def weights(b, P, rad):
     """Which bone moves which bit of skin: the muscle it belongs to, softened across the joint."""
     _, w = b.C.d(b.v, True); nm = A(b.C.bone, object)[w]; side = np.where(b.v[:, 0] >= 0, ".L", ".R"); limb = ("scapula", "upperarm", "forearm", "hand", "thigh", "shin", "foot"); nm = A([n + s if n in limb else n for n, s in zip(nm, side)], object); B = sorted(set(nm)); H = np.zeros((len(nm), len(B)), np.float32); H[np.arange(len(nm)), [B.index(n) for n in nm]] = 1
+    zt = ss(.70, .92, b.v[:, 2] / b.S["hh"])                                               # the top of the thigh belongs to the hips, so the rump does not bulge at full stride
+    for s in (".L", ".R"):
+        if "thigh" + s in B: j = B.index("thigh" + s); H[:, B.index("hips")] += H[:, j] * zt; H[:, j] *= 1 - zt
     W = blur(b.v, H, rad, P, m=14000); W[W < .02] = 0; return B, W / W.sum(1, keepdims=True)
 def bind(o, ob, B, W):
     for j, n in enumerate(B):
@@ -41,6 +44,8 @@ def rig(b):
     ng = bpy.data.node_groups.new("FurOnSkin", "GeometryNodeTree"); ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry"); ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry"); a_, d_, z_ = (ng.nodes.new(k) for k in ("NodeGroupInput", "GeometryNodeDeformCurvesOnSurface", "NodeGroupOutput")); ng.links.new(a_.outputs[0], d_.inputs[0]); ng.links.new(d_.outputs[0], z_.inputs[0]); ct = cKDTree(v[f].mean(1))
     for o in [o for o in bpy.data.objects if o.type == "CURVES"]:
         h_ = o.data; X = np.empty(len(h_.points) * 3, np.float32); h_.position_data.foreach_get("vector", X); X = X.reshape(-1, 3); off = np.empty(len(h_.curves), np.int32); h_.attributes[".curve_offsets"].data.foreach_get("value", off) if ".curve_offsets" in h_.attributes else h_.curves.foreach_get("first_point_index", off); R = X[off]; best = np.full(len(R), 9., np.float32); pick = np.zeros(len(R), int); bc = np.zeros((len(R), 3)); cand = ct.query(R, 6, workers=2)[1]
+        if hasattr(b, "earline"):                                                           # hairs growing on an ear must hang on the ear, even where it touches the neck
+            ec = np.concatenate([c[len(c) // 5:] for c in b.earline]); ef = np.where(cKDTree(ec).query(v[f].mean(1))[0] < .10 * hs)[0]; ef = ef[f[ef].min(1) >= len(b.v)]; on = cKDTree(ec).query(R)[0] < .035 * hs; on[:b.furN if len(R) > b.furN else 0] = False; cand[on] = ef[cKDTree(v[f[ef]].mean(1)).query(R[on], 6)[1]]
         for j in range(6):
             q = v[f[cand[:, j]]]; e0, e1, p = q[:, 1] - q[:, 0], q[:, 2] - q[:, 0], R - q[:, 0]; d00, d01, d11, d20, d21 = (e0 * e0).sum(1), (e0 * e1).sum(1), (e1 * e1).sum(1), (p * e0).sum(1), (p * e1).sum(1); den = d00 * d11 - d01 ** 2 + 1e-20; b1, b2 = (d11 * d20 - d01 * d21) / den, (d00 * d21 - d01 * d20) / den; l = np.clip(np.stack([1 - b1 - b2, b1, b2], 1), .01, 1); l /= l.sum(1, keepdims=True); d = np.linalg.norm((q * l[..., None]).sum(1) - R, axis=1); k = d < best; best[k] = d[k]; pick[k] = cand[k, j]; bc[k] = l[k]
         s = (uv[pick] * bc[..., None]).sum(1); at = h_.attributes.new("surface_uv_coordinate", "FLOAT2", "CURVE"); at.data.foreach_set("vector", s.astype(np.float32).ravel()); h_.surface = h; h_.surface_uv_map = "FurUV"; m = o.modifiers.new("Fur on skin", "NODES"); m.node_group = ng; o.parent = ob; print("fur pinned", len(R), "furthest root from skin %.1f mm" % (best.max() * 1000), flush=True)
@@ -59,7 +64,7 @@ def turn(ob, n, fr, rx=0, ry=0, rz=0):
 def shift(ob, n, fr, d): p = ob.pose.bones[n]; p.location = p.bone.matrix_local.to_3x3().inverted() @ V(d); p.keyframe_insert("location", frame=fr)
 def walk(b, ob, H, frames=32, cycles=2, stride=.36, lift=.10, duty=.66, start=1):
     """A heavy four-beat walk: back foot, front foot on the same side, then the other side."""
-    hs = b.S["hs"]; st = stride * hs; phase = {"foot.L": 0., "hand.L": .25, "foot.R": .5, "hand.R": .75}; rest = {k: e.matrix_world.copy() for k, e in H.items()}; speed = st / duty / frames
+    g = b.S.get("gait", {}); stride, lift, frames = g.get("stride", stride), g.get("lift", lift), g.get("frames", frames); hs = b.S["hs"]; st = stride * hs; phase = dict(zip(("foot.L", "hand.L", "foot.R", "hand.R"), g.get("phase", (0., .25, .5, .75)))); rest = {k: e.matrix_world.copy() for k, e in H.items()}; speed = st / duty / frames
     for fr in range(frames * cycles + 1):
         t = fr / frames; w = 2 * np.pi; F = start + fr; go = speed * fr
         for k, e in H.items():
@@ -68,11 +73,11 @@ def walk(b, ob, H, frames=32, cycles=2, stride=.36, lift=.10, duty=.66, start=1)
             else: u = (p - duty) / (1 - duty); y, z, a = st * (-.5 + ss(0, 1, u)), lift * hs * np.sin(np.pi * u ** .8), -28 * (1 - ss(0, .55, u)) + 16 * np.sin(np.pi * u) * u
             front = k.startswith("hand"); M = rest[k]; R = Matrix.Rotation(np.radians(a * (1 if front else .8)), 4, "X"); heel = (.030 if front else .035) * hs * max(-a, 0) / 28; e.matrix_world = Matrix.Translation(V((0, y + go, z + heel))) @ Matrix.Translation(M.translation) @ R @ M.to_3x3().to_4x4(); e.rotation_mode = "QUATERNION"; e.keyframe_insert("location", frame=F); e.keyframe_insert("rotation_quaternion", frame=F)
         s, c, s2 = np.sin(w * t), np.cos(w * t), np.sin(2 * w * t + .6); shift(ob, "root", F, (0, go, 0)); shift(ob, "hips", F, (.012 * hs * s, 0, .008 * hs * s2 - .012 * hs)); turn(ob, "hips", F, 1.0 * s2, 2.4 * s, 2.2 * c); turn(ob, "spine1", F, 0, -1.6 * s, -1.4 * c); turn(ob, "spine2", F, -.8 * s2, -1.6 * c, -1.4 * c); turn(ob, "chest", F, .8 * np.sin(2 * w * t + 2.), 1.8 * c, 1.0 * s); turn(ob, "neck", F, 2.2 * np.sin(2 * w * t + 2.6), 0, 1.2 * s); turn(ob, "head", F, 2.6 * np.sin(2 * w * t + 3.1), 1. * s, 1.6 * np.sin(w * t + .8))
-        for sd, q in (("L", .25), ("R", .75)): turn(ob, "scapula." + sd, F, 7 * np.cos(w * (t - q) - .4))
+        for sd, q in (("L", phase["hand.L"]), ("R", phase["hand.R"])): turn(ob, "scapula." + sd, F, 7 * np.cos(w * (t - q) - .4))
         for i in range(10):
             if "tail%d" % i in ob.pose.bones: turn(ob, "tail%d" % i, F, .8 * np.sin(2 * w * t - i * .5), 0, 2.6 * np.sin(w * t - i * .45))
         for sd, x in (("L", 1), ("R", -1)):
-            if "ear." + sd in ob.pose.bones: turn(ob, "ear." + sd, F, 3 * np.sin(2 * w * t + 1.8), 5 * x * np.sin(2 * w * t + 2.2)); turn(ob, "eartip." + sd, F, 7 * np.sin(2 * w * t + .9), 9 * x * np.sin(2 * w * t + 1.3))
+            if "ear." + sd in ob.pose.bones: turn(ob, "ear." + sd, F, 2.5 * np.sin(2 * w * t + 1.8), -x * (3 + 3 * np.sin(2 * w * t + 2.2))); turn(ob, "eartip." + sd, F, 5 * np.sin(2 * w * t + .9), -x * (5 + 4 * np.sin(2 * w * t + 1.3)))
     return speed * frames * cycles
 def dig(b, ob, H, frames=26, cycles=3, start=1):
     """Digging: back feet and tail tip stay planted, the front hands take turns to reach, bite in and drag back."""
@@ -89,7 +94,20 @@ def dig(b, ob, H, frames=26, cycles=3, start=1):
         shift(ob, "root", F, (0, 0, 0)); shift(ob, "hips", F, (.012 * hs * s, .012 * hs * np.sin(2 * w * t), -.035 * hs)); turn(ob, "hips", F, -5, 1.5 * s, 1.5 * s); turn(ob, "spine1", F, -2, 1 * s, 1.2 * s); turn(ob, "spine2", F, -2, 1.5 * s, 1.2 * s); turn(ob, "chest", F, -2 + 1.2 * np.sin(2 * w * t), 2.5 * s, 1.5 * s); turn(ob, "neck", F, -5 + 2 * np.sin(2 * w * t + 1), 0, -2 * s); turn(ob, "head", F, -6 + 3 * np.sin(2 * w * t + 1.6), 0, -3 * s)
         for sd, x in (("L", 1), ("R", -1)):
             turn(ob, "scapula." + sd, F, 9 * x * c)
-            if "ear." + sd in ob.pose.bones: turn(ob, "ear." + sd, F, 4 * np.sin(2 * w * t + 2.2), 6 * x * np.sin(2 * w * t + 2.6)); turn(ob, "eartip." + sd, F, 10 * np.sin(2 * w * t + 1.2), 12 * x * np.sin(2 * w * t + 1.6))
+            if "ear." + sd in ob.pose.bones: turn(ob, "ear." + sd, F, 2 * np.sin(2 * w * t + 2.2), -x * (11 + 2 * np.sin(2 * w * t + 2.6))); turn(ob, "eartip." + sd, F, 4 * np.sin(2 * w * t + 1.2), -x * (20 + 4 * np.sin(2 * w * t + 1.6)))
         for i in range(10):
             if "tail%d" % i in ob.pose.bones: turn(ob, "tail%d" % i, F, .5, 0, .4 * s)
+    return 0.
+def shelter(b, ob, H, frames=96, start=1):
+    """The umbrella: he plants his feet, lifts both leaves out flat, holds them while the rain runs off, gives one shake and lets them down."""
+    hs = b.S["hs"]; rest = {k: e.matrix_world.copy() for k, e in H.items()}
+    for fr in range(frames + 1):
+        F, t = start + fr, fr / frames; up = ss(.04, .26, t) * (1 - ss(.80, .97, t)); sway = np.sin(2 * np.pi * t * 3); shake = np.sin(2 * np.pi * fr / 5.5) * ss(.62, .66, t) * (1 - ss(.74, .80, t))
+        for k, e in H.items(): e.matrix_world = rest[k]; e.rotation_mode = "QUATERNION"; e.keyframe_insert("location", frame=F); e.keyframe_insert("rotation_quaternion", frame=F)
+        shift(ob, "root", F, (0, 0, 0)); shift(ob, "hips", F, (.004 * hs * sway, 0, -.006 * hs * up)); br = np.sin(2 * np.pi * t * 2); turn(ob, "hips", F, 0); turn(ob, "spine1", F, .3 * br); turn(ob, "spine2", F, .4 * br); turn(ob, "chest", F, -.5 * br); turn(ob, "neck", F, 7 * up, 2.5 * shake, 0); turn(ob, "head", F, -9 * up, 7 * shake, 5 * shake)
+        for sd, x in (("L", 1), ("R", -1)):
+            turn(ob, "scapula." + sd, F, 0)
+            if "ear." + sd in ob.pose.bones: turn(ob, "ear." + sd, F, 10 * up, 4 * x * up + 5 * shake, 10 * x * up); turn(ob, "eartip." + sd, F, 5 * shake + 1.5 * sway * up, 4 * x * up + 8 * np.sin(2 * np.pi * fr / 5.5 - 1.2) * abs(shake) + 2 * x * sway * up)
+        for i in range(10):
+            if "tail%d" % i in ob.pose.bones: turn(ob, "tail%d" % i, F, 0, 0, 5 * np.sin(2 * np.pi * t * 2 - i * .4) * ss(.1, .2, t) * (1 - ss(.85, .97, t)))
     return 0.

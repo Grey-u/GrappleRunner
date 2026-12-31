@@ -23,12 +23,13 @@ Video tool list: github.com/mromidev/opus-5.6-workflow. MetaHuman (free, inside 
 - It adds one folder, `Content/GrappleRunner/Avatar`. It does not swap the player's body (still Kwang). That comes after Grey says yes to the look: retarget the run, jump and idle, dress him, then set `BodyMeshAsset` on the GrappleRig.
 - Kimodo is `Tools/3_Setup_Kimodo.bat`: about 40 GB, needs a Hugging Face account. Do it after the avatar.
 
-## 31 Dec: Porridge-pot hog, one animal to judge. NOT APPROVED, NOT IN UNREAL
-- **It is sculpted from code, and that is what the quality rule above says not to do.** The rule was written while it was being made. Work on other animals has stopped. Grey decides: keep this method, or start every animal from a real sculpted model.
-- Checked against photos of a real red river hog over six rounds. It has fur, a skeleton and a walk. The digging move is written, not checked. No video was finished.
-- Not game ready: 148,000 points on the skin, 356,000 hairs, no image textures.
-- Code: `Art/Creatures/Engine/` (`beast.py` muscles, `studio.py` fur and light, `rig.py` skeleton and moves, `deliver.py` files). The jaguar, okapi, tapir, gorilla, coati, porcupine and oracle in `species_first.py` are failed or unchecked tests: do not use them.
-- For real sculpted bases: open Blender, press N, MCP for Blender, Connect to MCP server.
+## 31 Dec: two animals from code. Hog: "Looks good so far" (Grey). Okapi: WAITING FOR GREY. Not in Unreal
+- **Porridge-pot hog** (walk, dig): ears, fringe, claws and eyes improved after Grey's comment. **Umbrella okapi** (walk with both legs of one side together, like the real animal; shelter: spreads its leaf ears). Files are in `Art/Models/Mammals` on the PC.
+- The quality rule still stands: one animal at a time, checked beside real photos, judged by Grey before the next.
+- Not game ready: skins of 82,000 to 148,000 points, hundreds of thousands of hairs, no image textures.
+- Known faults: a dark fold opens at the hog's armpit for a moment while it digs; both coats look a little plain up close.
+- Code: `Art/Creatures/Engine/`. `python3 deliver.py <key> <moves> <folder>` makes the files; add `film` for a video. In `species_first.py` only the hog and okapi are checked. The jaguar, tapir, gorilla, coati, porcupine and oracle are failed or unchecked: do not use them.
+- **Next:** Tapir of the ash. The jaguar needs its own cat skull first.
 
 ## 31 Dec: how every creature lives, and a young Halfsong. Models are NOT IN UNREAL YET
 - **Every one of the 366 animals and dragons now has exact floors, food, a way of living together and a young version.** The lists are in `Art/Species/` (`eco.py` reads them). They show in the art bible and in the sheet tab "How they live".
