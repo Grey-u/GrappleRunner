@@ -532,3 +532,9 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - Made a young Halfsong from the adult instead of sculpting again: bigger head, eyes and paws; short nose, neck and tail; nubs for song bones; a closed bud for a bell.
 - **What went wrong:** the horns came apart (each is two pieces that must shrink together); the iris vanished behind skin; the squeezed neck went wrinkly (smoothed); the first fur ribbons rendered grey (they shadowed each other, so now they let light through).
 - **Not done:** no other young animal is modelled, and none of this has been run in Unreal.
+
+## 31 Dec 2026: A new route for the player avatar (MetaHuman, by script)
+- **Why.** The player's body is still Paragon's Kwang, and every body built from code has been rejected. The pipeline in a video I follow uses MetaHuman for its people, and Unreal 5.8 lets a script run MetaHuman Creator.
+- **Made.** `Tools/1_Setup_Avatar_Tools.bat` (checks and installs), `Tools/2_Make_Avatar.bat` with `Scripts/make_avatar_metahuman.py` (builds and photographs the character), and `Tools/3_Setup_Kimodo.bat` (movement from a sentence).
+- **Checked so far.** The avatar script ran start to finish against a stand-in for Unreal, and the setup scripts parse without errors. Neither has run on the PC.
+- **Next.** Run it, compare the photos with the character sheet, then hair, face shape and costume.
