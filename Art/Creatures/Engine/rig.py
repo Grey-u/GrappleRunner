@@ -31,6 +31,7 @@ def rig(b):
     for o in b.keep:
         me = o.data; v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", v); v = v.reshape(-1, 3); W = np.zeros((len(v), len(names)), np.float32)
         if o.name.startswith("Skin"): W[:, :len(B0)] = W0
+        elif o.name.startswith("Soft"): W[:, :len(B0)] = weights(b, v, .075 * hs)[1]          # plates set in the skin bend with it
         elif o.name.startswith("Ear") and hasattr(b, "earline"):
             i = 0 if v[:, 0].mean() < 0 else 1; c = b.earline[i]; t = cKDTree(c).query(v)[1] / (len(c) - 1); sd = "LR"[1 - i]; W[:, names.index("ear." + sd)] = 1 - ss(.35, .65, t); W[:, names.index("eartip." + sd)] = ss(.35, .65, t)
         else:                                                                               # hard parts: each separate piece follows one bone
@@ -110,4 +111,17 @@ def shelter(b, ob, H, frames=96, start=1):
             if "ear." + sd in ob.pose.bones: turn(ob, "ear." + sd, F, 10 * up, 4 * x * up + 5 * shake, 10 * x * up); turn(ob, "eartip." + sd, F, 5 * shake + 1.5 * sway * up, 4 * x * up + 8 * np.sin(2 * np.pi * fr / 5.5 - 1.2) * abs(shake) + 2 * x * sway * up)
         for i in range(10):
             if "tail%d" % i in ob.pose.bones: turn(ob, "tail%d" % i, F, 0, 0, 5 * np.sin(2 * np.pi * t * 2 - i * .4) * ss(.1, .2, t) * (1 - ss(.85, .97, t)))
+    return 0.
+def beckon(b, ob, H, frames=110, start=1):
+    """Guide: he looks back over his shoulder to see who is following, waits, then swings round and nods the way out."""
+    hs = b.S["hs"]; rest = {k: e.matrix_world.copy() for k, e in H.items()}
+    for fr in range(frames + 1):
+        F, t = start + fr, fr / frames; back = ss(.05, .24, t) * (1 - ss(.50, .66, t)); nod = np.sin(np.pi * np.clip((t - .68) / .11, 0, 1)) + .7 * np.sin(np.pi * np.clip((t - .81) / .10, 0, 1)); br = np.sin(2 * np.pi * t * 3); fl = np.sin(2 * np.pi * fr / 7) * ss(.30, .34, t) * (1 - ss(.42, .46, t))
+        for k, e in H.items(): e.matrix_world = rest[k]; e.rotation_mode = "QUATERNION"; e.keyframe_insert("location", frame=F); e.keyframe_insert("rotation_quaternion", frame=F)
+        shift(ob, "root", F, (0, 0, 0)); shift(ob, "hips", F, (.022 * hs * back, 0, -.004 * hs * back)); turn(ob, "hips", F, 0, 0, 1.5 * back); turn(ob, "spine1", F, .3 * br, 0, 3 * back); turn(ob, "spine2", F, .3 * br, 0, 6 * back); turn(ob, "chest", F, -.4 * br, 2 * back, 9 * back); turn(ob, "neck", F, 5 * back - 9 * nod, 5 * back, 26 * back); turn(ob, "head", F, 6 * back - 10 * nod, 7 * back, 34 * back)
+        for sd, x in (("L", 1), ("R", -1)):
+            turn(ob, "scapula." + sd, F, 0)
+            if "ear." + sd in ob.pose.bones: turn(ob, "ear." + sd, F, 6 * fl, 0, x * (18 * back + 9 * fl)); turn(ob, "eartip." + sd, F, 0)
+        for i in range(10):
+            if "tail%d" % i in ob.pose.bones: turn(ob, "tail%d" % i, F, 0, 0, 4 * np.sin(2 * np.pi * t * 3 - i * .4) * back)
     return 0.

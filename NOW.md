@@ -32,7 +32,7 @@ Video tool list: github.com/mromidev/opus-5.6-workflow. MetaHuman (free, inside 
 Tick each one off here. One at a time, photos first, judged outdoors, honest about failures. No PC screen control, nothing in `Content/`.
 - [x] 1. Art bible: add the hog, okapi, agave, marigold road and Snapjaw
 - [x] 2. Shards, the second enemy: `Art/Enemies/shards.py` (swift + knapped flint + rattlesnake; a 120-frame loop of 42 sawing at a rope). Waiting for Grey
-- [ ] 3. Tapir of the ash (walk, and its own move)
+- [x] 3. Tapir of the ash (walk; beckon: looks back to see who follows, then nods the way). Waiting for Grey
 - [ ] 4. A light game version of the hog: low skin, baked pictures, hair cards, skeleton, FBX, checked by importing it again
 - [ ] 5. More ground plants for floors 1-10
 - [ ] 6. Copy everything to the PC, morning summary
