@@ -1,0 +1,106 @@
+# =====================================================================================
+#  import_props.py  -  brings the mooring ring, the bell, the camp kettle and the Honeyguard fig into Unreal
+#  Run in the editor's Python box:
+#  exec(open("C:/Users/User/Documents/Unreal Projects/GrappleRunner/Scripts/import_props.py").read())
+# =====================================================================================
+#  WHAT IT DOES
+#   Hook points: each comes as a Fixed and a Moving model with the same zero point (where it hangs from).
+#     Make a Blueprint child of GRHookPoint, put them in "Fixed" and "Moving", and it swings by itself.
+#   Kettle: one still model, plus its flames as see-through cards that glow without lighting the room.
+#   Honeyguard fig: trunk + leaves, and the bees as one small model whose material makes them hover.
+#   The gold lichen has its own glowing material, M_GoldLichen: gold always means "you can hook this".
+#  IT ONLY ADDS: /Game/GrappleRunner/Props and /Game/GrappleRunner/Plants/Honeyguard_fig.
+#  STATUS: written on 31 Dec 2026, NOT yet run in Unreal.
+# =====================================================================================
+import unreal, os
+
+PROJ = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
+SRC = PROJ + "Art/Models/Game/"
+eal, mel, tools = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary, unreal.AssetToolsHelpers.get_asset_tools()
+S, P = unreal.MaterialSamplerType, unreal.MaterialProperty
+def log(m): unreal.log("PROPS: " + m)
+
+def bring(path, folder, name, options=None):
+    """Import one file. If the file is missing it says so and carries on."""
+    if not os.path.exists(path): unreal.log_warning("PROPS: missing " + path); return None
+    t = unreal.AssetImportTask(); t.filename, t.destination_path, t.destination_name = path, folder, name
+    t.automated, t.replace_existing, t.save = True, True, True
+    if options: t.options = options
+    tools.import_asset_tasks([t]); return unreal.load_asset(folder + "/" + name)
+
+def fresh(folder, name):
+    path = folder + "/" + name; m = unreal.load_asset(path) if eal.does_asset_exist(path) else tools.create_asset(name, folder, unreal.Material, unreal.MaterialFactoryNew())
+    mel.delete_all_material_expressions(m); return m
+
+def node(m, kind, x, y, **props):
+    """Make one material node and fill in its settings."""
+    n = mel.create_material_expression(m, getattr(unreal, "MaterialExpression" + kind), x, y)
+    for k, v in props.items(): n.set_editor_property(k, v)
+    return n
+def finish(m): mel.recompile_material(m); eal.save_loaded_asset(m); return m
+wire, out = mel.connect_material_expressions, mel.connect_material_property
+
+def picture(m, src, folder, file, kind, y):
+    """Import a picture with the right settings for its job and put it in the material."""
+    tex = bring(src + "T_%s.png" % file, folder, "T_" + file)
+    if not tex: return None
+    tex.set_editor_property("srgb", kind == "Color")
+    if kind == "Normal": tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP); tex.set_editor_property("flip_green_channel", True)     # Blender and Unreal disagree about up
+    if kind == "Mask": tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+    eal.save_loaded_asset(tex); return node(m, "TextureSample", -700, y, texture=tex, sampler_type=dict(Color=S.SAMPLERTYPE_COLOR, Normal=S.SAMPLERTYPE_NORMAL, Mask=S.SAMPLERTYPE_MASKS)[kind])
+
+def painted(src, folder, name, embers=False):
+    """Three pictures. The Mask holds roughness (red), metal (green) and ember glow (blue)."""
+    m = fresh(folder, "M_" + name); c, n, k = picture(m, src, folder, name + "_Color", "Color", 0), picture(m, src, folder, name + "_Normal", "Normal", 300), picture(m, src, folder, name + "_Mask", "Mask", 600)
+    if c: out(c, "RGB", P.MP_BASE_COLOR)
+    if n: out(n, "RGB", P.MP_NORMAL)
+    if k:
+        out(k, "R", P.MP_ROUGHNESS); out(k, "G", P.MP_METALLIC)
+        if embers: hot, mul = node(m, "Constant3Vector", -700, 900, constant=unreal.LinearColor(4., .44, .06, 1)), node(m, "Multiply", -350, 800); wire(k, "B", mul, "A"); wire(hot, "", mul, "B"); out(mul, "", P.MP_EMISSIVE_COLOR)
+    return finish(m)
+
+def gold(folder):
+    m = fresh(folder, "M_GoldLichen"); c, g, r = node(m, "Constant3Vector", -400, 0, constant=unreal.LinearColor(.62, .40, .10, 1)), node(m, "Constant3Vector", -400, 200, constant=unreal.LinearColor(.55, .34, .10, 1)), node(m, "Constant", -400, 400, r=.6)
+    out(c, "", P.MP_BASE_COLOR); out(g, "", P.MP_EMISSIVE_COLOR); out(r, "", P.MP_ROUGHNESS); return finish(m)
+
+def flame(src, folder):
+    """Additive: adds light on top of what is behind it, so the flames never look like solid card. They sway more towards the tip."""
+    m = fresh(folder, "M_Driftwood_flame"); m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE); m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT); m.set_editor_property("two_sided", True); t = picture(m, src, folder, "Driftwood_flame", "Color", 0)
+    if t: a, b, s = node(m, "Multiply", -350, 0), node(m, "Multiply", -150, 0), node(m, "Constant", -350, 200, r=2.); wire(t, "RGB", a, "A"); wire(t, "A", a, "B"); wire(a, "", b, "A"); wire(s, "", b, "B"); out(b, "", P.MP_EMISSIVE_COLOR)
+    sway(m, 3., unreal.LinearColor(1.6, 1.1, .8, 1), by_height=True); return finish(m)
+
+def sway(m, speed, size, by_height):
+    """Moves the points of a model with a sine wave. Each card or bee starts at its own time, read from its place in the picture (UV)."""
+    t, uv, u, v = node(m, "Time", -1500, 1200), node(m, "TextureCoordinate", -1500, 1400), node(m, "ComponentMask", -1300, 1350, r=True, g=False), node(m, "ComponentMask", -1300, 1500, r=False, g=True); wire(uv, "", u, ""); wire(uv, "", v, "")
+    sp, off, x, y, add1 = node(m, "Constant", -1300, 1100, r=speed), node(m, "Constant", -1300, 1650, r=6.283), node(m, "Multiply", -1100, 1150), node(m, "Multiply", -1100, 1350), node(m, "Add", -900, 1250); wire(t, "", x, "A"); wire(sp, "", x, "B"); wire(u, "", y, "A"); wire(off, "", y, "B"); wire(x, "", add1, "A"); wire(y, "", add1, "B")
+    s, amp, mul = node(m, "Sine", -700, 1250, period=6.283), node(m, "Constant3Vector", -700, 1400, constant=size), node(m, "Multiply", -500, 1300); wire(add1, "", s, ""); wire(s, "", mul, "A"); wire(amp, "", mul, "B")
+    if by_height: up, last = node(m, "OneMinus", -900, 1500), node(m, "Multiply", -300, 1350); wire(v, "", up, ""); wire(up, "", last, "A"); wire(mul, "", last, "B"); mul = last      # Unreal counts a picture from the top down, so the tip is 0
+    out(mul, "", P.MP_WORLD_POSITION_OFFSET)
+
+def leaves(src, folder, name):
+    m = fresh(folder, "M_%s_Leaves" % name); m.set_editor_property("two_sided", True); m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED); m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE); t = picture(m, src, folder, name + "_Leaves", "Color", 0)
+    if t: [out(t, o, p) for o, p in (("RGB", P.MP_BASE_COLOR), ("RGB", P.MP_SUBSURFACE_COLOR), ("A", P.MP_OPACITY_MASK))]
+    out(node(m, "Constant", -400, 300, r=.5), "", P.MP_ROUGHNESS); return finish(m)
+
+def bees(folder):
+    m = fresh(folder, "M_Honeyguard_bees"); m.set_editor_property("two_sided", True); out(node(m, "VertexColor", -400, 0), "", P.MP_BASE_COLOR); out(node(m, "Constant", -400, 200, r=.45), "", P.MP_ROUGHNESS); sway(m, 2.4, unreal.LinearColor(9., 7., 11., 1), by_height=False); return finish(m)
+
+def still(fbx, folder, name, body, by_slot=None, solid=False, lighter=True):
+    """Import a still model, give every slot its material by name, then read the slots back into the log."""
+    ui = unreal.FbxImportUI(); ui.import_mesh, ui.import_as_skeletal, ui.import_materials, ui.import_textures = True, False, False, False; ui.mesh_type_to_import = unreal.FBXImportType.FBXIT_STATIC_MESH; d = ui.static_mesh_import_data
+    d.set_editor_property("vertex_color_import_option", unreal.VertexColorImportOption.REPLACE); d.set_editor_property("combine_meshes", True); d.set_editor_property("auto_generate_collision", solid); sm = bring(fbx, folder, name, ui)
+    if not isinstance(sm, unreal.StaticMesh): log(name + " did not come in"); return None
+    for i, s in enumerate(sm.static_materials): sm.set_material(i, (by_slot or {}).get(str(s.get_editor_property("material_slot_name")), body))
+    if lighter:                                                                      # two lighter copies that Unreal swaps in further away
+        try: o = unreal.StaticMeshReductionOptions(); o.set_editor_property("reduction_settings", [unreal.StaticMeshReductionSettings(percent_triangles=p, screen_size=z) for p, z in ((1., 1.), (.45, .30), (.15, .10))]); unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).set_lods(sm, o)
+        except Exception as e: log("lighter copies not made for %s: %s" % (name, e))
+    eal.save_loaded_asset(sm); log("%s in, slots: %s" % (name, ", ".join(sm.get_material(i).get_name() for i in range(len(sm.static_materials))))); return sm
+
+PR, HF = "/Game/GrappleRunner/Props", "/Game/GrappleRunner/Plants/Honeyguard_fig"
+au = gold(PR)
+for n in ("Mooring_ring", "Bell_beam"):
+    s, f = SRC + n + "/", PR + "/" + n
+    for part in ("Fixed", "Moving"): k = n + "_" + part; still(s + "SM_%s.fbx" % k, f, "SM_" + k, painted(s, f, k), {"LichenGlow": au}, solid=part == "Fixed")
+s, f = SRC + "Camp_kettle/", PR + "/Camp_kettle"; still(s + "SM_Camp_kettle.fbx", f, "SM_Camp_kettle", painted(s, f, "Camp_kettle", embers=True), solid=True); still(s + "SM_Camp_kettle_Flames.fbx", f, "SM_Camp_kettle_Flames", flame(s, f), lighter=False)
+s = SRC + "Honeyguard_fig/"; still(s + "SM_Honeyguard_fig.fbx", HF, "SM_Honeyguard_fig", painted(s, HF, "Honeyguard_fig"), {"LeafCards": leaves(s, HF, "Honeyguard_fig")}, solid=False); still(s + "SM_Honeyguard_bees.fbx", HF, "SM_Honeyguard_bees", bees(HF), lighter=False)
+[eal.save_directory(d) for d in (PR, HF)]; log("finished")
