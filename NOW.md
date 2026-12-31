@@ -7,6 +7,8 @@ Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grap
 - **Now:** the rope carries you PAST the rock in a curve and lets go at the top. Inside a cave it carries you along the middle of the tunnel.
 - **Clumsy pretend player, real game, desktop:** hooks that hit rock 83% -> 1% and 10% (two runs of 150 s). Nearly stopped 62% -> 5% and 6%. Speed 5.5 -> 16 m/s. No falls. Never stuck.
 - **Menu:** Endless Runner opens `L_EndlessRun` (checked by clicking through). `L_Endless` is untouched.
+- **Fixed after:** moving `Backdrop_30` left its lawn floating 38 m over the start (the plants belong to `StylizedNature`). `Scripts/plants_follow_island.py` moved all 17,775 with it. Run it once only: it has been run. Copy of the level from before: `Saved/_claude/before_plants/`.
+- **Seen on film, not fixed:** the rope bends in sharp corners just after firing, like a bent pipe.
 - **Not tested:** VR headset, and a real person.
 - **Next:** Grey plays it and says how it feels. Settings to change are in `GrappleRig`, "Grapple|Arc Swing" (ArcTopSpeed, ArcPull, LetGoAt, FlingBoost, CaveSpeed).
 - **Compare by hand:** console `gr.OldSwing 1` = old pull, `0` = new. `gr.Auto 2` = the clumsy pretend player.
