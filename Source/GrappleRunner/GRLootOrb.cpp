@@ -8,6 +8,8 @@
 #include "NiagaraComponent.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
+#include "Components/StaticMeshComponent.h"   // the driftseed model
+#include "Engine/StaticMesh.h"
 
 int32 AGRLootOrb::CollectedThisRun = 0;
 
@@ -30,6 +32,10 @@ AGRLootOrb::AGRLootOrb()
 	Effect = CreateDefaultSubobject<UNiagaraComponent>(TEXT("Effect"));
 	RootComponent = Effect;
 	Effect->SetAutoActivate(true);
+	Seed = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Seed"));
+	Seed->SetupAttachment(Effect);
+	Seed->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Seed->SetCastShadow(false);
 }
 
 void AGRLootOrb::BeginPlay()
@@ -37,7 +43,13 @@ void AGRLootOrb::BeginPlay()
 	Super::BeginPlay();
 	// A random orb look each time (blue, purple, green...).
 	const int32 Pick = FMath::RandRange(0, UE_ARRAY_COUNT(OrbSystems) - 1);
-	if (UNiagaraSystem* Sys = LoadObject<UNiagaraSystem>(nullptr, OrbSystems[Pick]))
+	if (UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/GrappleRunner/GasPlants/Driftseed/SM_Driftseed.SM_Driftseed"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		Seed->SetStaticMesh(M);                       // the seed instead of the orb
+		Seed->SetRelativeScale3D(FVector(2.f));       // 40 cm across: big enough to read at speed
+		Seed->SetRelativeRotation(FRotator(FMath::FRandRange(-20.f, 20.f), FMath::FRandRange(0.f, 360.f), 0.f));
+	}
+	else if (UNiagaraSystem* Sys = LoadObject<UNiagaraSystem>(nullptr, OrbSystems[Pick]))
 	{
 		Effect->SetAsset(Sys);
 		Effect->Activate(true);

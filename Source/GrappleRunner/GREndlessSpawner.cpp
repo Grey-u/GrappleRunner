@@ -4,6 +4,7 @@
 #include "GREndlessSpawner.h"
 #include "GRCompanion.h"   // the AI partner (Endless + AI partner mode)
 #include "GRGasPod.h"      // gas canisters to slice
+#include "GRGasPlants.h"   // the plants that replace them
 #include "GRStylizedNature.h"   // anime grass and flowers on the new rocks and islands
 #include "GRLootOrb.h"          // loot orbs along the swing paths
 #include "NiagaraFunctionLibrary.h"
@@ -247,8 +248,65 @@ void AGREndlessSpawner::PlaceStartPods()
 	for (int32 i = 0; i < 3; ++i)
 	{
 		const FVector At = StartTop + FVector(900.f + i * 1100.f, Rng.FRandRange(-300.f, 300.f), 250.f + i * 100.f);
-		StartPods.Add(GetWorld()->SpawnActor<AGRGasPod>(At, FRotator::ZeroRotator));
+		StartPods.Add(PlaceGas(At));
 	}
+}
+
+// GAS ON THE SWING PATH. At = where a runner should be able to pick it up.
+//   1. The plant models aren't in the project yet (or bGasPlants is off): an old canister.
+//   2. There's rock or ground within 12 m below: a Sighcap grows on it and sighs its clouds up to At.
+//   3. Nothing below but sky: a cloud that has drifted here and stays until it's used.
+AActor* AGREndlessSpawner::PlaceGas(const FVector& At)
+{
+	if (!bGasPlants || !GRGasPlants::AreReady())
+	{
+		return GetWorld()->SpawnActor<AGRGasPod>(At, FRotator::ZeroRotator);
+	}
+	FHitResult Hit;
+	const FCollisionQueryParams Q(TEXT("GRGasPlant"), true, this);
+	if (GetWorld()->LineTraceSingleByChannel(Hit, At, At - FVector(0.f, 0.f, 1200.f), ECC_Visibility, Q) && Hit.ImpactNormal.Z > 0.6f)
+	{
+		const FRotator Stand = FRotationMatrix::MakeFromZX(Hit.ImpactNormal, FRotator(0.f, Rng.FRandRange(0.f, 360.f), 0.f).Vector()).Rotator();   // upright on the slope, turned any way
+		if (AGRSighcap* S = GetWorld()->SpawnActor<AGRSighcap>(Hit.ImpactPoint, Stand))
+		{
+			S->SetActorScale3D(FVector(Rng.FRandRange(1.3f, 2.1f)));   // 1 to 1.5 m wide: easy to spot at speed
+			S->CloudGoesTo = At;
+			return S;
+		}
+	}
+	AGRGasCloud* Cloud = GetWorld()->SpawnActor<AGRGasCloud>(At, FRotator::ZeroRotator);
+	if (Cloud)
+	{
+		Cloud->LifeSeconds = 0.f;   // no plant to make another, so this one waits for you
+		Cloud->Holds = 40.f;        // and it's worth as much as a canister was
+		Cloud->Refresh();
+	}
+	return Cloud;
+}
+
+// A Hangwell under the nearest rock overhead. None within 25 m = no Hangwell in this gap.
+AActor* AGREndlessSpawner::PlaceHangwell(const FVector& Near)
+{
+	if (!bGasPlants || !GRGasPlants::AreReady())
+	{
+		return nullptr;
+	}
+	FHitResult Hit;
+	const FCollisionQueryParams Q(TEXT("GRHangwell"), true, this);
+	for (int32 Try = 0; Try < 8; ++Try)
+	{
+		const FVector From = Near + FVector(Rng.FRandRange(-900.f, 900.f), Rng.FRandRange(-900.f, 900.f), 0.f);
+		if (GetWorld()->LineTraceSingleByChannel(Hit, From, From + FVector(0.f, 0.f, 2500.f), ECC_Visibility, Q) && Hit.ImpactNormal.Z < -0.3f)
+		{
+			AGRHangwell* W = GetWorld()->SpawnActor<AGRHangwell>(Hit.ImpactPoint - FVector(0.f, 0.f, 60.f), FRotator(0.f, Rng.FRandRange(0.f, 360.f), 0.f));
+			if (W && Rig.IsValid())
+			{
+				Rig->AddAnchor(W);   // aim assist can find it, like any grapple rock
+			}
+			return W;
+		}
+	}
+	return nullptr;
 }
 
 // Load every model and effect a run uses, once, and hold on to it. Unreal throws away anything
@@ -610,7 +668,13 @@ void AGREndlessSpawner::BuildChunk()
 	{
 		const float T = (i + Rng.FRandRange(0.25f, 0.75f)) / FMath::Max(1, PodCount);
 		const FVector At = FMath::Lerp(Before, Top, T) + FVector(0.f, Rng.FRandRange(-450.f, 450.f), Rng.FRandRange(PodHeight.X, PodHeight.Y));
-		Later([this, Chunk, At] { Chunk->Actors.Add(GetWorld()->SpawnActor<AGRGasPod>(At, FRotator::ZeroRotator)); });
+		Later([this, Chunk, At] { if (AActor* Gas = PlaceGas(At)) { Chunk->Actors.Add(Gas); } });
+	}
+	// a Hangwell now and then: the safe stop when the line has gone wrong
+	if (HangwellEvery > 0 && Rng.RandRange(1, HangwellEvery) == 1)
+	{
+		const FVector Near = FMath::Lerp(Before, Top, Rng.FRandRange(0.35f, 0.65f)) + FVector(0.f, 0.f, 600.f);
+		Later([this, Chunk, Near] { if (AActor* Well = PlaceHangwell(Near)) { Chunk->Actors.Add(Well); } });
 	}
 	if (!Island)
 	{
@@ -969,7 +1033,7 @@ void AGREndlessSpawner::BuildCave(UStaticMesh* Mesh, const FVector& From, const 
 		for (int32 n = 1; n <= 3; ++n)
 		{
 			const FVector P = FMath::Lerp(Mid, Exits[k], n / 4.f);
-			if (AGRGasPod* Pod = GetWorld()->SpawnActor<AGRGasPod>(P, FRotator::ZeroRotator))
+			if (AActor* Pod = PlaceGas(P))
 			{
 				Into.Actors.Add(Pod);
 			}
@@ -991,7 +1055,7 @@ void AGREndlessSpawner::BuildCave(UStaticMesh* Mesh, const FVector& From, const 
 		Nature->DressRock(A, 6000);
 	}
 	// a canister deep inside, as a reward for going through
-	if (AGRGasPod* Pod = GetWorld()->SpawnActor<AGRGasPod>(Mid + FVector(0.f, 0.f, -200.f), FRotator::ZeroRotator))
+	if (AActor* Pod = PlaceGas(Mid + FVector(0.f, 0.f, -200.f)))
 	{
 		Into.Actors.Add(Pod);
 	}

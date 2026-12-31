@@ -39,13 +39,26 @@ Video tool list: github.com/mromidev/opus-5.6-workflow. MetaHuman (free, inside 
 - It adds one folder, `Content/GrappleRunner/Avatar`. It does not swap the player's body (still Kwang). That comes after Grey says yes to the look: retarget the run, jump and idle, dress him, then set `BodyMeshAsset` on the GrappleRig.
 - Kimodo is `Tools/3_Setup_Kimodo.bat`: about 40 GB, needs a Hugging Face account. Do it after the avatar.
 
+## 31 Dec night: gas comes from plants now, not glowing orbs. WRITTEN AND MODELLED, NOT COMPILED, NOT RUN
+Grey: "the gas orbs look very out of place and tacky, maybe make it that the player might have to stop briefly to refill but some others (clouds can be flown through)".
+- **Sighcap** (puffball + tree frog): swells for 8 s, sighs out an orange cloud. Fly through it: +20. Cut it: up to +40 and driftseeds.
+- **Hangwell** (pitcher plant + swim bladder): hook it or stand by it, a full tank in 1.5 s, then it hangs grey and refills in 45 s.
+- **Driftseed**: replaces the small loot orbs. **Night-milk cactus** (floor 5): heals.
+- **Code:** `Source/GrappleRunner/GRGasPlants.h/.cpp`, with small changes in the spawner, arsenal, loot orb, menu and `GrappleRig.h` (`IsHookedNear`). **Nothing changes in the game until the models are imported:** without them it uses the old canisters.
+- **To switch it on (Grey, or the chat that builds Unreal):** 1. commit, then get this branch onto the PC. 2. Unreal closed: `Tools/Rebuild.bat`. 3. Open Unreal, paste in the Python box: `exec(open("C:/Users/User/Documents/Unreal Projects/GrappleRunner/Scripts/import_gas_plants.py").read())`. It only adds `/Game/GrappleRunner/GasPlants`. 4. Play `L_EndlessRun`. To go back: untick `bGasPlants` on the endless spawner, or delete that folder.
+- **Check first when it runs:** clouds sit on the swing path; a cloud never blocks the view; hooks bite the Hangwell's ring; three see-through layers per cloud are cheap enough for 90 a second.
+- **Known gap:** the arc swing carries you PAST whatever you hook, so you won't hang still from a Hangwell yet. It fills while the hook is in, and when you're close. Hanging still needs a change in the swing code, after Grey says how the swing feels.
+- **Design:** game doc tab "Gas, herbs and field gear": both refills, herbs, five things made by hand in the field, and which plants go into camp crafting. **Waiting for Grey:** wounds (a new idea), yes or no.
+- **Models:** `Art/Plants/Gas/` (`sighcap.py`, `hangwell.py`, `driftseed.py`, light versions `game_gas.py`: 5,760, 13,210 and 328 triangles). On the PC in `Art/Models/Plants` and `Art/Models/Game`.
+
 ## Overnight plan (31 Dec to 1 Jan; Grey asked for overnight work)
 Tick each one off here. One at a time, photos first, judged outdoors, honest about failures. No PC screen control, nothing in `Content/`.
 - [x] 1. Art bible: add the hog, okapi, agave, marigold road and Snapjaw
 - [x] 2. Shards, the second enemy: `Art/Enemies/shards.py` (swift + knapped flint + rattlesnake; a 120-frame loop of 42 sawing at a rope). Waiting for Grey
 - [x] 3. Tapir of the ash (walk; beckon: looks back to see who follows, then nods the way). Waiting for Grey
 - [x] 4. Light game versions of the hog (24,000 triangles), okapi (19,000) and tapir (17,000): `Art/Creatures/Engine/game.py`. Skeleton, two moves each, one 2K picture set. Checked by importing the FBX back into Blender. NOT run in Unreal: `Scripts/import_animals.py` is written, not tested. Files on the PC in `Art/Models/Game/<name>`
-- [ ] 5. More ground plants for floors 1-10 (Night-milk cactus is next, then light game versions of the agave and marigold, then of the Snapjaw and Shards)
+- [x] 5a. Gas plants (Grey's message, evening of 31 Dec) and the Night-milk cactus
+- [ ] 5b. Light game versions of the agave, marigold, Night-milk cactus, Snapjaw and Shards; then Rubberheart and Books-of-bark (field crafting uses them)
 - [ ] 6. Copy everything to the PC, morning summary
 
 ## 31 Dec: animals, ground plants and the first enemy, all WAITING FOR GREY except the hog. Not in Unreal

@@ -91,6 +91,9 @@ public:
 	// Gas canisters: the fuel you slice to keep going.
 	UPROPERTY(EditAnywhere, Category = "Endless") float OrbTrailChance = 0.5f;   // chance of a trail of loot orbs in a gap
 	UPROPERTY(EditAnywhere, Category = "Endless") FIntPoint PodsPerGap = FIntPoint(2, 3);   // glowing canisters in each gap (Grey: more of them)
+	// Gas from plants instead of glowing orbs (GRGasPlants). Does nothing until import_gas_plants.py has been run.
+	UPROPERTY(EditAnywhere, Category = "Endless") bool bGasPlants = true;
+	UPROPERTY(EditAnywhere, Category = "Endless") int32 HangwellEvery = 2;   // a place to stop and fill up, one every 2 gaps
 	UPROPERTY(EditAnywhere, Category = "Endless") FVector2D PodHeight = FVector2D(150.f, 550.f);    // above the island-to-island line: right on your swing path
 	// Floating caves and tunnels: every few gaps, a tube of rock to swing through.
 	UPROPERTY(EditAnywhere, Category = "Endless") int32 CaveEvery = 3;          // one every 3 gaps
@@ -157,6 +160,8 @@ private:
 	void LoadEverything();
 	TArray<TWeakObjectPtr<AActor>> StartPods;             // the three canisters at the start, put back for every run
 	void PlaceStartPods();
+	AActor* PlaceGas(const FVector& At);        // a cloud on the swing path, from a Sighcap if there's rock near enough below; or an old canister
+	AActor* PlaceHangwell(const FVector& Near); // hung under the nearest rock overhead, if there is one
 	void EndRun(const FVector& At);
 	int32 SeenFalls = 0;      // the rig's fall count when we last looked: a change means the run is over
 	int32 RunNumber = 0;

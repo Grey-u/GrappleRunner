@@ -450,7 +450,7 @@ TSharedRef<SWidget> AGRMenu::BuildInfo()
 			.Text_Lambda([this]
 			{
 				return Entries.IsValidIndex(HoverEntry) ? Entries[HoverEntry].Info
-					: LOCTEXT("QuestBody", "Keep the run alive.\n\nSwing, slice and dash as far through the floating islands as you can before you fall.\n\nScore = metres travelled x your flow multiplier. Chain hooks without touching the ground to raise it.\n\nSlice glowing gas pods to refill your tanks.");
+					: LOCTEXT("QuestBody", "Keep the run alive.\n\nSwing, slice and dash as far through the floating islands as you can before you fall.\n\nScore = metres travelled x your flow multiplier. Chain hooks without touching the ground to raise it.\n\nFly through orange clouds to refill, or hook a Hangwell and hang there for a full tank.");
 			})
 		]
 	];
@@ -491,7 +491,7 @@ void AGRMenu::SelectCategory(int32 Index)
 					[this, i] { AGRArsenal* Ar = FindArsenal(); return Ar && Ar->HeldSlot() == i; });
 			}
 		}
-		Add(LOCTEXT("Canister", "Reserve gas canister  x1"), LOCTEXT("CanisterInfo", "Your second wind: grab it from your hip to survive one empty tank per run. (Coming with the gas pods.)"));
+		Add(LOCTEXT("Canister", "Gas skin  x1"), LOCTEXT("CanisterInfo", "Your second wind: grab it from your hip to survive one empty tank per run. (Not built yet.)"));
 		break;
 	case 3:   // Skills: what you can do, and the controls
 		Add(LOCTEXT("SkGrapple", "Grapple"), LOCTEXT("SkGrappleInfo", "Fire a hook: Q (left) and E (right), or the mouse buttons with your weapons away. In VR: the triggers."));

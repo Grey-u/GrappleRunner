@@ -364,6 +364,11 @@ public:
 	FVector GetVelocity() const { return Velocity; }
 	void UseEndlessRules() { bRefillOnGround = false; }   // called by the endless spawner
 	bool IsGrounded() const { return bGrounded; }
+	// Is one of your hooks stuck within Radius of this point? (The Hangwell asks: are you hanging from me?)
+	bool IsHookedNear(const FVector& Point, float Radius) const
+	{
+		return (Hooks[0].bAttached && FVector::Dist(Hooks[0].Anchor, Point) < Radius) || (Hooks[1].bAttached && FVector::Dist(Hooks[1].Anchor, Point) < Radius);
+	}
 	FVector GetBodyVelocity() const { return Velocity; }
 	// AUTOPILOT (for filming and for testing the route): picks rocks ahead, aims, fires, lets go.
 	// Console: gr.Auto 1 to start, gr.Auto 0 to stop. Desktop only.

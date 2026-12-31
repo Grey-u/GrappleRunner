@@ -585,3 +585,13 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 **Went wrong:** the carved version first grew its fur inwards, so it looked like wet vinyl. The first Snapjaw showed its teeth and legs when shut, so it fooled nobody. Now it waits half buried and every tooth hides inside the stone.
 
 **Overnight, first part:** the Shards (second enemy), the Tapir of the ash, and the first three animals light enough for a headset. **Learned:** 600,000 hairs can be painted into one picture, each in its own colour and lying the way it grew, so only the long hairs need real shapes. The hog went from about 300,000 triangles plus 660,000 hairs to 24,000 triangles. **Went wrong:** I spent time hunting a loose tuft of ear hair that turned out to be the ear's shadow.
+
+## 31 Dec 2026, night: gas grows in the world now
+- **Asked for:** the glowing orbs looked tacky; some refills should make you stop briefly, others should be clouds you fly through. Also plants and herbs that help, and things to craft.
+- **Built (models):** Sighcap (puffball + tree frog, breathes on a loop), Hangwell (pitcher plant + swim bladder, drains and refills), Driftseed, Night-milk cactus. Light versions for VR of the first three, checked by importing them back into Blender.
+- **Built (code, not compiled):** `GRGasPlants`. The spawner looks 12 m down from each old canister spot: rock below means a Sighcap that sighs up to that spot, open sky means a cloud that waits there.
+- **Learned:** full Sighcaps first looked like plastic pumpkins. Too much glow hides the skin. Turning the glow down and painting the frog's speckles and veins fixed it.
+- **Learned:** the toes floated because the trunk swells along its length and the toes used a formula without the swelling. One shared formula for both.
+- **Trick worth keeping:** when a skin is laid out as a grid, its pictures can be painted straight from the numbers. No baking, no seams.
+- **Design:** another chat had already put camp crafting in the game doc, so this adds only quick things made by hand in the field, and says which plants go into camp gear.
+- **Not done:** hanging still from a Hangwell (the arc swing carries you past it).

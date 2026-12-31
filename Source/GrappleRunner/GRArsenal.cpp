@@ -21,6 +21,7 @@
 // =====================================================================================
 #include "GRArsenal.h"
 #include "GRGasPod.h"   // gas canisters the blades can slice
+#include "GRGasPlants.h"   // ...and the plants that replace them
 #include "GrappleRig.h"
 #include "GRVine.h"
 #include "GRCutter.h"
@@ -2210,6 +2211,14 @@ void AGRArsenal::CutWithBlades(float Dt)
 		if (bActive)
 		{
 			// Gas canisters: did this blade pass through one? (It refills your tank and bursts.)
+			if (AGRSighcap::SliceAny(GetWorld(), A, B, R))   // the plant version: a Sighcap cut open
+			{
+				HapticLeft[Side] = 0.15f;
+				if (PC && bVR)
+				{
+					PC->SetHapticsByValue(1.f, 0.9f, Side == 0 ? EControllerHand::Left : EControllerHand::Right);
+				}
+			}
 			for (TActorIterator<AGRGasPod> Pod(GetWorld()); Pod; ++Pod)
 			{
 				if (Pod->TrySlice(A, B, R))

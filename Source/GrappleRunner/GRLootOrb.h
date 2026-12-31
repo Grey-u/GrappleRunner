@@ -48,6 +48,9 @@ protected:
 
 private:
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UNiagaraComponent> Effect;
+	// The new look: a driftseed, dandelion fluff carrying a drop of gas. Used as soon as
+	// Scripts/import_gas_plants.py has been run; until then it's the glowing orb.
+	UPROPERTY(VisibleAnywhere) TObjectPtr<class UStaticMeshComponent> Seed;
 	TWeakObjectPtr<AGrappleRig> Rig;
 	FVector Velocity = FVector::ZeroVector;
 	FVector Home = FVector::ZeroVector;
