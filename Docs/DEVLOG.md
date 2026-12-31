@@ -5,6 +5,16 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 ---
 
 
+
+## 31 Dec 2026, evening: fast enough for VR
+- **Asked for:** Grey left the PC on and said keep working. The next step on the plan is the headset, so I checked the frame rate first.
+- **Found:** about 45 frames a second on a monitor, and 27 when drawn for two eyes. VR needs 72 to 90, and stuttering makes people sick.
+- **How it was measured:** Unreal can pretend to have two eyes without a headset. A script plays the level with one setting changed each time and records how long every drawing step takes.
+- **Built:** `GRVrLook`, a list of cheaper settings that switches itself on with the headset. 27 -> 94 frames a second.
+- **Surprise:** turning Lumen off wasn't enough. A faint shading effect was quietly rebuilding a 3D map of the world every frame.
+- **Went wrong:** my first "lighter clouds" setting made things slower, and the cheap look came out flat. Dimming the fill light brought the shadows back for free.
+- **Also:** the autopilot flies through caves now, instead of over them.
+
 ## 31 Dec 2026: making the swing graceful
 - **Asked for:** "you just bounce off and are hitting rocks most of the time instead of swinging gracefully."
 - **Found by measuring recordings:** the hook pulled straight at the rock, the rocks were wider than the gaps, and a mountain and an island stood on the start.

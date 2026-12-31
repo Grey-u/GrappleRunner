@@ -2,6 +2,16 @@
 
 Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grapple-runner-design-bible.md`. Full state: Claude Doc "Grapple Runner: what's in the game so far".
 
+## 31 Dec evening: ready for the headset. NEXT: GREY TRIES IT IN VR
+- **Speed, drawn for two eyes** (4128 x 2208, autopilot flying, no headset): 27 frames a second -> 94. VR needs 72 to 90. The headset itself adds a little work, so expect slightly less.
+- **How:** `GRVrLook.cpp` swaps the expensive effects for cheaper ones when a headset is on, and puts them back afterwards. The monitor keeps the full look (about 35 to 45 a second).
+- **See it on the monitor:** console `gr.VrLook 1` (on), `gr.VrLook 0` (off).
+- **If VR is slow:** lower `r.ScreenPercentage` in that list. If it's blurry, raise it (100 gave 79 a second).
+- **Biggest costs found:** Lumen lighting, Unreal's own upscaler, virtual shadows, and `r.DistanceFieldAO` (4 to 5 ms for faint shading).
+- **Measure again:** close Unreal, double-click `Scripts/VR_Speed_Test.bat`, then `python Scripts/read_vr.py`. The settings to try are in `Scripts/vr_tests.txt`, one line each.
+- **Harmless:** "non-invertible matrix" in the log most likely comes from the purple orbs' ready-made effect.
+- **Not tested:** a real headset, vibration, hand aiming.
+
 ## 31 Dec: the swing. WORKS IN TESTS, GREY STILL HAS TO FEEL IT
 - **Problem (Grey):** "you just bounce off and are hitting rocks most of the time".
 - **Now:** the rope carries you PAST the rock in a curve and lets go at the top. Inside a cave it carries you along the middle of the tunnel.
@@ -9,7 +19,8 @@ Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grap
 - **Menu:** Endless Runner opens `L_EndlessRun` (checked by clicking through). `L_Endless` is untouched.
 - **Fixed after:** moving `Backdrop_30` left its lawn floating 38 m over the start (the plants belong to `StylizedNature`). `Scripts/plants_follow_island.py` moved all 17,775 with it. Run it once only: it has been run. Copy of the level from before: `Saved/_claude/before_plants/`.
 - **Rope redrawn and checked on film:** one smooth curve instead of 24 loose links (they folded into corners at speed). Settings: "Grapple|Look" (RopeThickness, RopeFlySeconds, RopeRipple, RopeBowDamping).
-- **Seen on film, not fixed:** the autopilot (`gr.Auto 1`) sometimes flies over or beside a cave instead of through it. The clumsy player (`gr.Auto 2`) aims for the mouth.
+- **Autopilot** (`gr.Auto 1`) now flies through the caves.
+- **Three more long runs:** 6%, 1% and 4% of hooks hit rock, never stuck.
 - **Not tested:** VR headset, and a real person.
 - **Next:** Grey plays it and says how it feels. Settings to change are in `GrappleRig`, "Grapple|Arc Swing" (ArcTopSpeed, ArcPull, LetGoAt, FlingBoost, CaveSpeed).
 - **Compare by hand:** console `gr.OldSwing 1` = old pull, `0` = new. `gr.Auto 2` = the clumsy pretend player.

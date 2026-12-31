@@ -50,6 +50,7 @@
 #include "Components/AudioComponent.h"         // plays a sound (the wind)
 #include "Components/SkeletalMeshComponent.h"
 #include "GRGasGauge.h"                     // the gas gauge you see while swinging
+#include "GRVrLook.h"                       // cheaper graphics while a headset is on
 #include "GRSettings.h"                     // saved player settings (mouse sensitivity, gas difficulty)  // a character body with bones and animation
 #include "Animation/AnimSequence.h"
 #include "Engine/SkeletalMesh.h"
@@ -319,6 +320,7 @@ bool AGrappleRig::EnsurePlayer()
 
 	// Is a VR headset actively tracking the player's head right now?
 	bVR = GEngine && GEngine->XRSystem.IsValid() && GEngine->XRSystem->IsHeadTrackingAllowed();
+	if (bVR) GRVrLook::Set(true);   // headset on: swap to graphics it can keep up with
 
 	if (NewPawn != Pawn.Get())   // a new player body: look it over
 	{
@@ -1783,6 +1785,7 @@ void AGrappleRig::SaveTelemetry()
 void AGrappleRig::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	SaveTelemetry();
+	GRVrLook::Set(false);            // put the full graphics back for the editor and the monitor
 	Super::EndPlay(EndPlayReason);   // then let Unreal do its own shutdown
 }
 
@@ -2328,6 +2331,46 @@ void AGrappleRig::AutoPilot(float Dt, bool (&bHookDown)[2])
 	bBoost = false;
 	MoveInput = FVector::ZeroVector;
 	bHookDown[0] = bHookDown[1] = false;
+
+	// A CAVE COMING UP, or already inside one? Then go through it: aim at the entrance, then at the roof inside. The rope
+	// knows the middle of the tunnel and does the steering, so none of the side jets below are needed.
+	for (const FAnchor& A : Anchors)
+	{
+		TArray<FVector> Row;
+		if (!A.Actor.IsValid() || C.X < A.Centre.X - 20000.0 || C.X > A.Centre.X + 20000.0 || !CaveLine(A.Actor.Get(), C, Row)) continue;
+		if (C.X < Row[0].X - 2500.0 || C.X > Row.Last().X - 600.0) continue;      // not there yet, or nearly out the far side
+		AutoCave.Line = Row;
+		const bool bWay = AimThroughCave(AutoCave, C);
+		const FVector Next = bWay ? AutoCave.Pass : Row[0];
+		bool bHolding = false;
+		for (int32 i = 0; i < 2; ++i)
+		{
+			if (!Hooks[i].bAttached) continue;
+			AutoHold += Dt;
+			if (AutoHold > 3.f) AutoWait = 0.15f; else { bHookDown[i] = true; bHolding = true; }
+		}
+		if (!bHolding)
+		{
+			Velocity = FMath::VInterpTo(Velocity, (Next - C).GetSafeNormal() * FMath::Clamp(Velocity.Size(), 1100.0, 1900.0), Dt, 1.5f);   // between ropes: the jets keep the line
+			AutoWait -= Dt;
+			if (AutoWait <= 0.f)
+			{
+				const FVector Along = (Next - C).GetSafeNormal();
+				AutoAim = C + Along * 1700.0 + FVector(0.0, AutoHand ? 500.0 : -500.0, C.X < Row[0].X ? 700.0 : 1300.0);
+				bHookDown[AutoHand] = true;
+				AutoHand = 1 - AutoHand;
+				AutoWait = 0.15f;
+				AutoHold = 0.f;
+			}
+		}
+		const FRotator See = ((Next - C).GetSafeNormal() * 0.7 + Velocity.GetSafeNormal() * 0.3).Rotation();
+		DesktopYaw += FMath::FindDeltaAngleDegrees(DesktopYaw, FMath::Clamp(static_cast<float>(See.Yaw), -70.f, 70.f)) * FMath::Clamp(1.7f * Dt, 0.f, 1.f);
+		DesktopPitch += (FMath::Clamp(static_cast<float>(See.Pitch) * 0.6f, -15.f, 18.f) - DesktopPitch) * FMath::Clamp(1.7f * Dt, 0.f, 1.f);
+		Pawn->SetActorRotation(FRotator(0.f, DesktopYaw, 0.f));
+		if (Camera.IsValid()) Camera->SetRelativeRotation(FRotator(DesktopPitch, 0.f, 0.f));
+		return;
+	}
+	AutoCave.bDetour = false;
 
 	// WHERE THE ROUTE GOES: it bends as it runs, so look at the rocks 8 to 55 m ahead and find
 	// their middle. If there are none that close, take the nearest one further on.

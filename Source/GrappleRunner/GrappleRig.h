@@ -397,6 +397,7 @@ protected:
 
 private:
 	bool bAutoPilot = false;
+	FGrappleHook AutoCave;                                            // the autopilot's own plan for getting through a cave (not a real hook)
 	bool bTestPlayer = false;
 	void TestPlayer(float DeltaSeconds, bool (&bHookDown)[2]);
 	float TestHold = 0.f;                                             // how long the pretend player hangs on this time
