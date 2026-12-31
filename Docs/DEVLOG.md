@@ -12,6 +12,7 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Went wrong:** the first cave version trapped the player against the outside of a cave for two minutes. An offline copy of the caves showed why. The "is it open air?" check skipped 3 m ahead when you touched rock, and that spot could be inside the rock, where the engine finds nothing solid.
 - **Result (pretend clumsy player):** hooks that hit rock went from 83% to 1% and 10%, average speed from 5.5 to 16 m/s. Not yet tried in a headset.
 - **Went wrong too:** moving the island off the start left its grass and trees hanging in the air above the player. Found by looking up in the game, fixed by moving the plants the same distance.
+- **Rope look:** the drawn rope was 24 loose links with their own physics. At 20 m/s they bunched up and folded into sharp corners. It is now one smooth curve: it shoots out, ripples once, then pulls straight.
 
 ## 28 December 2026, evening: a tower lost in the clouds
 

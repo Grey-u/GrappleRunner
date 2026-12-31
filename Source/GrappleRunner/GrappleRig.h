@@ -123,7 +123,7 @@ public:
 	// Untick for the old way: swing by default, hold grip / Shift to reel in.
 	UPROPERTY(EditAnywhere, Category = "Grapple|Hooks") bool bAutoPull = true;
 	UPROPERTY(EditAnywhere, Category = "Grapple|Hooks") float DesktopHookSpread = 0.08f; // desktop only: left/right hooks aim slightly apart
-	UPROPERTY(EditAnywhere, Category = "Grapple|Hooks") float RopeThickness = 2.5f;      // how thick the rope looks (cm)
+	UPROPERTY(EditAnywhere, Category = "Grapple|Hooks") float RopeThickness = 1.8f;      // how thick the rope looks (cm)
 
 	// ---- Rope feel (comfort) ----
 	// Test T-04 showed a perfectly stiff rope stops you dead when it snaps tight: about 73% of
@@ -240,11 +240,11 @@ public:
 
 	// ---- Look ----
 	UPROPERTY(EditAnywhere, Category = "Grapple|Look") FLinearColor RopeColor = FLinearColor(1.f, 0.25f, 0.04f); // orange
-	// The rope is drawn as a chain of this many short links, each moving with its own physics,
-	// so it sags when slack, whips when you swing, and snaps straight when pulled tight.
-	UPROPERTY(EditAnywhere, Category = "Grapple|Look") int32 RopeLinks = 24;
-	// How quickly the rope's wobble dies away (0 = wobbles forever, 0.1 = settles fast).
-	UPROPERTY(EditAnywhere, Category = "Grapple|Look") float RopeWobbleDamping = 0.035f;   // was 0.02: the drawn rope settles a bit quicker
+	// The rope is drawn as one smooth curve made of this many straight bits (more = rounder).
+	UPROPERTY(EditAnywhere, Category = "Grapple|Look") int32 RopeLinks = 32;
+	UPROPERTY(EditAnywhere, Category = "Grapple|Look") float RopeFlySeconds = 0.10f;       // how long you see the hook flying out. 0 = there at once. Looks only
+	UPROPERTY(EditAnywhere, Category = "Grapple|Look") float RopeRipple = 40.f;            // biggest ripple when it's fired, cm. 0 = none
+	UPROPERTY(EditAnywhere, Category = "Grapple|Look") float RopeBowDamping = 0.6f;        // how fast its sway settles: 0.2 = sways a lot, 1 = not at all
 
 	// ---- Body ----
 	// Your mass in kg. Used to turn the rope's pull into a real force (newtons), which sets
@@ -443,10 +443,12 @@ private:
 	float WindLevel = 0.f;                                          // 0..1, smoothed, how windy it is right now              // the cylinder shape each rope link is drawn with
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> RopeLinkMeshes; // left rope's links, then right rope's links
 
-	// The flexible rope: the corners of each link, now and one frame ago (see SimulateRopeShape).
+	// The drawn rope (see SimulateRopeShape): the points along its curve, how long ago it was fired, and its bow.
 	TArray<FVector> RopePoints[2];
-	TArray<FVector> RopePointsBefore[2];
-	bool bRopeShapeReady[2] = {false, false};      // has this rope's chain been laid out since it was fired?
+	float RopeAge[2] = {0.f, 0.f};
+	FVector RopeBow[2] = {FVector::ZeroVector, FVector::ZeroVector};        // how far the middle is pushed off the straight line
+	FVector RopeBowSpeed[2] = {FVector::ZeroVector, FVector::ZeroVector};   // and how fast that is changing
+	bool bRopeShapeReady[2] = {false, false};      // has this rope's shape been started since it was fired?
 	float RopeTension[2] = {0.f, 0.f};             // how hard each rope is pulling you this frame (newtons)
 	float PulseUntil[2] = {0.f, 0.f};              // game time until which a short "hook bit" buzz is playing
 
@@ -529,7 +531,7 @@ private:
 	void Respawn();                                   // put the player back on the first island
 	void Pulse(int32 Index, float Amplitude);         // vibrate a VR controller
 	void SnapVines(const FVector& From, const FVector& To);   // break any vine the body flew through this frame
-	void SimulateRopeShape(int32 Index, float DeltaSeconds); // move the rope's links (sag, swing, whip)
+	void SimulateRopeShape(int32 Index, float DeltaSeconds); // works out the curve the rope is drawn along
 	void FeelRopeTension();                           // vibrate each controller by how hard its rope pulls
 	void UpdateWind(float DeltaSeconds);              // wind sound louder / higher the faster you move
 	void SetUpBody();                                 // create the visible body and harness (once)

@@ -1654,8 +1654,7 @@ void AGrappleRig::UpdateVisuals()
 		}
 		if (H.bAttached)
 		{
-			// Move the rope's links with their own little physics, then draw each link as a
-			// short cylinder between two neighbouring points of the chain.
+			// Work out the rope's curve, then draw it as short cylinders from each point to the next.
 			SimulateRopeShape(i, World ? World->GetDeltaSeconds() : 1.f / 90.f);
 			const TArray<FVector>& P = RopePoints[i];
 			for (int32 k = 0; k + 1 < P.Num() && i * RopeLinks + k < RopeLinkMeshes.Num(); ++k)
@@ -1672,14 +1671,14 @@ void AGrappleRig::UpdateVisuals()
 				}
 				Link->SetHiddenInGame(false);
 			}
-			Heads[i]->SetWorldLocation(H.Anchor);
+			Heads[i]->SetWorldLocation(P.Last());         // the hook rides on the end of the rope
 			Heads[i]->SetWorldScale3D(FVector(0.12f));   // a 12 cm ball where the hook bit
 			Ropes[i]->SetHiddenInGame(true);              // the old single straight rope is no longer used
 			Heads[i]->SetHiddenInGame(false);
 		}
 		else
 		{
-			bRopeShapeReady[i] = false;                   // next time this hook fires, lay the chain out fresh
+			bRopeShapeReady[i] = false;                   // next time this hook fires, start the rope's shape fresh
 			for (int32 k = 0; k < RopeLinks && i * RopeLinks + k < RopeLinkMeshes.Num(); ++k)
 			{
 				RopeLinkMeshes[i * RopeLinks + k]->SetHiddenInGame(true);
@@ -1788,80 +1787,61 @@ void AGrappleRig::EndPlay(const EEndPlayReason::Type EndPlayReason)
 }
 
 // =====================================================================================
-//  SimulateRopeShape: the rope as a chain of links ("Verlet" rope, a standard game technique).
-//  Each point remembers where it was last frame; the difference is its speed. Every frame:
-//    1. each point keeps moving (with a little damping) and falls with gravity;
-//    2. the two ends are pinned: one to your hand, one to the hook;
-//    3. we nudge neighbouring points back to the right spacing, many times over, so the
-//       chain behaves like a rope that can bend but not stretch.
-//  If the rope is longer than the gap (slack), the chain hangs and sags; when it's pulled
-//  tight, the spacing forces it straight. Moving your hand sends waves along it.
+//  SimulateRopeShape: works out the curve the rope is drawn along.
+//  (31 Dec 2026: this used to be 24 loose links, each with its own physics. You fly at 20 m/s and the
+//  links couldn't keep up, so they bunched up and folded into sharp corners. A single curve can't fold.)
+//  The curve is three things added together:
+//    1. a straight line from the launcher on your hip to the hook. Just after firing, the hook end is
+//       still flying out, so you see the rope shoot across;
+//    2. one soft bow: down when the rope is slack, and trailing behind you when you move sideways. It
+//       follows on a spring, so it sways instead of snapping;
+//    3. a ripple that runs along the rope when the hook bites, and dies away in about half a second.
 //  This only changes how the rope LOOKS; how you swing is still decided in Simulate().
 // =====================================================================================
 void AGrappleRig::SimulateRopeShape(int32 Index, float DeltaSeconds)
 {
-	const FVector S = RopeStart(Index);         // rope start: the hip launcher (or your hand)
-	const FVector E = Hooks[Index].Anchor;      // rope end: where the hook bit
-	const int32 N = RopeLinks;                  // number of links (points = links + 1)
+	const FGrappleHook& H = Hooks[Index];
+	const FVector S = RopeStart(Index);                                   // rope start: the hip launcher (or your hand)
+	const int32 N = RopeLinks;                                            // number of straight bits the curve is drawn with
+	const float Dt = FMath::Clamp(DeltaSeconds, 1.f / 240.f, 1.f / 30.f);
 	TArray<FVector>& P = RopePoints[Index];
-	TArray<FVector>& Old = RopePointsBefore[Index];
-
-	if (!bRopeShapeReady[Index] || P.Num() != N + 1)
+	if (!bRopeShapeReady[Index] || P.Num() != N + 1)                      // just fired: start fresh
 	{
-		// Just fired: lay the points out in a straight line from hand to hook.
 		P.SetNum(N + 1);
-		Old.SetNum(N + 1);
-		for (int32 k = 0; k <= N; ++k)
-		{
-			P[k] = Old[k] = FMath::Lerp(S, E, static_cast<float>(k) / N);
-		}
+		RopeAge[Index] = 0.f;
+		RopeBow[Index] = RopeBowSpeed[Index] = FVector::ZeroVector;
 		bRopeShapeReady[Index] = true;
 	}
+	RopeAge[Index] += Dt;
 
-	// How long each link should be. The rope's length comes from the physics (Hooks.Length);
-	// if the soft rope is stretched past that, use the real gap so the drawn rope stays straight.
-	const float Gap = FVector::Dist(S, E);
-	const float Total = FMath::Max(Hooks[Index].Length, Gap);
-	const float LinkLen = Total / N;
+	// 1. The line. The hook takes RopeFlySeconds to get there (the swing itself starts straight away).
+	const float Out = RopeFlySeconds > 0.f ? FMath::Min(1.f, RopeAge[Index] / RopeFlySeconds) : 1.f;
+	const FVector E = FMath::Lerp(S, H.Anchor, Out);
+	const float Gap = FMath::Max(1.f, static_cast<float>(FVector::Dist(S, E)));
+	const FVector U = (E - S) / Gap;                                      // along the rope
+	FVector Side = FVector::CrossProduct(U, FVector::UpVector);           // across it, level
+	if (!Side.Normalize()) Side = FVector::RightVector;
+	const FVector Lift = FVector::CrossProduct(Side, U);                  // across it, up and down
 
-	// 1. Keep moving + gravity (positions only: "where I was" -> "where I am" -> "where I'll be").
-	const float Dt = FMath::Clamp(DeltaSeconds, 1.f / 240.f, 1.f / 30.f);
-	const FVector Fall(0.f, 0.f, -Gravity * Dt * Dt);
-	for (int32 k = 1; k < N; ++k)
+	// 2. The bow. How much spare rope is there? A little spare makes a surprisingly deep sag, so it's capped:
+	// barely any while the rope is pulling you, more when you just hang.
+	const float Spare = FMath::Max(0.f, H.Length - Gap) * Out;
+	const float Sag = FMath::Min(FMath::Sqrt(0.375f * Gap * Spare), Gap * (bReel[Index] ? 0.025f : 0.10f));
+	const FVector Across = Velocity - U * FVector::DotProduct(Velocity, U);                       // how fast you move sideways to the rope
+	const FVector Want = (-Lift * Sag - Across * 0.012f).GetClampedToMaxSize(Gap * 0.12f);
+	const float Spring = 11.f;                                            // how quickly it follows
+	RopeBowSpeed[Index] += ((Want - RopeBow[Index]) * Spring * Spring - RopeBowSpeed[Index] * 2.f * RopeBowDamping * Spring) * Dt;
+	RopeBow[Index] = (RopeBow[Index] + RopeBowSpeed[Index] * Dt).GetClampedToMaxSize(Gap * 0.15f);
+
+	// 3. The ripple: biggest when it's fired, gone after about half a second.
+	const float Ripple = FMath::Min(Gap * 0.03f, RopeRipple) * FMath::Exp(-RopeAge[Index] * 7.f);
+	for (int32 k = 0; k <= N; ++k)
 	{
-		const FVector Speed = (P[k] - Old[k]) * (1.f - RopeWobbleDamping);
-		Old[k] = P[k];
-		P[k] += Speed + Fall;
+		const float T = static_cast<float>(k) / N;                        // 0 = at your hip, 1 = at the hook
+		const float Middle = 4.f * T * (1.f - T);                         // 0 at both ends, 1 half way: the ends never move
+		const float Turn = 2.f * PI * (2.5f * T - 4.f * RopeAge[Index]);
+		P[k] = FMath::Lerp(S, E, T) + RopeBow[Index] * Middle + (Side * FMath::Cos(Turn) + Lift * FMath::Sin(Turn)) * Ripple * Middle;
 	}
-
-	// 2 + 3. Pin the ends, then fix the spacing between neighbours (20 rounds = firm rope).
-	for (int32 Round = 0; Round < 20; ++Round)
-	{
-		P[0] = S;
-		P[N] = E;
-		for (int32 k = 0; k < N; ++k)
-		{
-			const FVector D = P[k + 1] - P[k];
-			const float Len = D.Size();
-			if (Len < KINDA_SMALL_NUMBER)
-			{
-				continue;
-			}
-			const FVector Fix = D * (0.5f * (Len - LinkLen) / Len);   // half the error goes to each point
-			if (k > 0)
-			{
-				P[k] += Fix;
-			}
-			if (k + 1 < N)
-			{
-				P[k + 1] -= Fix;
-			}
-		}
-	}
-	P[0] = S;
-	P[N] = E;
-	Old[0] = S;
-	Old[N] = E;
 }
 
 // =====================================================================================
