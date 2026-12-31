@@ -2,6 +2,15 @@
 
 Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grapple-runner-design-bible.md`. Full state: Claude Doc "Grapple Runner: what's in the game so far".
 
+## 31 Dec: the swing (IN TESTING, not finished)
+- **Problem (Grey):** "you just bounce off and are hitting rocks most of the time". Recordings agreed: 56% of hooks held over 1.2 s hit rock.
+- **Causes:** the hook pulled straight at the rock; rocks were wider than the gaps between them; a 166 m mountain ("Mist_22") and a 100 m island ("Backdrop_30") stood on the start.
+- **Done in code:** arc swing (`GrappleRig`, "Arc Swing" settings), open lane (`GREndlessSpawner`, bOpenLane), hooking a cave carries you in through its mouth. The mountain is moved in `L_EndlessRun`.
+- **First test in the game** (clumsy pretend player, 90 s each, mountain still in the way): hooks that hit rock 84% -> 39%, nearly stopped 31% -> 17%, hardest yank 8.5 g -> 5.1 g.
+- **Menu:** Grey said yes to opening `L_EndlessRun`. Changed in `GRMenuGameMode.h`. **Not compiled yet: needs Rebuild.bat.**
+- **Next:** 1. Rebuild. 2. exec `Scripts/clear_the_route.py` (moves Backdrop_30). 3. exec `Scripts/swing_test.py`, then `python Tools/read_swing.py` on the two recordings named in `Saved/Tests/swing_test.txt`.
+- **Compare by hand:** console `gr.OldSwing 1` = old pull, `0` = new. `gr.Auto 2` = the clumsy pretend player.
+
 ## 31 Dec: the player avatar, using the tools from Grey's video. WRITTEN, NOT YET RUN IN UNREAL
 **CHANGED 31 Dec (Grey): the character design dossier is scrapped.** One plain base avatar for everybody (`MH_BaseAvatar`, settings at the top of `Scripts/make_avatar_metahuman.py`). The focus is the species of the world. Nova, the first named character, comes later.
 **Setup run on the PC 31 Dec, 16:04:** FFmpeg and the Blender link are installed. Still to do: the MetaHuman Core Data download in the Epic launcher, then switch MetaHuman on with Unreal closed (run `Tools/1b_Setup_No_Questions.bat` again), then `Tools/2_Make_Avatar.bat`.

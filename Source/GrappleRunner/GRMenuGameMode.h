@@ -7,7 +7,7 @@
 //  mode puts the menu on screen, one page at a time:
 //    0. STARTING: a loading screen with a filling bar while the game warms up.
 //    1. TITLE:    the game's title on a dark screen (same look as the in-game menu): PLAY, SETTINGS, QUIT.
-//    2. MODES:    SOLO: Endless Runner, or Endless Runner with an AI partner (L_Endless).
+//    2. MODES:    SOLO: Endless Runner, or Endless Runner with an AI partner (L_EndlessRun).
 //                 MULTIPLAYER: 1v1, 2v2, 3v3, 5v5 squads and PvE (on L_FloatingIslands_2).
 //    3. SETTINGS: mouse sensitivity, gas difficulty, partner chatter (saved, see GRSettings.h).
 //    4. LOADING:  shown while the chosen level opens (in a packaged game Unreal's loading-
@@ -61,7 +61,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Menu|Multiplayer") TArray<FString> MultiplayerMapNames =
 		{ TEXT("FLOATING ISLANDS"), TEXT("MAP 2"), TEXT("MAP 3"), TEXT("MAP 4"), TEXT("MAP 5") };
 	// The solo endless run's level: a start island in open sky; the run is built ahead of you.
-	UPROPERTY(EditAnywhere, Category = "Menu") FName EndlessLevel = TEXT("L_Endless");
+	UPROPERTY(EditAnywhere, Category = "Menu") FName EndlessLevel = TEXT("L_EndlessRun");
 	// How long the "starting" loading screen shows when the game opens (seconds).
 	UPROPERTY(EditAnywhere, Category = "Menu") float BootSeconds = 2.5f;
 	// How long the loading screen shows before the level opens (seconds), so you can see it.
