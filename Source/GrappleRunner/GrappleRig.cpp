@@ -671,6 +671,8 @@ void AGrappleRig::FireHook(int32 Index)
 		}
 	}
 	LeadHook = Index;
+	if (bTestPlayer) UE_LOG(LogTemp, Display, TEXT("SWING hook %d on %s at %.1f m, me (%.0f, %.0f, %.0f), hook (%.0f, %.0f, %.0f)%s%s"), Index, Bitten ? *Bitten->GetName() : TEXT("?"), H.Length / 100.f,
+		BodyCenter().X / 100, BodyCenter().Y / 100, BodyCenter().Z / 100, Point.X / 100, Point.Y / 100, Point.Z / 100, H.bVault ? TEXT(" VAULT") : TEXT(""), H.Line.Num() ? TEXT(" CAVE") : TEXT(""));
 }
 
 // =====================================================================================
@@ -685,15 +687,22 @@ float AGrappleRig::ClearFor(const FVector& From, const FVector& To, float Radius
 	const FVector Way = To - From;
 	const float Long = static_cast<float>(Way.Size());
 	if (Long < 1.f) return 1.f;
-	// Standing right next to something? Then start looking 1.5 m further on, or it would always say "blocked".
-	for (const float Skip : { 0.f, 150.f, 300.f })
+	auto Ball = [&](const FVector& A, const FVector& B, float Size, FHitResult& Out)
 	{
-		if (Skip >= Long) return 1.f;
-		FHitResult H;
-		if (!GetWorld()->SweepSingleByChannel(H, From + Way * (Skip / Long), To, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(Radius), Q)) return 1.f;
-		if (!H.bStartPenetrating) return (Skip + H.Distance) / Long;
-	}
-	return 0.f;
+		return GetWorld()->SweepSingleByChannel(Out, A, B, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(Size), Q);
+	};
+	FHitResult H;
+	if (!Ball(From, To, Radius, H)) return 1.f;
+	if (!H.bStartPenetrating) return H.Distance / Long;
+	// You're right up against something, so the big ball doesn't fit. Squeeze a small one (thinner than you)
+	// out along the first 3 m, then carry on with the big one. (31 Dec: this used to just start looking 3 m
+	// further on. That spot could be INSIDE the rock, where Unreal finds nothing solid, so it said "all clear"
+	// and the rope pinned you to the wall.)
+	const float Squeeze = FMath::Min(300.f, Long);
+	const FVector Free = From + Way * (Squeeze / Long);
+	if (Ball(From, Free, 25.f, H)) return H.bStartPenetrating ? 0.f : H.Distance / Long;
+	if (Squeeze >= Long || !Ball(Free, To, Radius, H)) return 1.f;
+	return (Squeeze + (H.bStartPenetrating ? 0.f : H.Distance)) / Long;
 }
 
 // Is this a cave? Then where do you fly in, and where is the main way out?
@@ -709,6 +718,141 @@ bool AGrappleRig::CaveDoors(const AActor* Cave, FVector& OutIn, FVector& OutOut)
 		else if (!bOut && Name.StartsWith(TEXT("Exit"))) { OutOut = Rock->GetSocketLocation(Mark); bOut = true; }
 	}
 	return bIn && bOut;
+}
+
+// The middle of each cave's tunnel, measured from the Blender models (metres, before the cave is
+// scaled up to fill its gap). The fork has two rows, one for each way out.
+struct FCaveRow { const TCHAR* Mesh; TArray<FVector3f> Points; };
+static const TArray<FCaveRow>& CaveRows()
+{
+	static const TArray<FCaveRow> Rows = {
+		{ TEXT("Cave_SBend"), {{-26.8f,-3.1f,-0.1f}, {-23.4f,-0.9f,0.5f}, {-19.7f,0.8f,0.8f}, {-15.8f,1.7f,1.3f}, {-11.7f,1.9f,1.7f}, {-7.7f,1.2f,1.9f}, {-3.8f,-0.1f,1.9f}, {0.2f,-0.8f,1.7f}, {4.2f,-0.1f,1.8f}, {7.9f,1.6f,1.8f}, {11.8f,2.6f,1.6f}, {15.9f,2.0f,1.5f}, {19.7f,0.6f,1.3f}, {23.3f,-1.2f,0.9f}, {26.8f,-3.2f,0.0f}} },
+		{ TEXT("Cave_Fork"), {{-29.8f,0.0f,0.2f}, {-25.8f,0.0f,0.7f}, {-21.7f,0.0f,0.9f}, {-17.7f,0.0f,1.0f}, {-13.6f,0.0f,1.0f}, {-9.6f,0.1f,1.2f}, {-5.7f,0.9f,1.6f}, {-2.2f,3.0f,1.9f}, {0.8f,5.7f,2.0f}, {3.9f,8.4f,2.0f}, {7.3f,10.5f,2.0f}, {10.9f,12.3f,2.1f}, {14.4f,14.5f,2.4f}, {17.9f,16.4f,2.8f}, {21.6f,18.0f,3.2f}, {25.3f,19.6f,3.3f}, {28.8f,21.6f,2.9f}} },
+		{ TEXT("Cave_Fork"), {{-29.8f,0.0f,0.2f}, {-25.8f,0.0f,0.7f}, {-21.7f,0.0f,0.9f}, {-17.7f,0.0f,1.0f}, {-13.6f,-0.0f,1.0f}, {-9.6f,-0.1f,1.2f}, {-5.6f,-0.8f,1.4f}, {-2.0f,-2.5f,1.4f}, {1.4f,-4.7f,1.3f}, {4.6f,-7.2f,1.1f}, {7.9f,-9.6f,1.0f}, {11.3f,-11.7f,0.8f}, {14.8f,-13.7f,0.5f}, {18.4f,-15.6f,0.3f}, {21.9f,-17.6f,-0.1f}, {25.3f,-19.8f,-0.5f}, {28.8f,-21.7f,-1.1f}} },
+		{ TEXT("Cave_Cavern"), {{-34.8f,0.2f,0.5f}, {-30.9f,0.5f,1.6f}, {-26.8f,0.5f,2.0f}, {-22.6f,0.5f,1.9f}, {-18.5f,0.5f,1.6f}, {-14.4f,0.5f,1.5f}, {-10.3f,0.3f,1.3f}, {-6.2f,0.1f,1.1f}, {-2.1f,0.0f,1.0f}, {2.0f,0.0f,1.0f}, {6.1f,0.0f,1.0f}, {10.2f,0.0f,1.0f}, {14.3f,0.0f,1.0f}, {18.5f,0.0f,1.1f}, {22.6f,0.0f,1.3f}, {26.7f,0.0f,1.5f}, {30.8f,0.0f,1.4f}, {34.8f,0.0f,0.6f}} },
+		{ TEXT("Cave_Arch"), {{-15.8f,0.0f,0.2f}, {-11.3f,0.0f,0.7f}, {-6.8f,0.0f,1.0f}, {-2.3f,0.0f,1.0f}, {2.3f,0.0f,1.0f}, {6.8f,0.0f,1.0f}, {11.3f,0.0f,1.0f}, {15.8f,0.0f,0.4f}} },
+		{ TEXT("Cave_Twist"), {{-32.3f,2.1f,-3.5f}, {-28.5f,0.6f,-2.5f}, {-24.6f,-0.8f,-1.7f}, {-20.6f,-1.9f,-0.9f}, {-16.4f,-2.4f,-0.1f}, {-12.4f,-2.0f,0.9f}, {-8.5f,-0.6f,1.8f}, {-4.6f,0.7f,2.7f}, {-0.5f,0.4f,3.4f}, {3.6f,-0.6f,4.1f}, {7.7f,-0.9f,4.9f}, {11.9f,-0.5f,5.5f}, {16.0f,0.4f,5.9f}, {20.1f,0.7f,6.5f}, {24.2f,0.1f,7.1f}, {28.3f,-0.9f,7.4f}, {32.3f,-2.4f,7.2f}} },
+	};
+	return Rows;
+}
+
+// How far along a row of points is the nearest spot to P? Also says how far away from the row P is.
+float AGrappleRig::AlongLine(const TArray<FVector>& Line, const FVector& P, float& OutAway)
+{
+	float Best = 0.f, Walked = 0.f;
+	OutAway = 1e9f;
+	for (int32 k = 0; k + 1 < Line.Num(); ++k)
+	{
+		const FVector Near = FMath::ClosestPointOnSegment(P, Line[k], Line[k + 1]);
+		const float Away = static_cast<float>(FVector::Dist(P, Near));
+		if (Away < OutAway) { OutAway = Away; Best = Walked + static_cast<float>(FVector::Dist(Line[k], Near)); }
+		Walked += static_cast<float>(FVector::Dist(Line[k], Line[k + 1]));
+	}
+	return Best;
+}
+
+// The point this many centimetres along the row. Past the end = the last point.
+FVector AGrappleRig::PointOn(const TArray<FVector>& Line, float Along)
+{
+	for (int32 k = 0; k + 1 < Line.Num(); ++k)
+	{
+		const float Step = static_cast<float>(FVector::Dist(Line[k], Line[k + 1]));
+		if (Along <= Step) return FMath::Lerp(Line[k], Line[k + 1], FMath::Max(0.f, Along) / FMath::Max(Step, 1.f));
+		Along -= Step;
+	}
+	return Line.Num() ? Line.Last() : FVector::ZeroVector;
+}
+
+// Puts the right row into the world: same place, turn, size and mirroring as the cave itself.
+// If there are two ways out, you get the one you are in, or the one you are looking towards.
+bool AGrappleRig::CaveLine(const AActor* Cave, const FVector& C, TArray<FVector>& Out) const
+{
+	Out.Reset();
+	if (!Cave || !Cave->ActorHasTag(FName(TEXT("GRCave")))) return false;
+	const UStaticMeshComponent* Rock = Cave->FindComponentByClass<UStaticMeshComponent>();
+	if (!Rock || !Rock->GetStaticMesh()) return false;
+	const FString Name = Rock->GetStaticMesh()->GetName();
+	const FVector Eyes = Camera.IsValid() ? Camera->GetForwardVector() : Velocity.GetSafeNormal();
+	float Best = 1e9f;
+	for (const FCaveRow& Row : CaveRows())
+	{
+		if (!Name.EndsWith(Row.Mesh)) continue;
+		TArray<FVector> World;
+		for (const FVector3f& P : Row.Points)
+		{
+			// Unreal's left-right axis runs the opposite way to Blender's, hence the minus.
+			World.Add(Rock->GetComponentTransform().TransformPosition(FVector(P.X, -P.Y, P.Z) * 100.0));
+		}
+		// Carry on 9 m (times the cave's size) past both openings, so you line up before the way in and let go clear of the way out.
+		const double More = 900.0 * Cave->GetActorScale3D().X;
+		World.Insert(World[0] + (World[0] - World[1]).GetSafeNormal() * More, 0);
+		World.Add(World.Last() + (World.Last() - World[World.Num() - 2]).GetSafeNormal() * More);
+		float Away = 0.f;
+		const float At = AlongLine(World, C, Away);
+		const float Score = Away - 400.f * static_cast<float>(FVector::DotProduct(Eyes, (PointOn(World, At + 3000.f) - C).GetSafeNormal()));
+		if (Score < Best) { Best = Score; Out = World; }
+	}
+	return Out.Num() > 1;
+}
+
+// Which cave are you inside? (Close enough to the middle of its tunnel to be between its walls.)
+const AActor* AGrappleRig::CaveAround(const FVector& C) const
+{
+	TArray<FVector> Row;
+	for (const FAnchor& A : Anchors)
+	{
+		if (!A.Actor.IsValid() || FVector::DistSquared(A.Centre, C) > FMath::Square(A.Radius) || !CaveLine(A.Actor.Get(), C, Row)) continue;
+		float Away = 0.f;
+		AlongLine(Row, C, Away);
+		if (Away < 750.f * static_cast<float>(A.Actor->GetActorScale3D().X)) return A.Actor.Get();
+	}
+	return nullptr;
+}
+
+// Where to fly next on the way through a cave. Never a point with rock in between:
+//  1. the furthest bit of tunnel you could fly straight to;
+//  2. if you can't see any of it (you're round the side of the cave), a stepping stone: an open spot
+//     you CAN reach, from which the tunnel is in sight. Says false if there is neither.
+bool AGrappleRig::AimThroughCave(FGrappleHook& H, const FVector& C) const
+{
+	float Away = 0.f;
+	const float At = AlongLine(H.Line, C, Away), Long = AlongLine(H.Line, H.Line.Last(), Away);
+	for (float S = FMath::Min(At + 1800.f, Long); S >= FMath::Max(At - 2500.f, 0.f); S -= 250.f)
+	{
+		const FVector P = PointOn(H.Line, S);
+		if (ClearFor(C, P, 110.f) > 0.97f) { H.Pass = P; H.bDetour = false; return true; }
+	}
+	if (H.bDetour && FVector::DistSquared(H.Pass, C) > FMath::Square(300.0)) return true;   // still on the way to the last stepping stone
+	// Already beside the cave rather than in front of it? Then carry on past it, towards its far end, instead of going back.
+	const bool bBeside = At > 0.3f * Long;
+	const FVector End = H.Line.Last();
+	float Best = 1e9f;
+	for (const float Far : { 1000.f, 2000.f, 3200.f })
+	{
+		for (int32 Turn = 0; Turn < 12; ++Turn)
+		{
+			for (const float Up : { -50.f, -20.f, 10.f, 40.f, 75.f })
+			{
+				const FVector Stone = C + FRotator(Up, Turn * 30.f, 0.f).Vector() * Far;
+				if (ClearFor(C, Stone, 110.f) < 0.97f) continue;
+				const float TooLow = 3.f * FMath::Max(0.f, static_cast<float>(H.Line[0].Z - 2500.0 - Stone.Z));   // sinking away underneath is no good
+				float Cost = (bBeside ? 0.f : 30000.f) + Far * 0.35f + static_cast<float>(FVector::Dist(Stone, End)) + TooLow;
+				if (Cost - 2500.f < Best && ClearFor(Stone, End, 110.f) > 0.97f) Cost -= 2500.f;                  // even better if the far end is in sight from there
+				if (Cost < Best) { Best = Cost; H.Pass = Stone; H.bDetour = true; }
+				if (bBeside) continue;
+				for (int32 k = 0; k < 8; ++k)
+				{
+					const float S = FMath::Clamp(At + 1500.f - k * 700.f, 0.f, Long);
+					const FVector P = PointOn(H.Line, S);
+					const float Round = Far + static_cast<float>(FVector::Dist(Stone, P)) - S * 0.6f + TooLow;       // short way round, and well along the tunnel
+					if (Round >= Best || ClearFor(Stone, P, 110.f) < 0.97f) continue;
+					Best = Round; H.Pass = Stone; H.bDetour = true;
+					break;
+				}
+			}
+		}
+	}
+	return Best < 1e8f;
 }
 
 // Tries 28 ways past the hook (four depths underneath, each straight on or to either side), checks
@@ -729,6 +873,21 @@ void AGrappleRig::ChooseArc(int32 Index, const AActor* Bitten)
 	H.bPassed = false;
 	H.bOver = H.Anchor.Z < C.Z - 100.0;                                                              // a hook below you: go over the top of it
 	float Best = -1e9f;
+	// CAVES, first choice: fly along the middle of the tunnel (see the "through a cave" part of Simulate).
+	H.Line.Reset();
+	H.Stalled = 0.f;
+	const AActor* Cave = Bitten && Bitten->ActorHasTag(FName(TEXT("GRCave"))) ? Bitten : CaveAround(C);
+	TArray<FVector> Row;
+	if (CaveLine(Cave, C, Row))
+	{
+		float Away = 0.f;
+		const float At = AlongLine(Row, C, Away), Left = AlongLine(Row, Row.Last(), Away) - At;
+		H.Line = Row;
+		H.bDetour = false;
+		H.LookAgain = 0.f;
+		if (Left > 600.f && AimThroughCave(H, C)) return;                // more tunnel to go, and a clear way to it
+		H.Line.Reset();                                                  // no: swing past it like any other rock
+	}
 	// CAVES: hook any part of one from outside and the rope carries you in through its mouth. (Before,
 	// you ended up pinned to the outside of it.) The mouth and exits are markers made in Blender.
 	FVector In, WayOut;
@@ -771,6 +930,7 @@ void AGrappleRig::LetGo(int32 Index)
 // Let go of a hook: from now on that rope no longer holds you.
 void AGrappleRig::ReleaseHook(int32 Index)
 {
+	if (bTestPlayer && Hooks[Index].bAttached) UE_LOG(LogTemp, Display, TEXT("SWING off %d after %.2f s of hold, me (%.0f, %.0f, %.0f) speed %.1f%s"), Index, AutoHold, BodyCenter().X / 100, BodyCenter().Y / 100, BodyCenter().Z / 100, Velocity.Size() / 100, Hooks[Index].bPassed ? TEXT(" passed") : TEXT(""));
 	Hooks[Index].bAttached = false;
 	Hooks[Index].bVault = false;
 	Hooks[Index].bPassed = false;
@@ -1169,6 +1329,25 @@ void AGrappleRig::Simulate(float Dt)
 				H.Length = FMath::Max(H.Length, Dist);   // two ropes: the newest one steers, the other pays out so they never fight
 				continue;
 			}
+			if (H.Line.Num() > 1)
+			{
+				// THROUGH A CAVE: the rope carries you along the middle of the tunnel, round its bends. You
+				// always aim for the furthest point ahead that you could fly straight to without touching.
+				H.LookAgain -= Dt;
+				if (H.LookAgain <= 0.f) { H.LookAgain = 0.05f; AimThroughCave(H, C); }                  // 20 times a second is plenty
+				const float Slow = FVector::DistSquared(H.Pass, C) < FMath::Square(600.0) ? 0.6f : 1.f;   // a point close by: go gently
+				const FVector U = (H.Pass - C).GetSafeNormal();
+				const float Along = static_cast<float>(FVector::DotProduct(Velocity, U));
+				const float Want = FMath::Max(700.f, CaveSpeed * Slow * FMath::Lerp(0.6f, 1.f, ReelPower));
+				Velocity += U * FMath::Clamp((Want - Along) * 2.f, -900.f, ArcPull * ReelPower) * Dt;
+				Velocity -= (Velocity - U * FVector::DotProduct(Velocity, U)) * FMath::Min(1.f, ArcSteer * 1.6f * Dt);   // lined up more firmly than outside
+				Velocity.Z += Gravity * Dt;                              // the rope takes your weight
+				H.Length = FMath::Max(MinRopeLength, Dist);              // and never drags you back
+				StepTension[i] += PlayerMass * ArcPull * ReelPower / 100.f;
+				if (FVector::DistSquared(C, H.Line.Last()) < FMath::Square(500.0)) { H.bPassed = true; bVaultDone[i] = true; }   // out the far end: fling
+				else if (bAutoLetGo && FVector::DotProduct(D / FMath::Max(Dist, 1.f), U) > 0.7) bVaultDone[i] = true;             // the hook is behind you now: time for the next one
+				continue;
+			}
 			const float PassLength = FMath::Max(500.f, static_cast<float>(FVector::Dist(H.Pass, H.Anchor)));   // rope length at the bottom of the arc
 			const FVector ToPass = H.Pass - C;
 			const float Far = static_cast<float>(ToPass.Size());
@@ -1176,6 +1355,9 @@ void AGrappleRig::Simulate(float Dt)
 			{
 				H.bPassed = true;      // through the gap: now the rope swings you up the far side
 			}
+			// Hardly moving for half a second? Something is in the way: look for another way past from here.
+			H.Stalled = Velocity.SizeSquared() < 300.0 * 300.0 ? H.Stalled + Dt : 0.f;
+			if (H.Stalled > 0.5f) { H.Stalled = 0.f; ChooseArc(i, nullptr); }
 			if (!H.bPassed)
 			{
 				// THE WAY IN: pulled towards the open gap, lined up with it, sinking a little so it curves.
@@ -1333,6 +1515,7 @@ void AGrappleRig::DodgeRock(const FVector& C, float Dt)
 {
 	const float Speed = static_cast<float>(Velocity.Size());
 	if (DodgeStrength <= 0.f || bGrounded || bClimbing || Speed < 300.f || Hooks[0].bVault || Hooks[1].bVault) return;
+	if (Hooks[LeadHook].bAttached && Hooks[LeadHook].Line.Num() > 1) return;    // inside a cave the rope already steers down the middle
 	const FVector Going = Velocity / Speed;
 	const float Look = FMath::Clamp(Speed * DodgeSeconds, 350.f, 1500.f);
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(GRDodge), false, this);
@@ -1343,12 +1526,18 @@ void AGrappleRig::DodgeRock(const FVector& C, float Dt)
 	if (N.Z > WalkableNormalZ) return;                                   // the top of something: you may land there
 	const FVector Eyes = Camera.IsValid() ? Camera->GetForwardVector() : Going;
 	if (bBoost && FVector::DotProduct(Eyes, N) < -0.8) return;           // looking right at it with Space held: you WANT the wall
-	const float Into = -static_cast<float>(FVector::DotProduct(Velocity, N));
-	if (Into <= 0.f) return;
+	if (FVector::DotProduct(Velocity, N) >= 0.0) return;                 // already moving away from it
+	// Which way along the wall? The way you're mostly going. Heading straight at it, that's no help, so
+	// then it's the way your rope wants to take you, or else the way you're looking.
+	const FGrappleHook& Lead = Hooks[LeadHook];
+	const FVector Wish = Lead.bAttached && !Lead.bPassed ? FVector((Lead.Pass - C).GetSafeNormal()) : Eyes;
+	FVector Side = Going + Wish * 0.6;
+	Side -= N * FVector::DotProduct(Side, N);
+	if (Side.SizeSquared() < 0.02) Side = FVector::UpVector - N * N.Z;   // no idea: over the top
+	const FVector Turned = (Side.GetSafeNormal() + N * 0.25).GetSafeNormal() * Speed;
 	const float Near = 1.3f - H.Distance / Look;                         // the closer it is, the harder the lean
-	FVector Turned = Velocity + N * Into * FMath::Min(1.f, DodgeStrength * Dt * Near) * 1.15f;
-	Turned = Turned.GetSafeNormal() * Speed;
-	Velocity += (Turned - Velocity).GetClampedToMaxSize(MaxArcAccel * (H.Distance > 250.f ? 1.f : 1.8f) * Dt);
+	Velocity += ((Turned - Velocity) * FMath::Min(1.f, DodgeStrength * Dt * Near)).GetClampedToMaxSize(MaxArcAccel * (H.Distance > 250.f ? 1.f : 1.8f) * Dt);
+	Velocity = Velocity.GetSafeNormal() * Speed;                         // a turn, not a brake
 }
 
 // =====================================================================================
@@ -1381,6 +1570,7 @@ void AGrappleRig::MoveWithCollision(const FVector& From, const FVector& To)
 		const FVector N = Hit.ImpactNormal.IsNearlyZero() ? FVector(Hit.Normal) : FVector(Hit.ImpactNormal);
 		// Remember what we bumped into, for the test recording.
 		LastHitName = Hit.GetActor() ? Hit.GetActor()->GetActorNameOrLabel() : TEXT("unknown");
+		if (const UStaticMeshComponent* Shape3D = Cast<UStaticMeshComponent>(Hit.GetComponent())) if (Shape3D->GetStaticMesh()) LastHitName += TEXT("/") + Shape3D->GetStaticMesh()->GetName();   // and which model it is
 		bLastHitPenetrating |= Hit.bStartPenetrating;   // |= : stays true if ANY step this frame started inside
 		if (Hit.bStartPenetrating && LastHitName != LastReportedPenetration)
 		{

@@ -82,8 +82,12 @@ struct FGrappleHook
 	FVector VaultTarget = FVector::ZeroVector;
 	// THE ARC (31 Dec): the open spot beside or under the rock that this swing carries you through.
 	FVector Pass = FVector::ZeroVector;
+	bool bDetour = false;                     // flying to a stepping stone first, because rock hides the tunnel
+	float LookAgain = 0.f;                    // seconds until we check the way again
+	float Stalled = 0.f;                      // how long you've hardly moved on this rope, seconds
 	bool bPassed = false;                     // have we been through it yet? (then you're on the way up the other side)
 	bool bOver = false;                       // the hook is lower than you: go over it instead of under it
+	TArray<FVector> Line;                     // hooked a cave: the middle of its tunnel, as a row of points to fly along (empty = not in a cave)
 };
 
 // UCLASS() tells Unreal "this is a type of object you should know about" - so it shows up
@@ -396,10 +400,16 @@ private:
 	bool bTestPlayer = false;
 	void TestPlayer(float DeltaSeconds, bool (&bHookDown)[2]);
 	float TestHold = 0.f;                                             // how long the pretend player hangs on this time
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float CaveSpeed = 1700.f;   // top speed on a rope inside a cave, cm/s (slower: tunnels bend)
 	int32 LeadHook = 0;                                               // the hook fired last: that one steers the arc
 	float ClearFor(const FVector& From, const FVector& To, float Radius) const;    // 0..1: how much of this way is open air
 	void DodgeRock(const FVector& C, float Dt);                       // leans you round rock in your way
 	static bool CaveDoors(const AActor* Cave, FVector& OutIn, FVector& OutOut);   // a cave's mouth and main exit
+	bool CaveLine(const AActor* Cave, const FVector& C, TArray<FVector>& Out) const;   // the middle of a cave's tunnel, as points in the world
+	const AActor* CaveAround(const FVector& C) const;                 // the cave you are inside right now (or nothing)
+	static float AlongLine(const TArray<FVector>& Line, const FVector& P, float& OutAway);   // how far along the line you are, and how far off it
+	static FVector PointOn(const TArray<FVector>& Line, float Along); // the point this many cm along the line
+	bool AimThroughCave(FGrappleHook& H, const FVector& C) const;     // picks the next point to fly to on the way through a cave
 	void ChooseArc(int32 Index, const AActor* Bitten);                                      // finds the open way past the hook
 	void LetGo(int32 Index);                                          // releases a hook, with the fling if you've earned it
 	bool IsArc() const { return bArcSwing && TestTimeLeft <= 0.f; }   // the old scripted tests still measure the old pull

@@ -2,14 +2,16 @@
 
 Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grapple-runner-design-bible.md`. Full state: Claude Doc "Grapple Runner: what's in the game so far".
 
-## 31 Dec: the swing (IN TESTING, not finished)
-- **Problem (Grey):** "you just bounce off and are hitting rocks most of the time". Recordings agreed: 56% of hooks held over 1.2 s hit rock.
-- **Causes:** the hook pulled straight at the rock; rocks were wider than the gaps between them; a 166 m mountain ("Mist_22") and a 100 m island ("Backdrop_30") stood on the start.
-- **Done in code:** arc swing (`GrappleRig`, "Arc Swing" settings), open lane (`GREndlessSpawner`, bOpenLane), hooking a cave carries you in through its mouth. The mountain is moved in `L_EndlessRun`.
-- **First test in the game** (clumsy pretend player, 90 s each, mountain still in the way): hooks that hit rock 84% -> 39%, nearly stopped 31% -> 17%, hardest yank 8.5 g -> 5.1 g.
-- **Menu:** Grey said yes to opening `L_EndlessRun`. Changed in `GRMenuGameMode.h`. **Not compiled yet: needs Rebuild.bat.**
-- **Next:** 1. Rebuild. 2. exec `Scripts/clear_the_route.py` (moves Backdrop_30). 3. exec `Scripts/swing_test.py`, then `python Tools/read_swing.py` on the two recordings named in `Saved/Tests/swing_test.txt`.
+## 31 Dec: the swing. WORKS IN TESTS, GREY STILL HAS TO FEEL IT
+- **Problem (Grey):** "you just bounce off and are hitting rocks most of the time".
+- **Now:** the rope carries you PAST the rock in a curve and lets go at the top. Inside a cave it carries you along the middle of the tunnel.
+- **Clumsy pretend player, real game, desktop:** hooks that hit rock 83% -> 1% and 10% (two runs of 150 s). Nearly stopped 62% -> 5% and 6%. Speed 5.5 -> 16 m/s. No falls. Never stuck.
+- **Menu:** Endless Runner opens `L_EndlessRun` (checked by clicking through). `L_Endless` is untouched.
+- **Not tested:** VR headset, and a real person.
+- **Next:** Grey plays it and says how it feels. Settings to change are in `GrappleRig`, "Grapple|Arc Swing" (ArcTopSpeed, ArcPull, LetGoAt, FlingBoost, CaveSpeed).
 - **Compare by hand:** console `gr.OldSwing 1` = old pull, `0` = new. `gr.Auto 2` = the clumsy pretend player.
+- **Tested with:** `Scripts/swing_test.py`, `Tools/read_swing.py`, `Tools/read_hits.py`; caves offline with `Tools/cave_grid.py` + `Tools/cave_model.py`.
+- **Tried and dropped:** steering at the tunnel whenever you are near a cave (pulled you into the outside wall); skipping the first 3 m when checking for open air (the skip could land inside rock, which Unreal sees as empty).
 
 ## 31 Dec: the player avatar, using the tools from Grey's video. WRITTEN, NOT YET RUN IN UNREAL
 **CHANGED 31 Dec (Grey): the character design dossier is scrapped.** One plain base avatar for everybody (`MH_BaseAvatar`, settings at the top of `Scripts/make_avatar_metahuman.py`). The focus is the species of the world. Nova, the first named character, comes later.

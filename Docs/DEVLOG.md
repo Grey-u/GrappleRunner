@@ -4,6 +4,14 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 
 ---
 
+
+## 31 Dec 2026: making the swing graceful
+- **Asked for:** "you just bounce off and are hitting rocks most of the time instead of swinging gracefully."
+- **Found by measuring recordings:** the hook pulled straight at the rock, the rocks were wider than the gaps, and a mountain and an island stood on the start.
+- **Built:** an arc swing that aims for open air beside the rock, a route with an open middle, and a centre line through each of the five caves.
+- **Went wrong:** the first cave version trapped the player against the outside of a cave for two minutes. An offline copy of the caves showed why. The "is it open air?" check skipped 3 m ahead when you touched rock, and that spot could be inside the rock, where the engine finds nothing solid.
+- **Result (pretend clumsy player):** hooks that hit rock went from 83% to 1% and 10%, average speed from 5.5 to 16 m/s. Not yet tried in a headset.
+
 ## 28 December 2026, evening: a tower lost in the clouds
 
 ![The portal](media/28dec/gate.jpg)
