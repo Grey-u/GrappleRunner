@@ -3,11 +3,12 @@
 Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grapple-runner-design-bible.md`. Full state: Claude Doc "Grapple Runner: what's in the game so far".
 
 ## 31 Dec: the player avatar, using the tools from Grey's video. WRITTEN, NOT YET RUN IN UNREAL
+**CHANGED 31 Dec (Grey): the character design dossier is scrapped.** One plain base avatar for everybody (`MH_BaseAvatar`, settings at the top of `Scripts/make_avatar_metahuman.py`). The focus is the species of the world. Nova, the first named character, comes later.
 Video tool list: github.com/mromidev/opus-5.6-workflow. MetaHuman (free, inside Unreal 5.8) makes the person; Kimodo makes movement.
 1. Close Unreal. Double-click `Tools/1_Setup_Avatar_Tools.bat`. It asks before each download and writes `Saved/avatar/setup.txt`.
 2. If it says MISSING: Epic Games Launcher > Library > arrow beside 5.8 Launch > Options > tick "MetaHuman Creator Core Data" > Apply.
 3. Double-click `Tools/2_Make_Avatar.bat`. Sign in to Epic yourself if asked. Finished when `Saved/avatar/DONE.txt` appears, with four photos beside it.
-4. Claude compares the photos with the character sheet, then changes the numbers in HERO at the top of `Scripts/make_avatar_metahuman.py`.
+4. Claude checks the photos, then changes the numbers in HERO at the top of `Scripts/make_avatar_metahuman.py`.
 - It adds one folder, `Content/GrappleRunner/Avatar`. It does not swap the player's body (still Kwang). That comes after Grey says yes to the look: retarget the run, jump and idle, dress him, then set `BodyMeshAsset` on the GrappleRig.
 - Kimodo is `Tools/3_Setup_Kimodo.bat`: about 40 GB, needs a Hugging Face account. Do it after the avatar.
 

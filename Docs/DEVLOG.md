@@ -538,3 +538,8 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Made.** `Tools/1_Setup_Avatar_Tools.bat` (checks and installs), `Tools/2_Make_Avatar.bat` with `Scripts/make_avatar_metahuman.py` (builds and photographs the character), and `Tools/3_Setup_Kimodo.bat` (movement from a sentence).
 - **Checked so far.** The avatar script ran start to finish against a stand-in for Unreal, and the setup scripts parse without errors. Neither has run on the PC.
 - **Next.** Run it, compare the photos with the character sheet, then hair, face shape and costume.
+
+## 31 Dec 2026: one base avatar, species first
+- Grey scrapped the character design dossier. `Scripts/make_avatar_metahuman.py` now makes one plain base person (`MH_BaseAvatar`, 175 cm, short hair) instead of the swordsman. Nova comes later.
+- New `Tools/1b_Setup_No_Questions.bat`: the same setup as file 1, answering yes to each install.
+- **Not run in Unreal yet.**

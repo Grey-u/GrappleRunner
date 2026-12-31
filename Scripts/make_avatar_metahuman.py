@@ -23,17 +23,21 @@ import json, os, time, traceback
 import unreal
 
 # ---------------------------------------------------------------- change the hero here
+# 31 Dec 2026: Grey scrapped the character design dossier. This is ONE plain base avatar, used for everybody for now.
+# Named characters (Nova first) come later, each made from a copy of this one.
 HERO = {
-    "name": "MH_Swordsman",
+    "name": "MH_BaseAvatar",
     "faces": ["Ro", "Jesse", "Taro", "Lucian", "Kellan"],     # ready-made faces to try, first one found wins
-    "height_cm": 182.0,
-    "masculine_feminine": 0.10,     # 0 = masculine, 1 = feminine
-    "fat": 0.18,                    # 0 to 1
-    "muscularity": 0.62,            # 0 to 1: athletic, not a bodybuilder
+    "height_cm": 175.0,
+    # None = leave it as the starting person has it. Or a number from 0 to 1.
+    "masculine_feminine": None,     # 0 = masculine, 1 = feminine
+    "fat": None,
+    "muscularity": 0.50,            # fit enough to swing on ropes all day
     "skin": None,                   # (light 0..1 dark, redness 0..1). None = keep the starting face's own skin
     "eyes": None,                   # (0 warm .. 1 cool-ish hue, 0 dark .. 1 light). None = keep
-    # words to look for in the hair names, best first. The full list is written to options.json
-    "hair": ["PonyTail", "Ponytail", "Pony", "CurtainBangs", "MiddlePart", "Bun", "Messy"],
+    # words to look for in the hair names, best first: short and simple, so a harness or helmet fits over it.
+    # The full list is written to options.json
+    "hair": ["Short", "Buzz", "Crop", "Fade"],
 }
 FOLDER = "/Game/GrappleRunner/Avatar"
 OUT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_saved_dir()) + "avatar/"
@@ -90,6 +94,7 @@ def job():
         def body():
             c = {str(k.name): k for k in mh.get_body_constraints(hero)}; say("body sliders: " + ", ".join(sorted(c)))
             def put(key, v, exact=False):
+                if v is None: return                                    # None = leave it alone
                 if key in c: k = c[key]; k.is_active = True; k.target_measurement = v if exact else k.min_measurement + (k.max_measurement - k.min_measurement) * v
                 else: say("no body slider called " + key)
             put("Height", HERO["height_cm"], True); put("Masculine/Feminine", HERO["masculine_feminine"]); put("Fat", HERO["fat"]); put("Muscularity", HERO["muscularity"])

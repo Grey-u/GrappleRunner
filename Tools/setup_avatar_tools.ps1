@@ -12,6 +12,7 @@
 #  IT ASKS BEFORE EACH DOWNLOAD, and it deletes nothing.
 #  Lines starting with # are notes. A report is saved in Saved\avatar\setup.txt.
 # =====================================================================================
+param([switch]$Yes)          # -Yes = answer yes to every install, for when Grey has asked Claude to run it
 $ErrorActionPreference = "Continue"
 $proj = Split-Path -Parent $PSScriptRoot
 $out = Join-Path $proj "Saved\avatar"
@@ -21,7 +22,7 @@ $report = Join-Path $out "setup.txt"
 
 function Say($text) { Write-Host $text; Add-Content -Path $report -Value $text }
 function Have($name) { return [bool](Get-Command $name -ErrorAction SilentlyContinue) }
-function Ask($question) { return ((Read-Host "$question  (y = yes, Enter = skip)") -eq "y") }
+function Ask($question) { if ($Yes) { Write-Host "$question  yes"; return $true }; return ((Read-Host "$question  (y = yes, Enter = skip)") -eq "y") }
 function Refresh-Path { $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User") }
 
 # ---- 0. room on the disk
@@ -32,17 +33,18 @@ if ($free -lt 25) { Say "WARNING: under 25 GB free. Make room before the MetaHum
 # ---- 1. FFmpeg
 if (Have "ffmpeg") { Say "[ready]   FFmpeg" }
 elseif (Ask "FFmpeg is missing (about 200 MB). Install it?") {
-    winget install --id Gyan.FFmpeg -e
+    winget install --id Gyan.FFmpeg -e --source winget
     Refresh-Path
     if (Have "ffmpeg") { Say "[ready]   FFmpeg installed" } else { Say "[check]   FFmpeg: open a new window and run me again to confirm" }
 } else { Say "[skipped] FFmpeg" }
 
 # ---- 2. the link between Claude and Blender
 if (-not (Have "uvx")) {
-    if (Ask "The Blender link needs a small helper called uv (about 50 MB). Install it?") { winget install --id astral-sh.uv -e; Refresh-Path }
+    if (Ask "The Blender link needs a small helper called uv (about 50 MB). Install it?") { winget install --id astral-sh.uv -e --source winget; Refresh-Path }
 }
 if (Have "uvx") {
-    if (Ask "Add Claude's link to your newest Blender? (close Blender first)") {
+    if (Get-Process blender -ErrorAction SilentlyContinue) { Say "[waiting] Blender is open. Close it and run me again to add the link" }
+    elseif (Ask "Add Claude's link to your newest Blender? (close Blender first)") {
         uvx mcp-for-blender install-addon
         if ($LASTEXITCODE -eq 0) { Say "[ready]   Blender link installed. In Blender: Edit, Preferences, Add-ons, tick 'MCP for Blender'. Then press N in the 3D view, open its tab, and connect." }
         else { Say "[failed]  Blender link: the installer reported a problem (see the text above)" }
