@@ -4,6 +4,8 @@ Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grap
 
 ## 31 Dec: the player avatar, using the tools from Grey's video. WRITTEN, NOT YET RUN IN UNREAL
 **CHANGED 31 Dec (Grey): the character design dossier is scrapped.** One plain base avatar for everybody (`MH_BaseAvatar`, settings at the top of `Scripts/make_avatar_metahuman.py`). The focus is the species of the world. Nova, the first named character, comes later.
+**Setup run on the PC 31 Dec, 16:04:** FFmpeg and the Blender link are installed. Still to do: the MetaHuman Core Data download in the Epic launcher, then switch MetaHuman on with Unreal closed (run `Tools/1b_Setup_No_Questions.bat` again), then `Tools/2_Make_Avatar.bat`.
+**Quality rule (Grey, 31 Dec):** nothing gets built that does not look AAA. No people or animals sculpted from code; judge one before making more.
 Video tool list: github.com/mromidev/opus-5.6-workflow. MetaHuman (free, inside Unreal 5.8) makes the person; Kimodo makes movement.
 1. Close Unreal. Double-click `Tools/1_Setup_Avatar_Tools.bat`. It asks before each download and writes `Saved/avatar/setup.txt`.
 2. If it says MISSING: Epic Games Launcher > Library > arrow beside 5.8 Launch > Options > tick "MetaHuman Creator Core Data" > Apply.
