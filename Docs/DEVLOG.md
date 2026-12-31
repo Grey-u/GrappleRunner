@@ -595,3 +595,10 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Trick worth keeping:** when a skin is laid out as a grid, its pictures can be painted straight from the numbers. No baking, no seams.
 - **Design:** another chat had already put camp crafting in the game doc, so this adds only quick things made by hand in the field, and says which plants go into camp gear.
 - **Not done:** hanging still from a Hangwell (the arc swing carries you past it).
+
+## 31 Dec 2026, late: light versions, and two trees for field crafting
+- **Built:** `Art/light.py`, one tool that makes a light copy of any finished model. Every pixel of the picture asks the nearest point of the fine model for its colour and direction.
+- **Built:** Rubberheart (thorny kapok with rubber knots that beat; kick off a knot) and the Books-of-bark tree (birch pages that turn in the wind).
+- **Went wrong:** the light marigolds had green flowers. Their simpler stems had fewer points than their paint expected, so every colour after them slid along. Fixed by keeping every point in place and only joining up a few.
+- **Went wrong:** the first beetle marks looked like real Chinese characters. Real engraver beetles leave a fan, like a centipede, so now the marks do too. They look like writing from far away and copy nobody's script.
+- **Went wrong:** the light Snapjaw lost its stone grain, because that grain lived in the material and not in the model. The tool now makes it again in the picture.
