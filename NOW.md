@@ -64,7 +64,10 @@ Tick each one off here. One at a time, photos first, judged outdoors, honest abo
 - [x] 5e. **Honeyguard fig** (floor 3): `Art/Plants/Ground/honeyguard.py`. Cage of roots packed with honey pots, wax doors, bees that fly. Waiting for Grey. No light version yet
 - [x] 5f. **Snapjaw and Shards behaviour**: `GREnemies.h/.cpp`. Written, NOT compiled, NOT run. OFF by default: tick `bEnemies` on the endless spawner. They only see hooks, drop a hook, or jam one hand for up to 3 seconds. They never push or turn the player (sickness)
 - [x] 5g. **Fault found before it bit:** all three import scripts changed a COPY of the material list, the same mistake that left the rocks grey on 28 Dec. Fixed in all three, not yet run
-- [ ] 5h. Next: hook points people left behind (mooring ring, bell on a beam, scaffold beam) and the camp kettle: `Art/Props/`. Then a light Honeyguard
+- [x] 5h. **Hook points people left behind**: mooring ring and bell on a beam (`Art/Props/hook_points.py`), and the **camp kettle** (`Art/Props/camp_kettle.py`). All move, all judged outdoors against photos. Waiting for Grey. The bell's timber does the job of the planned scaffold beam, so that one is dropped
+- [x] 5i. `GRHookPoints.h/.cpp`: the ring or bell swings and sounds when a hook lands. Written, NOT compiled, NOT run
+- [ ] 5j. Next: light versions of Honeyguard fig, mooring ring, bell and kettle, with their Unreal import
+- Known faults: a few grass blades poke through the kettle's flat stone and bark page. No reference photo was opened for the bell or the timber (the photo site was limiting me); the ring, plate rust and pot were built from photos
 - [ ] 6. Copy everything to the PC, morning summary
 
 ## 31 Dec: animals, ground plants and the first enemy, all WAITING FOR GREY except the hog. Not in Unreal

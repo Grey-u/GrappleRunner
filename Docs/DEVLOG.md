@@ -610,3 +610,6 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **How it works:** each enemy is a state machine. It is always in one state (waiting, stirring, holding, sleeping) and a clock says when to move on.
 - **Found by rereading:** three import scripts changed a copy of the material list, the same mistake that turned the rocks grey on 28 December. Fixed before they were ever run.
 - **Also:** light versions of the Rubberheart and the Books-of-bark tree, and a new tree, the Honeyguard fig.
+- **Hook points people left behind:** a rusted mooring ring with a cut rope and a tally scratched by everyone who made it that far, and a bronze bell on an old beam. Hook the beam and the bell rings. Gold lichen marks both as safe to hook.
+- **The camp kettle:** the fire burns blue-green, because old driftwood is full of salts. That keeps orange for gas and red for danger. The first flames looked like plastic ribbons; seventy thin see-through ones, fading at the edges, look like fire.
+- **Went wrong:** close up, the cut end of the beam looked like corrugated card. Growth rings are colour far more than they are bumps, so I made the bumps a third of the size.
