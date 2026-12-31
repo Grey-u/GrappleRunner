@@ -33,8 +33,8 @@ Tick each one off here. One at a time, photos first, judged outdoors, honest abo
 - [x] 1. Art bible: add the hog, okapi, agave, marigold road and Snapjaw
 - [x] 2. Shards, the second enemy: `Art/Enemies/shards.py` (swift + knapped flint + rattlesnake; a 120-frame loop of 42 sawing at a rope). Waiting for Grey
 - [x] 3. Tapir of the ash (walk; beckon: looks back to see who follows, then nods the way). Waiting for Grey
-- [ ] 4. A light game version of the hog: low skin, baked pictures, hair cards, skeleton, FBX, checked by importing it again
-- [ ] 5. More ground plants for floors 1-10
+- [x] 4. Light game versions of the hog (24,000 triangles), okapi (19,000) and tapir (17,000): `Art/Creatures/Engine/game.py`. Skeleton, two moves each, one 2K picture set. Checked by importing the FBX back into Blender. NOT run in Unreal: `Scripts/import_animals.py` is written, not tested. Files on the PC in `Art/Models/Game/<name>`
+- [ ] 5. More ground plants for floors 1-10 (Night-milk cactus is next, then light game versions of the agave and marigold, then of the Snapjaw and Shards)
 - [ ] 6. Copy everything to the PC, morning summary
 
 ## 31 Dec: animals, ground plants and the first enemy, all WAITING FOR GREY except the hog. Not in Unreal

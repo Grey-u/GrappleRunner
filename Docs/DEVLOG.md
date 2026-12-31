@@ -573,3 +573,5 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 **Learned:** the okapi looked fake because it was too smooth and stood in an empty room. Real animals have loose skin. Carving folds and ribs into the finished skin did more than more hair. Leaves look real once they are torn, chewed and brown at the tip.
 
 **Went wrong:** the carved version first grew its fur inwards, so it looked like wet vinyl. The first Snapjaw showed its teeth and legs when shut, so it fooled nobody. Now it waits half buried and every tooth hides inside the stone.
+
+**Overnight, first part:** the Shards (second enemy), the Tapir of the ash, and the first three animals light enough for a headset. **Learned:** 600,000 hairs can be painted into one picture, each in its own colour and lying the way it grew, so only the long hairs need real shapes. The hog went from about 300,000 triangles plus 660,000 hairs to 24,000 triangles. **Went wrong:** I spent time hunting a loose tuft of ear hair that turned out to be the ear's shadow.
