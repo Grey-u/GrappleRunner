@@ -562,3 +562,13 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 **Went wrong:** the same method gave the jaguar a dog's face. A cat needs its own skull. That is a good reason to start from real sculpted models.
 
 **Later the same day:** Grey liked the hog, so I made the Umbrella okapi, measured from a side-on photo before any detail. Every animal can now have a proper eyelid with lashes. **Learned:** an okapi walks with both legs of one side together, like a giraffe. **Went wrong:** hairs near the hog's ear were pinned to the wrong surface, which first tore the ear tip and then left a bald patch. Now each hair knows whether it grows on the body or the ear.
+
+## 31 December 2026, evening: out of the grey room
+
+**Grey said** the okapi "looks very artificial", and asked for plants to fill the world, and enemies.
+
+**Made:** an outdoor set to judge things in; the okapi again; two ground plants, Obsidian agave and Marigold road; and the first enemy, the Snapjaw.
+
+**Learned:** the okapi looked fake because it was too smooth and stood in an empty room. Real animals have loose skin. Carving folds and ribs into the finished skin did more than more hair. Leaves look real once they are torn, chewed and brown at the tip.
+
+**Went wrong:** the carved version first grew its fur inwards, so it looked like wet vinyl. The first Snapjaw showed its teeth and legs when shut, so it fooled nobody. Now it waits half buried and every tooth hides inside the stone.

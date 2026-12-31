@@ -27,13 +27,16 @@ Video tool list: github.com/mromidev/opus-5.6-workflow. MetaHuman (free, inside 
 - It adds one folder, `Content/GrappleRunner/Avatar`. It does not swap the player's body (still Kwang). That comes after Grey says yes to the look: retarget the run, jump and idle, dress him, then set `BodyMeshAsset` on the GrappleRig.
 - Kimodo is `Tools/3_Setup_Kimodo.bat`: about 40 GB, needs a Hugging Face account. Do it after the avatar.
 
-## 31 Dec: two animals from code. Hog: "Looks good so far" (Grey). Okapi: WAITING FOR GREY. Not in Unreal
-- **Porridge-pot hog** (walk, dig): ears, fringe, claws and eyes improved after Grey's comment. **Umbrella okapi** (walk with both legs of one side together, like the real animal; shelter: spreads its leaf ears). Files are in `Art/Models/Mammals` on the PC.
-- The quality rule still stands: one animal at a time, checked beside real photos, judged by Grey before the next.
-- Not game ready: skins of 82,000 to 148,000 points, hundreds of thousands of hairs, no image textures.
-- Known faults: a dark fold opens at the hog's armpit for a moment while it digs; both coats look a little plain up close.
-- Code: `Art/Creatures/Engine/`. `python3 deliver.py <key> <moves> <folder>` makes the files; add `film` for a video. In `species_first.py` only the hog and okapi are checked. The jaguar, tapir, gorilla, coati, porcupine and oracle are failed or unchecked: do not use them.
-- **Next:** Tapir of the ash. The jaguar needs its own cat skull first.
+## 31 Dec: animals, ground plants and the first enemy, all WAITING FOR GREY except the hog. Not in Unreal
+- **Porridge-pot hog** (walk, dig): "Looks good so far" (Grey).
+- **Umbrella okapi** (walk, shelter): Grey said the first one "looks very artificial". Redone: folds, ribs and muscle edges carved into the skin, dirtier coat, thinner stripes, torn and chewed leaf ears. Waiting for a second look.
+- **Obsidian agave** (floor 8) and **Marigold road** (floor 10; petals glow BLUE at night, because warm gold is kept for hook points): `Art/Plants/Ground/ground_plants.py`. Each plant grows from a number, so copies differ.
+- **Snapjaw**, the first enemy: `Art/Enemies/snapjaw.py`. Waits half buried and looks like a rock, rises, gapes, snaps shut, shakes the hook (180 frames). Tells: crooked seam, one eye slit, no moss. Weak point: the pale hinge cords at the back.
+- **Judge everything outdoors** (`Art/Creatures/Engine/outdoors.py`: sun, soil, fallen leaves, forest behind), not in a grey room.
+- Not game ready: far too many points and hairs for VR, no image textures, no hit areas.
+- Known faults: a dark fold opens at the hog's armpit while it digs; the Snapjaw's feet are plain.
+- In `species_first.py` only the hog and okapi are checked. The jaguar, tapir, gorilla, coati, porcupine and oracle are failed or unchecked: do not use them.
+- **Next:** Grey's verdicts, then lighter game versions of the ones she keeps, Shards (the second enemy), more ground plants, Tapir of the ash.
 
 ## 31 Dec: how every creature lives, and a young Halfsong. Models are NOT IN UNREAL YET
 - **Every one of the 366 animals and dragons now has exact floors, food, a way of living together and a young version.** The lists are in `Art/Species/` (`eco.py` reads them). They show in the art bible and in the sheet tab "How they live".
