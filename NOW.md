@@ -28,6 +28,15 @@ Video tool list: github.com/mromidev/opus-5.6-workflow. MetaHuman (free, inside 
 - It adds one folder, `Content/GrappleRunner/Avatar`. It does not swap the player's body (still Kwang). That comes after Grey says yes to the look: retarget the run, jump and idle, dress him, then set `BodyMeshAsset` on the GrappleRig.
 - Kimodo is `Tools/3_Setup_Kimodo.bat`: about 40 GB, needs a Hugging Face account. Do it after the avatar.
 
+## Overnight plan (31 Dec to 1 Jan; Grey asked for overnight work)
+Tick each one off here. One at a time, photos first, judged outdoors, honest about failures. No PC screen control, nothing in `Content/`.
+- [x] 1. Art bible: add the hog, okapi, agave, marigold road and Snapjaw
+- [ ] 2. Shards, the second enemy
+- [ ] 3. Tapir of the ash (walk, and its own move)
+- [ ] 4. A light game version of the hog: low skin, baked pictures, hair cards, skeleton, FBX, checked by importing it again
+- [ ] 5. More ground plants for floors 1-10
+- [ ] 6. Copy everything to the PC, morning summary
+
 ## 31 Dec: animals, ground plants and the first enemy, all WAITING FOR GREY except the hog. Not in Unreal
 - **Porridge-pot hog** (walk, dig): "Looks good so far" (Grey).
 - **Umbrella okapi** (walk, shelter): Grey said the first one "looks very artificial". Redone: folds, ribs and muscle edges carved into the skin, dirtier coat, thinner stripes, torn and chewed leaf ears. Waiting for a second look.
