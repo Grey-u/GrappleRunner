@@ -1,0 +1,122 @@
+@CA
+Drumbeetle|Bamum|Goliath beetle + African forest elephant|As big as a house. Its hollow wing-case is played like a drum, and it walks in time.|Mount|Insect or spider
+Reading spider|Bamum|Baboon spider + leafcutter ant|Lives in a burrow with leaves laid at the door and moves them at night. People read the pattern.|Guide|Insect or spider
+Honey-thief drill|Baka|Drill monkey + honey badger|Skin so loose it can turn round inside it. Bees, hooks and teeth don't trouble it.|Ambient|Climber
+Umbrella okapi|Fang|Okapi + bongo + elephant-ear leaf|Ears wide enough to keep the rain off its calf. Striped legs vanish in wet light.|Ambient|Grazer
+Lantern pangolin|Baka|Giant pangolin + firefly + sky lantern|Asleep it wraps itself in its own wings. Awake its scales open, its body fills with light and it floats. Hook its tail and it carries you up, then snaps shut and drops as an armoured ball.|Mount|Heavy beast
+Quarrel gorilla|Fang|Western gorilla + turaco crest|A green and crimson crest stands up when it is cross, so you always get a warning.|Danger|Climber
+Goliath leap-frog|Tikar|Goliath frog + dwarf crocodile|As big as a sheep, with armour. It sits behind waterfalls and jumps through them.|Danger|Frog or newt
+Porridge-pot hog|Duala|Red river hog + aardvark|Digs perfect round holes, then sleeps elsewhere. Half the houses in the forest began as one.|Shelter|Heavy beast
+@ME
+Three-place jaguar|Maya|Jaguar + clearwing moth|See-through patches between its spots break it into three shapes. Only one of them has a smell.|Danger|Hunter
+Tapir of the ash|Maya|Baird's tapir + obsidian-scaled armadillo|Wades through hot ash with plates down its back and leads others to the edge.|Guide|Heavy beast
+Hairless oracle|Nahua|Xoloitzcuintli dog + axolotl gills|Warm, bald, frilled, and walks people home in the dark. Nobody is sure whose dog it is.|Pet|Hunter
+Corn-husk iguana|Zapotec|Black iguana + maize|Its loose skin peels in dry leaves. Fields are planted where it sheds.|Food|Lizard
+Knife-back armadillo|Nahua|Nine-banded armadillo + volcanic glass|Rolls downhill as a ball of razors. It can't steer.|Danger|Small mammal
+Copal ant queen|Zapotec|Honeypot ant + amber|Workers hang from the ceiling full of resin. The nest smells like a church.|Material|Insect or spider
+Rattle coati|Maya|Coati + rattlesnake tail|Twenty tails go up, twenty rattles start, and then they take your lunch.|Ambient|Climber
+Marimba porcupine|Garifuna|Mexican hairy porcupine + hollow bamboo|Quills are tubes of different lengths. It plays itself when it runs.|Sound|Climber
+@WA
+Bronze-spot leopard|Edo|Leopard + brass-winged beetle|Its rosettes are hard and shine like cast metal. Two were once walked beside the king.|Danger|Hunter
+Yam-title boar|Igbo|Giant forest hog + yam vine|Carries a yam garden on its back and is judged by other boars on the size of it.|Food|Heavy beast
+Kukuruku cockerel-dog|Etsako|Basenji + crowing rooster|Can't bark. It crows from the hilltops when strangers come, and one hill wakes the next.|Guide|Hunter
+Weaver-queen spider|Akan|Golden orb spider + weaver ant|Runs a workshop of ants, pays them in flies, and turns out cloth in stripes.|Material|Insect or spider
+Hyena of two laughs|Hausa|Spotted hyena + aardwolf mane|One laugh means come here. The other means run. They sound nearly the same.|Danger|Hunter
+Walking anthill|Yoruba|Giant pangolin + termite colony|The termites get carried to fresh wood. The pangolin gets a house with a cooling system.|Ambient|Heavy beast
+Dust-bowl tortoise|Hausa|Spurred tortoise + desert melon|Stores rain in its shell under a green rind. It will let one person drink.|Healing|Lizard
+Night-market genet|Yoruba|Genet + pocketed giant rat|Cheek pouches full of other people's things. It leaves something else in place of what it takes.|Ambient|Climber
+@BI
+Chalk hare|English fenland|Brown hare + moonmoth|White lines on its flanks match figures cut in the hillsides. They move when it does.|Ambient|Small mammal
+Lantern-horn stag|Scottish Gaelic|Red deer + touchwood fungus|Dead wood grows in its antlers and glows. Moths follow it like a crown.|Light|Grazer
+Bogbound elk|Irish|Giant Irish elk + peat moss|Extinct everywhere else. Four metres of antler, hung with moss, wading at dawn.|Mount|Grazer
+Barrow badger|Welsh|Badger + burying beetle|Digs graves for whatever it finds dead, lines them with bracken, and pushes the earth back.|Ambient|Small mammal
+Tin-tooth pony|Cornish|Exmoor pony + mountain goat|Ribbed hooves and a metal bite from licking old mine walls. It will go down a shaft for you.|Mount|Grazer
+Hedge parliament|English fenland|Hedgehog + rook|Feather-spined and sociable. Forty sit in a ring until one is sent out.|Ambient|Small mammal
+Grudge otter-hound|Welsh|Otterhound + pine marten|Can follow a scent a hundred years old, and does.|Danger|Hunter
+@SE
+Terrace-maker pangolin|Ifugao|Sunda pangolin + mole cricket|Digs in level steps round a hill so the rain can't wash its burrow away. Farmers copied it.|Guide|Small mammal
+House-post buffalo|Toraja|Spotted water buffalo + living timber|White, blue-eyed, with horns that bear leaves. A family's story is told in its rings.|Mount|Heavy beast
+Mask-face tarsier|Balinese|Tarsier + barn owl|Its face turns right round, and the back of its head has another one painted on it.|Ambient|Climber
+Longhouse python|Iban|Reticulated python + glass frog|Curls in the rafters to eat rats. You can see last night's supper.|Ambient|Snake
+Tree-ship orangutan|Iban|Orangutan + sail-tailed gecko|Throws out flaps of skin and leaves the tree. It takes the pillow with it.|Ambient|Climber
+Batik leaf-deer|Javanese|Mouse deer + leaf insect|The size of a cat with a pattern of wax-pale lines. It is quicker than your eyes.|Ambient|Grazer
+Rhinoceros gong-beetle|Balinese|Atlas beetle + Javan rhinoceros|A walking bronze lump that rings when charged into. Two males fighting is an orchestra.|Danger|Insect or spider
+Moon-bear smith|Dayak|Sun bear + anvil-headed bat|Breaks nuts between two stones and keeps the good stones in a cave with its name scratched on it.|Material|Hunter
+@CB
+Mountain cow of the caves|Taíno|Giant ground sloth + manatee skin|Thought extinct. It isn't, it's just slow, and the caves are large.|Mount|Heavy beast
+Solenodon doctor|Haitian|Solenodon + leech|One of the few mammals with venom. In small bites it thins the blood and saves a life.|Healing|Small mammal
+Three-point iguana|Taíno|Rhinoceros iguana + carved limestone crust|Sits so still in dripping caves that stone forms on it. Three-pointed ones are very old.|Ambient|Lizard
+Tambourine crab|Haitian|Land crab + rattlesnake weed|Marches over the hills to the sea in thousands with seed pods stuck to its shell, shaking.|Sound|Crab or shrimp
+Maroon's boar|Jamaican Maroon|Wild boar + resurrection fern|Fern grows on its back. Lying down, it is a green hump. Standing up is the ambush.|Danger|Heavy beast
+Stilt-walker goat|Trinidadian|Goat + black-winged stilt|Legs two metres long for wading storm water. It dances when it is nervous.|Mount|Grazer
+Candle anole|Garifuna|Knight anole + firefly|Opens its throat fan and it is lit from within. They argue all night in colour.|Light|Lizard
+Hutia council|Taíno|Hutia + harvester ant|Rodents that farm. Every crossroad in the hills has their seeds planted at it.|Food|Small mammal
+@SO
+Wolf of the seven hills|Roman|Apennine wolf + marble gecko|White as a statue and sleeps standing on plinths. She will nurse anything abandoned.|Danger|Hunter
+Choir hound|Roman|Italian greyhound + lyrebird|Hunts in harmony. The voices are human because humans are what they listen to.|Danger|Hunter
+Granite-bell sheep|Sardinian|Mouflon + limpet|Hooves grip like suction cups. Flocks stand on the undersides of arches, bells hanging the wrong way.|Mount|Grazer
+Porch-light possum|Appalachian|Opossum + foxfire fungus|Plays dead so well that mushrooms start on it. They glow. It gets up and carries on.|Light|Climber
+Marsh-tacky mare|Gullah Geechee|Marsh Tacky horse + roseate spoonbill|A small horse that knows every safe step in a swamp and won't take a bad one, whoever shouts.|Mount|Grazer
+Four-corner sheep|Diné|Churro sheep + bighorn|Four horns, a coat that sheds rain, and it goes up cliffs like stairs. It came back from almost none.|Material|Grazer
+Sin-eater boar|Sicilian|Nebrodi black pig + vulture|Bald-headed and holy. It eats what is left after feasts and funerals, and gets heavier.|Ambient|Heavy beast
+@ST
+Six-legged takhi|Mongol|Przewalski's horse + solifuge|The extra legs fold up under its ribs and come down at a gallop. No tame one has ever run that fast.|Mount|Grazer
+Frost-breath saiga|Kazakh|Saiga antelope + trumpet pitcher|Its great nose warms the air in and blows it out as fog. A herd of ten thousand brings its own weather.|Ambient|Grazer
+Felt bear|Tuvan|Himalayan brown bear + Bactrian camel|Two humps and wool to the ground. In spring its coat comes off whole, like a tent, and people use it as one.|Shelter|Heavy beast
+Sable ember|Buryat|Sable + coal-seam fungus|Fur so dark it has no edges. Little sparks run through it in dry cold.|Material|Climber
+Manul judge|Mongol|Pallas's cat + eagle owl|Round, furious and flat-eared. It looks at you, and you remember what you did.|Pet|Hunter
+Cliff-stitch ibex|Kyrgyz|Siberian ibex + jumping spider|Drops a line of silk before each leap. The mountains are sewn together with them.|Hook point|Grazer
+Marmot whistler|Kazakh|Grey marmot + organ-pipe reed|Stands at its door and tells the whole plain exactly what you look like.|Guide|Small mammal
+@OC
+Fern-cloak moa|Māori|Giant moa + silver fern|Taller than a doorway by two. Under its feathers the ferns are white, so it shows the way in moonlight.|Mount|Walking bird
+Weta blacksmith|Māori|Giant weta + tree-hole barnacle|Metal-grey, weighs as much as a cat, and files its own legs into tools.|Material|Insect or spider
+Reef stag|Fijian|Rusa deer + staghorn coral|Coral antlers kept wet by the sea mist, with small fish in the pools between the branches.|Ambient|Grazer
+Gecko of the ancestors' door|Hawaiian|House gecko + monitor lizard|The small ones chirp at a lie. The big ones only look at you.|Guide|Lizard
+Lava-tube cricket|Hawaiian|Lava cricket + cave shrimp|Appears on new rock before it is cold. If they are singing, it will hold your weight.|Guide|Insect or spider
+Fruit-bat bear|Samoan|Flying fox + sloth bear|Too heavy to fly any more, so it climbs, hangs upside down and drops.|Danger|Climber
+Coconut-husk giant|Tongan|Coconut crab + banded iguana|Pulls itself up palms on eight legs and throws the nuts. It is aiming.|Danger|Crab or shrimp
+Tide-pig|Tongan|Kunekune pig + sea otter|Swims out at low tide to fish and lies on its back to eat.|Food|Heavy beast
+@EA
+Drum-belly panda|Han|Giant panda + bamboo rat|Digs under the grove and eats it from below. The stems go down one by one like lifts.|Ambient|Heavy beast
+Silver-horn buffalo|Miao|Water buffalo + silver birch|Horns white and thin as beaten metal, curved like a crescent moon. It leads the year's first plough.|Mount|Heavy beast
+Tiger that laughs|Korean|Amur tiger + magpie|Black-and-white tail, too curious, and always being told off by the birds that live on it.|Danger|Hunter
+Prayer-flag yak|Tibetan|Yak + lammergeier plumes|Long feathers in five colours along its sides. It hums when it is content.|Mount|Heavy beast
+Ink-cloud pangolin|Han|Chinese pangolin + squid|Scales carry worn brush-marks. When scared it leaves a black puddle in its own shape.|Ambient|Small mammal
+Golden-snub fortune monkey|Naxi|Golden snub-nosed monkey + pheasant|Blue face and a cape of gold. They sit in a line and pass things down it.|Ambient|Climber
+Brick-kiln toad|Zhuang|Fire-bellied toad + clay-nesting wasp|Bronze-green. It calls from the four corners of a pond, and then it rains.|Sound|Frog or newt
+Moon-hare apothecary|Han|Woolly hare + pika|Dries herbs in little stacks on warm stones and sells none of them. You may steal two.|Healing|Small mammal
+@MS
+Three-high frog|Karen|Asian horned frog + bronze snail|They climb on each other three high and call together. It rains wherever they are facing.|Sound|Frog or newt
+Needle-back hound|Vietnamese|Phu Quoc ridgeback + civet|The stripe of fur down its back swings like a compass needle towards whatever it smells.|Pet|Hunter
+Longhouse centipede|Ede|Giant centipede + weaver ant|A travelling home with a door in every joint. It grows a new room each time a daughter marries.|Shelter|Insect or spider
+Three-part elephant|Burmese|Asian elephant + horse + carp|Elephant in front, fish behind, hooves in between. It can go anywhere, and complains in all three voices.|Mount|Heavy beast
+Mending mouse|Hmong|Harvest mouse + silk moth|Mends anything left out overnight, in patterns that tell you who passed by.|Material|Small mammal
+Monkey-deer|Thai|Dusky langur + muntjac|The top half climbs, the bottom half runs, and they rarely agree at the foot of a tree.|Ambient|Climber
+Quiet-horn|Bru|Saola + glasswing butterfly|So rare that meeting one is an event. Breathe out loud and it isn't there.|Guide|Grazer
+Mister Thirty|Vietnamese|Indochinese tiger + mist|Nobody will say the word tiger here. Say it into your microphone and he knows where you are.|Danger|Hunter
+@NA
+Sphinx-moth fennec|Bedouin|Fennec fox + hawkmoth|Ears like dishes and a tongue as long as its body for desert flowers.|Pet|Hunter
+Sarcophagus tortoise|Egyptian|Egyptian tortoise + painted scarab|Its shell is patterned like a coffin lid. Nobody knows whether we copied it or it copied us.|Material|Lizard
+Dune-swimmer lizard|Amazigh|Sandfish skink + electric ray|Swims under the sand and shocks what walks above. The dune twitches first.|Danger|Lizard
+Reed-boat hippo|Nubian|Hippopotamus + papyrus sedge|Papyrus roots in the mud on its back. Boats have tied up to one by mistake.|Danger|Heavy beast
+Mirage oryx|Beja|Scimitar oryx + glasswing butterfly|Hot air bends round its pale coat. You see its shadow first.|Ambient|Grazer
+Embalmer jackal|Egyptian|Golden wolf + myrrh bush|Smells of resin and never rots, even dead. It sits by graves because the ground is warm.|Guide|Hunter
+Atlas stone lion|Amazigh|Barbary lion + sandstone gecko|The last black-maned lions. Their skin flakes like the cliffs they lie on.|Danger|Hunter
+@HA
+Red-robe gelada|Amhara|Gelada + bleeding-heart orchid|A thousand sit on the cliff edge and talk all day. It truly sounds like conversation.|Ambient|Climber
+Coffee-dancer goat|Oromo|Long-eared goat + coffee cherry|Eats the red berries and doesn't sleep. Follow it and you won't either.|Food|Grazer
+Salt-caravan camel|Afar|Dromedary + salt pan crust|White plates grow on its sides and break off as neat bricks. It sells itself a little at a time.|Mount|Heavy beast
+Maze bull|Cretan|Sicilian-horned aurochs + bat-eared fox|Blind from birth in caves. It turns its ears to you, and the walls tell it the rest.|Danger|Heavy beast
+Patient lion|Cretan|Asiatic lion + marble crust fungus|Goes hard as stone while anything looks at it. Don't blink all at once.|Danger|Hunter
+Ghost wolf of the roof|Amhara|Ethiopian wolf + mole rat|Follows herds of geladas as quietly as a dog. They let it.|Ambient|Hunter
+Incense gerenuk|Somali|Gerenuk + frankincense tree|Stands on its back legs to feed and sweats resin. Its trail smells of temples.|Material|Grazer
+Amber dormouse|Aegean islander|Forest dormouse + pine resin beetle|Seals itself in a gold bead to sleep for winter. Some have been asleep a very long time.|Material|Small mammal
+@JP
+Teakettle tanuki|Japanese|Raccoon dog + cast-iron pillbug|Rolls into something that looks just like a kettle. Don't put it on the fire.|Pet|Small mammal
+Shrine-lamp serow|Japanese|Japanese serow + paper-wasp nest|Two pale paper globes hang from its horns with wasps asleep inside, lighting its way.|Light|Grazer
+Snow-robe macaque|Japanese|Snow macaque + ptarmigan|White feathers in winter. Will share the hot spring if you leave your weapons on the side.|Healing|Climber
+Mountain-owner bear|Ainu|Hokkaido brown bear + salmon-fed cedar|Trees grow best where it has eaten. It is met with greetings, and it is never a boss.|Guide|Hunter
+Fox of the white shore|Ainu|Red fox + arctic tern|Travels the coast ahead of storms and barks once for each boat still out.|Guide|Hunter
+Paper-lantern snail|Japanese|Giant land snail + horned lantern bug|Climbs ruined gates at night with a glowing, ribbed shell. Hundreds of them make a street.|Light|Shell or snail
+Iriomote shadow-cat|Ryukyuan|Iriomote cat + mangrove kingfisher|Dives from branches with folded paws and comes up with a fish and no ripples.|Ambient|Hunter
+Umbrella mole|Japanese|Shrew mole + parasol mushroom|One foot, one cap, and it hops. Rain brings out whole families.|Ambient|Small mammal

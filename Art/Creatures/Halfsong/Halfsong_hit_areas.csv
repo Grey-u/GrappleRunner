@@ -1,0 +1,54 @@
+Name,Area,Joint,OffsetX,OffsetY,OffsetZ,Axis,Radius_m,HalfLength_m,Damage,GuardDamage,What
+SongBone_song00,SongBone,song00,0.02,-0.22,1.04,Z,0.7,1.21,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song01,SongBone,song01,0.01,-0.24,1.01,Z,0.7,1.17,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song02,SongBone,song02,-0.01,-0.24,1.0,Z,0.72,1.16,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song03,SongBone,song03,-0.02,-0.2,0.98,Z,0.66,1.14,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song04,SongBone,song04,0.01,-0.2,0.96,Z,0.65,1.12,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song05,SongBone,song05,0.01,-0.21,0.95,Z,0.67,1.1,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song06,SongBone,song06,0.0,-0.19,0.94,Z,0.63,1.09,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song07,SongBone,song07,0.03,-0.2,0.91,Z,0.63,1.06,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song08,SongBone,song08,0.01,-0.21,0.89,Z,0.65,1.03,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song09,SongBone,song09,0.01,-0.19,0.87,Z,0.62,1.01,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song10,SongBone,song10,-0.01,-0.19,0.84,Z,0.61,0.98,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song11,SongBone,song11,0.0,-0.19,0.83,Z,0.62,0.97,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song12,SongBone,song12,-0.01,-0.17,0.82,Z,0.59,0.96,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song13,SongBone,song13,-0.01,-0.18,0.8,Z,0.58,0.93,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song14,SongBone,song14,-0.02,-0.18,0.77,Z,0.6,0.91,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song15,SongBone,song15,-0.01,-0.18,0.74,Z,0.57,0.88,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song16,SongBone,song16,-0.02,-0.18,0.72,Z,0.57,0.85,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song17,SongBone,song17,-0.0,-0.19,0.71,Z,0.59,0.83,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song18,SongBone,song18,-0.01,-0.17,0.68,Z,0.55,0.82,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song19,SongBone,song19,0.03,-0.18,0.66,Z,0.55,0.78,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song20,SongBone,song20,-0.01,-0.19,0.64,Z,0.56,0.77,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song21,SongBone,song21,-0.0,-0.16,0.62,Z,0.53,0.75,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song22,SongBone,song22,0.01,-0.17,0.6,Z,0.52,0.72,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song23,SongBone,song23,-0.03,-0.17,0.59,Z,0.53,0.7,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song24,SongBone,song24,0.01,-0.15,0.56,Z,0.5,0.68,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song25,SongBone,song25,0.01,-0.15,0.54,Z,0.49,0.66,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song26,SongBone,song26,-0.01,-0.16,0.53,Z,0.51,0.64,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song27,SongBone,song27,0.03,-0.15,0.5,Z,0.49,0.62,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song28,SongBone,song28,0.02,-0.15,0.48,Z,0.47,0.59,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song29,SongBone,song29,0.03,-0.16,0.47,Z,0.49,0.57,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song30,SongBone,song30,-0.0,-0.14,0.44,Z,0.46,0.55,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song31,SongBone,song31,-0.01,-0.14,0.42,Z,0.45,0.53,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song32,SongBone,song32,-0.01,-0.14,0.41,Z,0.46,0.51,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song33,SongBone,song33,0.01,-0.13,0.38,Z,0.43,0.49,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song34,SongBone,song34,-0.03,-0.13,0.37,Z,0.43,0.47,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song35,SongBone,song35,-0.0,-0.14,0.35,Z,0.43,0.44,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song36,SongBone,song36,0.01,-0.13,0.32,Z,0.41,0.42,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+SongBone_song37,SongBone,song37,0.0,-0.13,0.3,Z,0.41,0.41,0.6,1.5,"Crack it and that note is gone, so the pause after it is longer"
+Throat,Throat,neck19,-0.0,0.27,-0.08,Y,0.75,1.77,2.5,1.0,Weak point once he is toppled: this is where the voice comes from
+Head,Head,head,0.0,-0.42,0.37,Y,1.4,2.25,0.8,1.2,Hard. Good for wearing down his guard
+Bell,Bell,bell,-0.0,-1.13,-0.0,Y,1.04,1.16,1.0,3.0,Hook it and hold it still: the song loses its beat and his guard drops fast
+Arm_forearm_L,Arm,forearm.L,0.38,0.48,0.56,Z,1.19,1.74,1.0,2.0,Hit or hook it while he gallops to trip him
+Leg_lowerLeg_L,Leg,lowerLeg.L,0.0,-0.68,0.49,Z,1.26,1.26,1.0,1.0,Ordinary damage
+Arm_forearm_R,Arm,forearm.R,-0.38,0.48,0.56,Z,1.19,1.74,1.0,2.0,Hit or hook it while he gallops to trip him
+Leg_lowerLeg_R,Leg,lowerLeg.R,-0.0,-0.68,0.49,Z,1.26,1.26,1.0,1.0,Ordinary damage
+Body_back05,Body,back05,0.0,-0.42,0.0,Y,1.03,3.01,1.0,0.8,Ordinary damage
+Body_back14,Body,back14,0.0,-0.38,0.0,Y,0.78,3.01,1.0,0.8,Ordinary damage
+Body_back23,Body,back23,0.0,-0.34,0.16,Y,1.43,2.81,1.0,0.8,Ordinary damage
+Body_back32,Body,back32,0.0,-0.73,0.0,Y,0.72,3.22,1.0,0.8,Ordinary damage
+Body_back42,Body,back42,0.0,-0.41,0.0,Y,0.44,3.01,1.0,0.8,Ordinary damage
+Body_back50,Body,back50,-0.02,-0.67,0.0,Y,0.52,2.41,1.0,0.8,Ordinary damage
+Body_neck04,Body,neck04,0.0,0.25,0.0,Y,1.21,1.87,1.0,0.8,Ordinary damage
+Body_neck11,Body,neck11,0.0,0.59,0.0,Y,0.79,2.08,1.0,0.8,Ordinary damage

@@ -1,0 +1,108 @@
+Gongf|12, 42|M|insect larvae|School of 200|Has one knock, not two, so the school ignores it
+Lace |13, 42|M|parasites|Pair to each host|Starts on small fish and works its way up
+Mirro|12, 42|P|water plants|Herd of 6|One duckweed leaf on its back, held very still
+Sawmo|13|M|fish and shrimp|Alone|Born with the saw in a soft sheath, and quite see-through
+Golia|42, 12|M|fish, and hooks|Pack of 5|Bites everything once, including rocks
+Otter|42, 43|M|crabs and fish|Pairs|Dug its own tunnel; it leads nowhere
+Baske|13|O|sunlight, through its algae|Crowd of 100 on the mud|Swims the right way up until it grows heavy
+Bronz|12, 4|B|snails, plants, small fish|Alone|Feathery gills and soft scales; naps in a wet leaf
+Axolo|4, 6|M|worms and small fish|Alone, meeting in spring|It never does grow up, so the young ones are only smaller
+Cenot|4, 9|M|fish and shrimp|Alone|The size of a plate; follows your heartbeat like a duckling
+Handt|3, 10|M|fish and crabs|Family of 5|Holds its mother's tail with its own
+Jade |10|P|algae off dead reef|School of 40|Drab brown; leaves pale dust
+Sun-d|10, 6|M|crabs|Alone|Five arms and one ring that means nothing yet
+Feath|4, 9|M|tiny shrimp|Pairs in one crack|Black, with a single plume
+Drink|10, 3|P|seagrass|Loose groups of 20|Holds one breath, enough for a child
+Cenot|9, 4|M|tiny shrimp|Swarm of 50|Snaps too softly for an echo and has to be led
+Queen|53, 51|B|frogs, insects, fruit|Alone, one to a courtyard|Gives static, enough to lift your hair
+Coral|57|M|fish and antelope|Alone; mothers guard the young|One red bead behind each eye
+Kente|57, 60|P|algae and sponge|Colony of 30 with one pattern|Weaves a single stripe
+Twin |57, 55|P|algae and plankton|Always two|Hatch from one egg facing each other
+Delta|57|M|fish|Pod of 12|Drums out of time, and the fish get away
+Etsak|57, 53|M|insects and worms|Loose groups of 10|Can only go backwards at first
+Money|57, 51|P|algae|Cluster of 20 round a hoard|Its shell is clear and it hoards sand
+Snort|57, 60|P|river plants|Pairs|Spits in your eye from a metre away, very proud
+Cold-|48, 42|B|dead fish and shellfish|Alone|Soft and copper-coloured; pins stick to it
+Peat |42, 47|M|worms and frogs|Alone; hundreds travel together|Clear as glass, no legs, arriving from the sea
+Seals|50, 42|M|fish|Colony of 60 on the rocks|White-furred; the cloak is ten sizes too large
+Lochg|42|M|fish and ducks|Alone|Grass-striped and unable to stay still for even a minute
+Bellm|50|O|plankton|Groups of 3-8|One small bell, slightly flat
+Candl|42, 48|P|algae|Dozens on one rock|A pinprick of light that gets lost and is fetched
+Storm|50|M|small fish|Squadron of 100|Runs, trips and rolls along the wave tops
+Boat-|12, 13|M|crabs and fish|Alone|A shell the size of a cup, for a family of one shrimp
+Bakau|12, 15|M|insects|Group of 8|Hits its brothers and sisters
+Shado|13, 17|M|crabs|Alone|Tells very short stories with no ending
+Ricef|15, 12|M|frogs and insects|Bed of 30, all facing one way|A blade of grass with eyes
+Nest-|12|P|seagrass|Pairs; young with mother|Draws one lopsided circle and is praised for it
+Kris |13|M|fish|Alone when old, schools when young|Three bends; adds one at each moult
+Carve|11, 12|B|coconut and scraps|Household of 10|Carries a leaf with a fold in it
+Pearl|13, 12|O|plankton|Bed of 40|One grain of sand inside that it is very excited about
+Manat|61, 62|P|seagrass|Family of 7, three generations|Has a whelk, not a conch, and blows it constantly
+Reef-|70, 61|M|crabs and fish|Alone|Smooth-skinned; its hole is a teacup
+Carni|67, 61|M|fish and crabs|Alone; parades once a year|Shadow-boxes
+Paras|61, 68|M|small fish and clams|Alone|Shades one very small fish that trusts it
+Conch|61, 70|B|scraps and algae|Queue of 15, by size|Wears a bottle cap at the end of the queue
+Lante|61, 62|O|plankton|School of 500|Blinks at random; other schools find it rude
+Seven|70, 61|M|jellyfish|Alone at sea|Runs for the water with one strand of weed on its back
+Sugar|61, 70|P|algae|Carpet of 100|Spines like spun sugar that dissolve in rain
+Relic|74, 73|O|particles in the water|Bed of 60|A speck that chooses one bone for life
+Snail|72, 79|M|crayfish and insects|Alone, one to each big stone|Frilly gills; found only where water is very clean
+Marsh|72, 71|B|algae and scraps|Millions|Sings the chorus only
+Sword|71, 80|M|fish and squid|Always in pairs|A blunt nose that tickles; pairs up in its first week
+Holy-|74, 72|O|plankton|Dozens in one fountain|A clear dot; it only itches
+Gator|71, 72|M|fish and birds|Groups of 4|Blue-blooded already, with a stick-shaped body to hide
+Grani|71, 78|M|crabs and shellfish|Alone|Its curtain has more hole than lace
+Pearl|34, 38|M|fish|Alone; pups in snow dens|White fur; blows one bubble and chases it
+Taime|34, 31|M|fish, ducks, boots|Pack of 6|Hunts slippers
+Saltm|31|P|algae|A whole lake of them|Eggs like dust that wait years for rain
+Icequ|38, 34|M|worms and snails|Small groups of 5|No horn; headbutts the ice and gets a ping
+Felte|38, 31|P|algae and weed|School of 25|Bald, and shivers in a ball with the rest
+Golom|34|M|tiny shrimp|Alone, millions in one lake|Born live, clear as water, with a match-flame glow
+Ford-|31, 34|B|leaves and dead fish|Mother and hundreds of young|Rides under her tail and hands her the small mussels
+Stone|22, 28|M|fish and shrimp|Alone, often near others|A pebble; greet it anyway
+Wayfi|28, 23|O|plankton|Trains of 10|Born with one star, the one overhead that night
+Shell|23, 26|O|tiny things in the sand|Colony of 50|A bracelet, then a necklace
+Green|22, 30|M|insects, fish, birds|Alone; all leave together|Climbs waterfalls as a thread of green glass
+Tatau|28, 23|M|crabs|Alone|Unmarked and gets into everything
+Canoe|21, 28|M|sponges|Alone, with its school of fish|One pilot fish, and neither knows the way
+Dream|28, 21|P|seagrass|Herd of 15|Blows one bubble at a time and plants one seed
+Lagoo|26, 21|B|coconut and carrion|Alone|Holds a grudge for an afternoon
+Ink-r|84, 81|M|fish|Pairs|Leaves a dotted line
+Haeny|81, 90|P|seaweed|Cluster of 20|Whistles so high that only dogs come
+Grand|86, 85|M|fish and crabs|Alone, one to a cave|Cries like an old man
+Silve|85, 81|P|water weed and rice flies|School of 20 in one paddy|One silver ring, slightly loose
+Paper|84, 90|M|small fish|Fleets of 300|A sail with no picture, and a very short sting
+Turqu|88|P|algae|School of 80|Colours one puddle
+Templ|86|M|crabs and shells|Pairs, one each side of a door|No mane; guards a hole with nothing in it
+Moon-|81, 90|O|plankton|Bed of hundreds|Runs ten minutes fast
+Two-r|81, 84|P|river weed|Alone; gathers once a year|Mixed-up colours until it picks its sides
+Puppe|81|M|frogs and ducks|Alone|Its float is a duckling
+Low-t|81, 90|O|scraps in the sand|Colony of 400|Runs a moment before the rest; watch the small ones
+Hull |90, 81|O|sunlight and plankton|Bed of 5, very old|A toy boat; children sail them and must put them back
+Stilt|81|B|leaves and small fish|Village of 12 houses|A one-room hut on short legs
+Brick|81, 85|P|water weed|Cluster of 30|One brick
+Net-c|81, 84|M|fish|Pod of 7, with a boat they trust|Slaps for the net with nothing there, for the applause
+Nine-|81, 90|B|scraps, snails, algae|Loose groups of 20|One tail colour; the rest open one a year
+Barqu|21, 25|B|algae and insects|Group of 10|Swims the right way up and has to be taught
+Vent-|25|O|food made by bacteria in it|Garden of 200|A red thread that bows to everything, twice
+Elect|21, 24|M|fish|Alone|A buzz that gives you the hiccups
+Dhow |26, 28|O|scraps from its host|Pairs to each hull|Steers toy boats and turtles
+Scara|21, 26|O|tiny food in the sand|Thousands to a beach|One wonky ball, kept forever
+Softs|21, 30|M|fish and crabs|Alone|Buries everything except its feet
+Phara|23, 26|M|fish and shrimp|Alone; pairs guard eggs|Hatches with its mother's white shell as a tent
+Whale|71, 80|O|plankton|Alone; gathers yearly|Six lights, all on at once
+Saltp|76|P|algae|Millions in one lake|Clear until its first meal, then pink
+Spong|72, 80|O|particles in the water|Colony on one rock|Holds one gulp
+Labyr|73, 80|M|other shellfish|Loose groups of 10|A shell with one corner
+Sardi|71, 72|O|plankton|One shape of 100|A minnow; every head starts by following another's tail
+Spinn|71, 80|M|small fish|Pod of 60|Half a turn, then a splash
+Black|72, 75|P|algae off stones|School of 15|Swallows grit; its teeth come in as fine files
+Danak|76|O|food made by bacteria in the pool|Colony of 40|Waves both claws at everybody
+Maske|99, 92|M|fish|Alone|The mask is a bean with two dots
+Kints|97, 99|P|algae|Cluster of 8|Unbroken, so it has no gold at all
+Salmo|95, 92|M|insects and small fish|Hundreds, once a year|Carries a spark out to sea and brings back a lantern
+Kille|99, 92|M|fish and seals|Family for life, led by the grandmother|Learns the village's name first
+Roof-|99, 92|M|shellfish and urchins|Always a pair|One has its mouth open, one shut; they swap when bored
+Paper|92, 97|O|plankton|Drifts of 100|A clear thimble with one lodger
+Umbre|99, 97|M|small fish and snails|Alone|A red scarf, dropped at the smallest noise
+Seven|95, 99|M|eels|Alone; sleeps in knots of 20|Ties itself to things and can't undo it

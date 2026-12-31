@@ -1,0 +1,122 @@
+@CA
+Gongpod tree|Bamum|Oil-bean tree + elephant + double gong|Stands on elephant legs and kneels to sleep. Hit a gong pod and the ring of sound throws you forward and stuns whatever is near.|Sound|Big tree
+Honeyguard fig|Baka|Strangler fig + stingless bee colony|The bees live inside the hollow trunk and defend it. The fig gets its pollen carried in return.|Food|Big tree
+Raftroot|Duala|Red mangrove + umbrella tree|Its roots are as light as cork, so whole groves lift off the mud and float out with the tide.|Hook point|Big tree
+Cloudcup moabi|Fang|Moabi tree + bird's-nest fern|Ferns in the crown catch rain and hold real ponds sixty metres up, with frogs in them.|Shelter|Big tree
+Gluecloth palm|Tikar|Raffia palm + orb-weaver silk|Fibres are sticky when wet and set as hard cloth when dry. Tailors harvest in the rain.|Material|Palm
+Ladderlight|Baka|Bracket fungus + jellyfish|Glowing bells hold a broken trunk together in mid-air. Land on one and it squeezes, pumping you up to the next.|Light|Fungus
+Ashbride|Bamum|Fire lily + emperor moth|Her burnt veil is a pair of folded wings. She pulls fire in through her roots and breathes out ash that hides you.|Shelter|Flower
+Handshake yam|Fang|Wild yam + sundew|Leaves close slowly round anything warm. It wants flies, but it will hold a wrist until noon.|Danger|Vine
+@ME
+Books-of-bark tree|Maya|Amate fig + paper birch|Bark peels in clean sheets every dry season. Beetles leave marks on it that look like writing.|Material|Big tree
+Drowned ahuehuete|Zapotec|Montezuma cypress + water hyacinth|A trunk forty people can't reach round, standing on a raft of its own floating roots.|Hook point|Big tree
+Night-milk cactus|Zapotec|Organ-pipe cactus + night-blooming cereus|Opens for one hour a night and fills with nectar so bats will come. Drunk warm, it stops bleeding.|Healing|Succulent
+Rubberheart|Nahua|Panama rubber tree + kapok|Sap sets into bouncing knots under the bark. Kick off one and you go twice as far.|Hook point|Big tree
+Marigold road|Nahua|Mexican marigold + firefly squid pigment|Petals drop in lines and glow faintly after dark, so a path walked by day can be followed at night.|Light|Flower
+Cacao of the deep|Maya|Cacao + cave-dwelling fig roots|Grows down into sinkholes, not up. Pods hang over the water and ripen by reflected light.|Food|Vine
+Vanilla noose|Nahua|Vanilla orchid + strangler vine|Smells wonderful and tightens a little each day. Dead trees inside it still stand in the shape of trees.|Danger|Vine
+Obsidian agave|Zapotec|Agave + glass sponge|Takes up volcanic silica, so each leaf edge is real glass. It flowers once, then shatters.|Danger|Succulent
+@WA
+Coral-bead tree|Edo|Coral tree + red sandalwood|Seeds are hard, red and naturally pierced. Strings of them mark rank, so the groves are guarded.|Material|Big tree
+Kola oath tree|Igbo|Kola + resurrection fern|Looks dead until two people share its nut and spit the shells at its roots. Moisture wakes the fern.|Healing|Big tree
+Upside baobab|Hausa|Baobab + water-storing frog skin|The bark is thin, damp and breathes. Knock on it, and the hollow note tells you how much water is left.|Shelter|Big tree
+Indigo weeper|Yoruba|Indigo vine + weeping fig|Drips dark blue after rain. Everything under it is dyed, including the monkeys.|Material|Vine
+Talking iroko|Yoruba|Iroko + hollow slit-drum chambers made by termites|Termites carve the trunk into chambers. Wind across them sounds like a crowd in the next room.|Sound|Big tree
+Stiltfoot yam|Etsako|Yam vine + stilt palm|Climbs the hills on props and moves a metre a year towards better soil. Farmers follow it.|Food|Vine
+Masquerade raffia|Etsako|Raffia palm + praying-plant leaf joints|Its long fringe folds and lifts at dusk, so a grove seems to be dancing when the light goes.|Ambient|Palm
+Goldweight fern|Akan|Brake fern + gold-gathering fungus|Draws tiny gold grains up from the soil and coils them inside its new fronds.|Material|Fern
+@BI
+Hollow king yew|Welsh|Yew + slime mould|Older than any building. The slime mould inside redraws the shortest path to water every night.|Shelter|Big tree
+Haglamp thorn|Irish|Hawthorn + ghost fungus|Stands alone in fields because nobody will cut it. The fungus lights the blossom green from inside.|Light|Shrub
+Drownmoss|English fenland|Sphagnum moss + bladderwort|Looks like a lawn. It is two metres of floating moss with traps that shut on anything that kicks.|Danger|Moss
+Tinner's heather|Cornish|Heather + metal-loving pennycress|Turns blue over buried tin. Miners read a hillside like a map.|Guide|Shrub
+Harpwire bracken|Scottish Gaelic|Bracken + horsetail|Stems full of silica strands that hum in wind. Walk through and you leave a tune behind.|Sound|Fern
+Bogbutter bloom|Irish|Butterwort + bog asphodel|Its greasy leaves preserve whatever they catch for centuries. Swords come out of it bright.|Material|Flower
+Knotwalker briar|Welsh|Dog rose + tumbleweed|Roots at both ends. It lets go of one, arcs over, and plants itself again, closing roads behind you.|Danger|Shrub
+@SE
+Stairwater rice|Balinese|Deepwater rice + lotus|Leaves shed water in beads that roll from terrace to terrace, so the top field waters the lowest.|Food|Water plant
+Hornbill's debt|Iban|Strangling fig + ant plant|Swollen stems house ants that fight off everything but the hornbills who carry its seeds.|Food|Big tree
+Corpse drum|Dayak|Titan arum + pitcher plant|Heats itself to send out a stink of rot, then drops the drunk beetles into its own pool.|Danger|Flower
+Coffinwood tree|Toraja|Durian + pandan|Grows on cliff faces with roots in the cracks. The thorned fruit fall one at a time and can kill.|Danger|Big tree
+Loomstalk|Ifugao|Abaca banana + lotus silk|Snap a stem and it trails threads metres long. A climber can spin rope while hanging from it.|Material|Palm
+Tideprayer nipa|Sama-Bajau|Nipa palm + sea grape|Lives with its feet in the sea and sweats sugar at low tide. Boats moor to it to drink.|Food|Palm
+Gamelan bamboo|Javanese|Giant bamboo + brass-scented ginger|Each stem splits at a different length, so a storm plays the whole grove in order.|Sound|Fern
+Sleeptouch|Tagalog|Touch-me-not + mimosa tree|The whole tree folds up when one leaf is touched. Anything hiding in it is suddenly in plain view.|Ambient|Big tree
+@CB
+Hundred-legged ceiba|Taíno|Silk-cotton tree + walking palm|Buttress roots taller than houses, each hollow. The kapok fluff it sheds is thick enough to fall into.|Shelter|Big tree
+Hurricane sea-almond|Garifuna|Sea almond + sail-leafed ginger|Turns its leaves edge-on two days before a big wind. Everyone watches it.|Guide|Big tree
+Calabash of faces|Haitian|Calabash tree + passionflower|Fruit grow straight from the trunk and dry with pale flower scars that look like sleeping faces.|Material|Big tree
+Cassava ghost|Taíno|Bitter cassava + ghost orchid|White, leafless and poisonous until washed seven times. After that it feeds a village.|Food|Shrub
+Maroon's veil|Jamaican Maroon|Resurrection fern + cacoon vine|Curls brown and dead when it hears heavy steps through the ground, hiding the path under it.|Shelter|Vine
+Bluefire mangrove|Haitian|Black mangrove + glowing plankton|Its breathing roots hold pools of plankton. Each footstep lights the whole swamp blue.|Light|Water plant
+Pan-tuned breadfruit|Trinidadian|Breadfruit + pitcher-shaped leaves|Rain lands in leaf cups of different sizes and each one rings its own note.|Sound|Big tree
+Manchineel queen|Taíno|Manchineel + orchid|The most beautiful tree on the beach. Even standing under it in the rain will blister you.|Danger|Big tree
+@SO
+Haint-blue bottle oak|Gullah Geechee|Live oak + Spanish moss + sea glass|Grows round washed-up glass until its branches hold hundreds of blue bottles that moan in wind.|Sound|Big tree
+Sweetgrass sea|Gullah Geechee|Sweetgrass + pink muhly|Taller than a person and smells of vanilla and hay. It keeps the shape of whoever slept there.|Material|Fern
+Penitent olive|Sicilian|Olive + corkscrew willow|Two thousand years old and twisted from turning its trunk to follow one patch of shade.|Food|Big tree
+Bleeding cork|Sardinian|Cork oak + dragon's blood sap|Strip the bark and it is raw red under it. It grows back, softer, every nine years.|Material|Big tree
+Saint's false lily|Roman|Madonna lily + corpse-scented starfish flower|White, perfect and rotten-smelling. Pilgrims plant it everywhere and say the smell is their sins.|Ambient|Flower
+Ginseng old man|Appalachian|Ginseng + mandrake|The root is shaped like a person and gets more so with age. Diggers take one and plant three.|Healing|Flower
+Rain-debt pinyon|Diné|Pinyon pine + juniper + resurrection plant|Shuts down for years without rain, then makes ten years of nuts in one season.|Food|Shrub
+@ST
+Rolling library|Mongol|Tumbleweed + sagebrush + parchment lichen|Lichen on its stems records wind and rain in rings. Herders catch one to learn about the next valley.|Guide|Shrub
+Wool-root|Kazakh|Tartar lamb fern + cotton thistle|Its root is covered in real fleece to survive the frost. Sheep will not eat it. They nurse beside it.|Material|Fern
+Airag blossom|Mongol|Edelweiss + honeypot bulb|Bulbs hold a sour, fizzy milk that ferments in the sun. Two are enough.|Food|Flower
+Larch of a thousand scarves|Buryat|Siberian larch + beard lichen|Long lichen in blue, white and yellow streams off the branches. Nobody breaks a twig of it.|Guide|Big tree
+Frostfire reed|Tuvan|Reed grass + skunk cabbage|Burns its own starch to melt a circle in the snow. Whole herds of small animals sleep there.|Shelter|Fern
+Throatgrass|Tuvan|Feather grass + hollow hogweed|Two hollow layers in each stem, so one gust makes two notes at once: a drone and a whistle.|Sound|Fern
+Saxaul bones|Kazakh|Saxaul + bleached driftwood fungus|Sinks to the bottom of water and burns hotter than coal. A dead one stands for a century.|Material|Shrub
+@OC
+Canoe-mother breadfruit|Samoan|Breadfruit + outrigger-shaped buttress roots|One root always grows out sideways to steady it on sand. The first canoe copied it.|Food|Big tree
+Lava ohia|Hawaiian|Ohia lehua + silversword|First thing to live on new lava. Silver hairs throw the heat back until its red flowers open.|Hook point|Big tree
+Unfurling mamaku|Māori|Black tree fern + fiddleneck|A frond as long as a bus unrolls in one night. Hook it early and it lifts you up the cliff.|Hook point|Fern
+Stick-chart coral vine|Marshallese|Beach morning glory + sea fan|Its stems bend round the way swells hit the island. Lay one flat and it is a map of the sea.|Guide|Vine
+Kava dreamer|Tongan|Kava + moonflower|Numbs the mouth, slows the heart and softens a fall. Shared, never taken alone.|Healing|Shrub
+Walking pandanus|iKiribati|Screw pine + coconut crab burrow|Crabs live in its roots and dig on one side, so the tree slowly walks away from the rising sea.|Shelter|Palm
+Net-of-stars flax|Māori|New Zealand flax + glow-worm threads|Sticky glowing threads hang from the leaf tips. Small birds steal them to line their nests.|Light|Fern
+Drum pandanus|Torres Strait Islander|Pandanus + hollow seabean|The husks float for a year, still sealed, and boom when they strike a hull.|Sound|Palm
+@EA
+Butterfly-mother maple|Miao|Sweetgum maple + butterfly host vine|Its bark splits into cradles where giant butterflies are born. A village keeps one at its centre.|Ambient|Big tree
+Ink bamboo|Han|Black bamboo + ink-cap mushroom|At the end of its life the stem melts from the top down into perfect black ink.|Material|Fern
+Snowlung lotus|Tibetan|Snow lotus + cushion plant|Woolly, warm inside and full of stored air. A climber who breathes from it gets ten more minutes.|Healing|Flower
+Persimmon lantern|Korean|Persimmon + Chinese lantern plant|Fruit dry on the branch into papery lamps. Fireflies move in for the winter.|Light|Big tree
+Rootbridge banyan|Zhuang|Banyan + rubber fig|Sends roots across rivers towards other banyans. When they touch they fuse, and people cross.|Hook point|Big tree
+Letterleaf|Naxi|Paper daphne + variegated ivy|Leaves are eaten by a moth into small neat pictures. No two trees say the same thing.|Guide|Shrub
+Teacliff camellia|Han|Tea bush + rock fig|Grows straight out of bare cliffs, holding on with one root. Pickers train monkeys, or grapples.|Food|Shrub
+Ginseng fog-maker|Korean|Ginseng + mist-breathing moss|Breathes out cold damp air at dawn, so the valley it lives in is always hidden till noon.|Shelter|Moss
+@MS
+Swing-pole bamboo|Akha|Giant bamboo + jungle vine|Four stems lean together and knot at the top, with a vine hanging down the middle. Jump on.|Hook point|Big tree
+Temple-holder|Khmer|Strangler fig + silk-cotton tree|Grows over ruins and grips so well that the roof would fall in without it.|Shelter|Big tree
+Rowing garden|Intha|Water hyacinth + tomato vine|A field that floats. It paddles slowly towards the sun, and its farmers follow by boat.|Food|Water plant
+Stitchflower|Hmong|Hemp + passionflower|Petals grow as tight spirals and stepped squares, in thread. No two bushes sew the same pattern.|Material|Flower
+Lady's-green banana|Thai|Wild banana + moonflower|Sways when there is no wind. People tie cloth round it, and ask before they cut.|Shelter|Palm
+Thunder teak|Karen|Teak + giant elephant-ear|Each huge leaf is tight as a drum skin. Rain plays the whole hillside and the frogs answer.|Sound|Big tree
+Lacquer weeper|Vietnamese|Lacquer tree + amber pine|Bleeds black sap that sets like glass. It has sealed in many careless insects and one careless knight.|Material|Big tree
+Breath mangrove|Moken|Air-root mangrove + bladderwrack|Its roots are full of air. Bite one underwater and you have ten more minutes.|Healing|Big tree
+@NA
+Papyrus parliament|Egyptian|Papyrus + pampas grass|Heads as wide as cartwheels rub together all day in a dry whisper that hides footsteps.|Shelter|Water plant
+Blue-sleep lotus|Egyptian|Blue lotus + electric water lily|Closes at dusk with whatever is inside and warms it till morning. Bees pay in pollen.|Healing|Water plant
+Doum giant|Nubian|Doum palm + dragon tree|The only palm that forks. Its fruit tastes of gingerbread and its crown fits a whole family.|Food|Palm
+Saffron eye|Amazigh|Saffron crocus + desert truffle fungus|The fungus finds water and the flower finds light. Dig one and you have found the other.|Food|Flower
+Siftroot|Bedouin|Rose of Jericho + dune grass|Rolls as a dry fist until it touches water, then opens in seconds. A thrown one finds a well.|Guide|Succulent
+Coral acacia|Beja|Umbrella thorn acacia + fire coral|Stands on the Red Sea shore with salt-crusted red thorns that sting for an hour.|Danger|Big tree
+Glasswort choir|Nubian|Glasswort + singing sand|Glass-clear stems full of brine. They click as they heat, thousands together, just before noon.|Sound|Succulent
+@HA
+Assembly sycamore|Oromo|Sycamore fig + parasol tree|One tree shades four hundred people. Nobody may lie, fight or carry iron under it.|Shelter|Big tree
+False-banana mother|Gurage|Enset + water-holding traveller's tree|Every part feeds, clothes or roofs someone. Cut the stem and it pours clean water.|Food|Palm
+Frankincense weeper|Somali|Frankincense + bottle tree|Grows on bare rock with a swollen foot. Its tears harden into resin that keeps shadow people off.|Material|Shrub
+Salt rose|Afar|Desert rose + salt crystal lattice|Pushes salt out through its petals, which are white, hard and ring like china.|Material|Succulent
+Giant's candle|Amhara|Giant lobelia + glowing antifreeze sap|Eight metres tall at the snow line. It shuts its leaves at night round a core that never freezes.|Light|Succulent
+Sleepless poppy|Cretan|Opium poppy + sundial sunflower|Turns to face whoever is most tired. That is either kind or not.|Danger|Flower
+Mastic bleeder|Aegean islander|Mastic tree + amber pine|Scratch it and clear drops fall and set. Insects from a thousand years ago are still inside.|Material|Shrub
+Windshear cedar|Amhara|African juniper + bonsai-forming wind scar|Every branch on one side only, combed flat by wind. Hook the bare side and you get a clean swing.|Hook point|Big tree
+@JP
+Hundred-year sakura|Japanese|Weeping cherry + clock-timed bamboo|Every tree in the world flowers on the same night once a century. The last one was during the war.|Ambient|Big tree
+Coiled wisteria|Japanese|Wisteria + boa-like liana|Holds up the ruins it is strangling. Cut the wrong stem and the gate comes down.|Danger|Vine
+Snowbell butterbur|Ainu|Giant butterbur + rain umbrella fungus|Leaves two metres wide. Small people are said to live beneath, and something does.|Shelter|Fern
+Bark-cloth elm|Ainu|Manchurian elm + silkworm cocoon|Inner bark comes away already woven by grubs that live in it. Only a strip is ever taken.|Material|Big tree
+Banyan of small voices|Ryukyuan|Chinese banyan + cicada shells|Cicadas moult in its roots. Air through a million empty shells sounds like children telling secrets.|Sound|Big tree
+Lantern plum|Japanese|Plum blossom + sea sparkle|Flowers in snow with a cold pink light. Follow the petals downstream to find the tree.|Light|Big tree
+Moss of held breath|Japanese|Star moss + sound-absorbing lichen|So thick and soft that it eats sound. Fights in it are completely silent.|Shelter|Moss
+Salt pine|Ryukyuan|Black pine + mangrove salt glands|Leans over the sea and cries salt. The needles sift fog into fresh water.|Healing|Big tree

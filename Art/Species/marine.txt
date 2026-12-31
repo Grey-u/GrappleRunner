@@ -1,0 +1,122 @@
+@CA
+Gongfish|Bamum|Elephantnose fish + drumfish|Finds its way by electric pulse and warns its school with a double knock you can feel in a boat.|Sound|Fish
+Lace goby cleaner|Duala|Goby + cleaner shrimp|Lives in the gills of bigger things and eats their parasites. Let one work on a wound.|Healing|Fish
+Mirror manatee|Duala|West African manatee + leaf fish|Grows real water plants on its back. A herd at rest is just a lily bed.|Ambient|Seal or whale
+Sawmouth ghost|Duala|Largetooth sawfish + glass catfish|You can see through it, except for the saw. Watch for a row of teeth swimming alone.|Danger|Shark or ray
+Goliath tiger|Baka|Goliath tigerfish + river turtle beak|Bites through hook lines. Land one and nobody in the village teases you again.|Danger|Fish
+Otter-shrimp king|Fang|Giant otter shrew + freshwater crab|Swims like an eel, armoured like a crab, and drags its catch into tunnels that lead between pools.|Guide|Seal or whale
+Basket medusa|Duala|Upside-down jellyfish + woven sponge|Lies on its back in the mangroves farming algae in its arms. Baby fish are the lodgers.|Shelter|Jelly
+Bronze lungfish|Fang|African lungfish + pangolin scales|When the pool dries it rolls up in metal-hard scales and waits four years for rain.|Food|Eel
+@ME
+Axolotl regent|Nahua|Axolotl + sea slug|Never grows up and regrows anything. Its feathery gills change colour with the mood of the lake.|Healing|Frog or newt
+Cenote blindray|Maya|Freshwater stingray + blind cave fish|Pale, eyeless and wide as a door. It feels your heartbeat through the water.|Danger|Shark or ray
+Handtail otter|Nahua|Neotropical river otter + opossum tail|Has a gripping tail that works like a fifth hand. It mostly uses it to steal.|Ambient|Seal or whale
+Jade parrotfish|Maya|Parrotfish + spotted eagle ray skin|Eats dead reef and leaves green sand. Every jade-coloured beach is its work.|Ambient|Fish
+Sun-disc octopus|Zapotec|Blue-ringed octopus + sunflower star|Twelve arms. It flashes a ring of gold for each second you have left to back away.|Danger|Octopus or squid
+Feather-gill serpentfish|Maya|Ribbon eel + quetzal-bright sea pen|Plumes along its whole back breathe for it, so it can sit still in dead water for a week.|Ambient|Eel
+Drinking-gourd snail|Zapotec|Queen conch + bladder snail|Its shell holds air. Divers carry one as a spare breath.|Healing|Shell or snail
+Cenote bell-shrimp|Maya|Remipede + pistol shrimp|Snaps in the dark and listens to the echo, so a dive with bell-shrimp is never lost.|Guide|Crab or shrimp
+@WA
+Queen's mudfish|Edo|Lungfish + electric catfish|Lives on land or in water and shocks anything rude. The palace keeps one in every courtyard.|Danger|Fish
+Coralback crocodile|Edo|Nile crocodile + precious red coral|Coral grows on the scales of the oldest. It lies still for months so as not to break it.|Danger|Lizard
+Kente nudibranch|Akan|Sea slug + weaver ant silk|Spins striped threads of slime across rock. Each colony has its own pattern and defends it.|Material|Shell or snail
+Twin tilapia|Yoruba|Tilapia + sea horse|Always two, always facing. Take one and the other follows you upriver for days.|Food|Fish
+Delta drummer whale|Igbo|Atlantic humpback dolphin + hippo jaw|Slaps the river in rhythms. Fishermen drum back, and the pod drives the fish to them.|Sound|Seal or whale
+Etsako knife-eel|Etsako|African knifefish + freshwater needle|Swims backwards as fast as forwards through flooded farms, trimming weed as it goes.|Ambient|Eel
+Moneybags cowrie|Hausa|Cowrie + hermit crab|Tiny, hoarded, and it hoards too. Follow one home and find everything it has ever picked up.|Material|Shell or snail
+Snorting reed hippo|Hausa|Pygmy hippo + archerfish|Spits a jet of water hard enough to knock a rider off a wyvern.|Danger|Heavy beast
+@BI
+Cold-iron lobster|Cornish|Blue lobster + scaly-foot snail|Takes iron from old wrecks into its shell. Compasses point at the big ones.|Material|Crab or shrimp
+Peat eel|English fenland|European eel + mudpuppy|Crosses wet fields at night on short legs. The dark water has turned its bones to leather.|Food|Eel
+Sealskin drifter|Scottish Gaelic|Grey seal + flying squirrel skin|Folds of loose skin spread like a cloak. From a cliff it looks like someone in a long coat.|Ambient|Seal or whale
+Lochgate pike|Irish|Pike + snapping turtle|Hangs in lake doorways and doesn't move for a year. Moss grows on it. It is still awake.|Danger|Fish
+Bellmouth basking shark|Irish|Basking shark + church-bell barnacles|Barnacles on its gills ring as it feeds. On foggy days, fishermen say it is Sunday.|Sound|Shark or ray
+Candle limpet|Welsh|Limpet + glow-worm|Goes out to graze at night with its lamp on and always returns to the same exact spot.|Light|Shell or snail
+Storm-petrel squid|Scottish Gaelic|Flying squid + storm petrel feet|Runs on the wave tops with its tentacles, a hundred at a time, just ahead of bad weather.|Guide|Octopus or squid
+@SE
+Boat-house nautilus|Sama-Bajau|Nautilus + giant clam|Shell the size of a hut. Old empty ones float, and families live in them.|Shelter|Shell or snail
+Bakau archer|Iban|Archerfish + mudskipper|Climbs mangrove roots to get a better angle, then shoots down insects, lamps and phones.|Ambient|Fish
+Shadow-puppet cuttlefish|Javanese|Cuttlefish + leaf-tail gecko|Plays moving pictures on its skin to hypnotise crabs. The stories are always about crabs.|Ambient|Octopus or squid
+Ricefield eel-stork|Balinese|Swamp eel + freshwater heron neck|Stands upright in the paddies like a reed. The farmers' children name them.|Ambient|Eel
+Nest-builder dugong|Tagalog|Dugong + bowerbird habits|Ploughs seagrass into spiral gardens to impress other dugongs. Never swim through one.|Ambient|Seal or whale
+Kris barracuda|Bugis|Barracuda + wavy sea snake|Its body has thirteen bends, like the dagger. It strikes once and leaves.|Danger|Fish
+Carved-house crab|Toraja|Coconut crab + horned ghost crab|Its shell sweeps up at both ends like a roof. Bigger roof, bigger household.|Food|Crab or shrimp
+Pearl-diver slug|Sama-Bajau|Pearl oyster + sea hare|An oyster that gave up its shell and wears its pearls inside its clear skin.|Material|Shell or snail
+@CB
+Manatee grandmother|Taíno|Antillean manatee + queen conch shell|Carries a conch on her forehead and blows it when boats come too fast.|Healing|Seal or whale
+Reef-and-storm octopus|Bahamian|Caribbean reef octopus + reef shark skin|Rough, grey and toothed at the suckers. Lives in blue holes that breathe with the tide.|Danger|Octopus or squid
+Carnival lionfish|Trinidadian|Lionfish + peacock mantis shrimp|Struts in full colour and punches like a bullet. Never clap.|Danger|Fish
+Parasol ray|Haitian|Spotted eagle ray + sea umbrella|Holds still over the sand so little fish gather in its shade. Then it lands.|Danger|Shark or ray
+Conch-thief hermit|Garifuna|Hermit crab + sea anemone|Carries anemones as weapons and trades up shells in a queue. Join the queue and it will wait.|Ambient|Crab or shrimp
+Lantern click-fish|Jamaican Maroon|Flashlight fish + click beetle|Flips its lights with a snap. A school signals in code from one bay to the next.|Light|Fish
+Seventh-wave turtle|Taíno|Leatherback turtle + sargassum weed|A floating forest rides on her back and comes ashore with her to nest. New islands begin this way.|Mount|Turtle
+Sugar urchin|Haitian|Sea urchin + sponge|Spines are hollow and sweet when broken. The purple ones are not sweet.|Food|Coral or anemone
+@SO
+Relic oyster|Roman|Oyster + bone-eating worm|Coats lost bones in mother of pearl. Towns have worshipped the finger bones of cows.|Material|Shell or snail
+Snailfin hellbender|Appalachian|Hellbender salamander + snailfish|Flat, frilled and old as the hills. If one lives in a river, the water is safe to drink.|Healing|Frog or newt
+Marsh hymn shrimp|Gullah Geechee|White shrimp + cricket|Millions sing under the boats at dusk. When they stop, something is coming up the creek.|Sound|Crab or shrimp
+Swordfish penitent|Sicilian|Swordfish + electric torpedo ray|Always travels in pairs. The bill carries a charge and the scales show it building.|Danger|Fish
+Holy-water medusa|Roman|Crystal jelly + baptistery algae|Perfectly clear, lives in fountains, and stings anyone who puts their fingers in.|Danger|Jelly
+Gator-gar deacon|Gullah Geechee|Alligator gar + horseshoe crab|Armour-plated and four hundred million years out of date. Blue blood, very valuable, very angry.|Danger|Fish
+Granite-lace octopus|Sardinian|Common octopus + lace coral|Knits a curtain of coral grit across its door and mends it every evening.|Ambient|Octopus or squid
+@ST
+Pearl-breath seal|Buryat|Baikal seal + glass sponge|The only seal in a lake with no sea. It stores bubbles of old air under winter ice.|Healing|Seal or whale
+Taimen wolf|Mongol|Taimen salmon + wolf eel|Two metres of river trout that hunts in packs and has been seen taking a duck, a rat and a boot.|Danger|Fish
+Saltmirror shrimp|Kazakh|Brine shrimp + mirror carp scale|A dying sea turns into a mirror when they rise. The rider sees the sky under the horse.|Ambient|Crab or shrimp
+Icequake sturgeon|Buryat|Lake sturgeon + narwhal|Breaks breathing holes with a stub horn. The cracks run for miles and sing.|Sound|Fish
+Felted carp|Kyrgyz|Hair-finned carp + water mould|Its coat of threads keeps it warm in snowmelt and comes off in sheets every spring.|Material|Fish
+Golomyanka ghost|Buryat|Baikal oilfish + lantern shark|Half its body is clear oil. Light one end and it burns like a lamp, so people used to.|Light|Fish
+Ford-mother crayfish|Tuvan|Crayfish + freshwater mussel|Sits in the river crossing, builds a wall of mussels round herself, and herds are led over it.|Hook point|Crab or shrimp
+@OC
+Stonefish elder|Samoan|Stonefish + brain coral|You can't tell which rock it is. The rule is to greet all of them.|Danger|Fish
+Wayfinder ray|Hawaiian|Manta ray + star-spotted whale shark|The white marks on its back match a real piece of the night sky, different for each one.|Mount|Shark or ray
+Shell-money tusk|Solomon Islander|Tusk shell + ribbon worm|Threads itself onto its own body until it is a living necklace a metre long.|Material|Shell or snail
+Greenstone eel|Māori|Longfin eel + river jade algae|Lives a hundred years in one pool, then climbs a waterfall and goes to sea to die.|Guide|Eel
+Tatau octopus|Samoan|Day octopus + comb-toothed blenny|Marks its own skin with sharp suckers. The older ones are covered, and calmer.|Ambient|Octopus or squid
+Canoe-hull turtle|iKiribati|Hawksbill turtle + pilot fish school|A school lives in the lee of its shell and turns when it turns. Navigators follow the school.|Guide|Turtle
+Dream dugong|Torres Strait Islander|Dugong + bubble-net whale|Blows rings of bubbles and herds the seagrass seeds inside them, planting as it feeds.|Ambient|Seal or whale
+Lagoon knuckle-crab|Chamorro|Coconut crab + boxer crab|Climbs, digs, opens anything and holds a grudge.|Danger|Crab or shrimp
+@EA
+Ink-river dolphin|Han|Chinese river dolphin + ink squid|White, nearly blind and nearly gone. Writes a line of ink behind it so others can find it.|Guide|Seal or whale
+Haenyeo's whistle|Korean|Abalone + whistling top snail|Takes in air at low tide and lets it out as a long whistle, as the diving women do.|Sound|Shell or snail
+Grandfather salamander|Han|Chinese giant salamander + goldfish gills|Cries like a baby. It is eighty years old and does it on purpose.|Danger|Frog or newt
+Silver-collar carp|Miao|Golden carp + silver ribbon fish|A collar of bright plates rattles as it leaps waterfalls. Rice farmers raise it in the paddies.|Food|Fish
+Paper-kite jelly|Han|By-the-wind sailor + lion's mane jelly|Sails on the surface with a painted sail and twenty metres of trouble underneath.|Danger|Jelly
+Turquoise loach|Tibetan|Stone loach + mirror-scale algae|Lives in the highest lakes on earth and turns them their colour.|Ambient|Fish
+Temple-lion shrimp|Han|Mantis shrimp + maned blenny|Curled mane, bulging eyes, one on each side of every sea-cave door.|Danger|Crab or shrimp
+Moon-pull oyster|Korean|Pacific oyster + tidal barnacle|Opens to the pull of the moon even in a bucket, so islanders keep one as a clock.|Guide|Shell or snail
+@MS
+Two-river catfish|Lao|Mekong giant catfish + banded loach|Long as a bus, brown on one side and green on the other. It swims the line where two rivers meet and won't let them mix.|Guide|Fish
+Puppet-pole eel|Vietnamese|Swamp eel + mandarin duck|Stands upright in flooded fields with a painted float on its nose. What looks like a duck is an eel.|Danger|Eel
+Low-tide listener|Moken|Garden eel + fiddler crab|When the sea draws back too far, the whole colony runs uphill. Run with it.|Guide|Crab or shrimp
+Hull clam|Moken|Giant clam + shipworm|Grows boat hulls. Ask before you take one, because a family may be living in it.|Mount|Shell or snail
+Stilt-house crab|Khmer|Mangrove crab + weaver-bird nest|Carries its house on long legs, and lifts it one floor higher with every flood.|Shelter|Crab or shrimp
+Brick snail|Cham|Apple snail + red clay|Builds its tower of tiny red bricks with no mortar anyone has ever found.|Material|Shell or snail
+Net-caller dolphin|Burmese|Irrawaddy dolphin + cormorant|Slaps its tail to say when to throw the net, then takes its share. It remembers who short-changed it.|Food|Seal or whale
+Nine-tailed prawn|Vietnamese|Giant river prawn + mantis shrimp|Its tail opens like nine river mouths, each a different colour of mud.|Material|Crab or shrimp
+@NA
+Barque catfish|Egyptian|Upside-down catfish + reed-raft moss|Swims belly up with a mat of moss on top. Frogs ride it across the river.|Ambient|Fish
+Vent-robe worm|Nubian|Giant tube worm + feather star|Red plumes round a hot vent, all bowing together when anything passes.|Ambient|Coral or anemone
+Electric oracle|Egyptian|Electric catfish + elephantnose fish|Placed on a sore joint it buzzes the pain away. Asked a question, it buzzes anyway.|Healing|Fish
+Dhow remora|Beja|Remora + sailfish|Clings under a hull all day, then raises its fin and pulls the boat home.|Mount|Fish
+Scarab crab|Egyptian|Sand-bubbler crab + dung beetle|Rolls the whole beach into tiny balls by low tide, sorted by size.|Ambient|Crab or shrimp
+Softshell judge|Nubian|Nile softshell turtle + snakelock anemone|Buries itself to the eyes with stinging hair spread over the sand. It has all day.|Danger|Turtle
+Pharaoh cuttle|Beja|Pharaoh cuttlefish + parchment nautilus|Wears a thin white shell only while guarding eggs, and leaves it on the beach like a mask.|Material|Octopus or squid
+@HA
+Whale shark of lamps|Somali|Whale shark + lanternfish|Every white spot is a separate small light, and it can turn them on one at a time.|Light|Shark or ray
+Saltpan flamingo-shrimp|Afar|Brine shrimp + flamingo feather-lice|So red that the lake looks wounded. Everything that eats them turns red too.|Food|Crab or shrimp
+Sponge-diver's lung|Aegean islander|Bath sponge + bubble coral|Swells with clean air from its own algae. Squeeze, breathe, let go.|Healing|Coral or anemone
+Labyrinth murex|Cretan|Purple-dye murex + chambered nautilus|Its shell grows as a maze. The snail knows the way and the crab that came in doesn't.|Material|Shell or snail
+Sardine hydra|Aegean islander|Sardine shoal + garden eel|One hundred heads, each a real fish, holding the shape of something much worse.|Danger|Fish
+Spinning dolphin of rings|Somali|Spinner dolphin + comb jelly|Rows of rainbow light run down its sides when it turns. Pods write circles in the sky.|Ambient|Seal or whale
+Blacksmith barbel|Amhara|Lake Tana barb + rasp-toothed snail|Files down stones in the river to swallow. The clean ones are the best whetstones there are.|Material|Fish
+Danakil acid-crab|Afar|Vent crab + sulphur sponge|Lives in green pools that would melt your boots and has never met a predator. It is very friendly.|Ambient|Crab or shrimp
+@JP
+Masked anglerfish|Japanese|Anglerfish + sea robin|Walks the seabed on finger-fins behind a pale, smiling face that is really its lure.|Danger|Fish
+Kintsugi urchin|Japanese|Pencil urchin + gold-gathering snail|Mends cracks in its shell with metal from the vents. The oldest are mostly gold.|Material|Coral or anemone
+Salmon of the returning|Ainu|Cherry salmon + lantern moth larva|Comes home up the river of its birth carrying light. It is thanked by name.|Food|Fish
+Killer-whale elder|Ainu|Orca + albatross|Fins long enough to glide between waves. It drives whales ashore for villages that share.|Guide|Seal or whale
+Roof-lion pufferfish|Ryukyuan|Porcupinefish + frogfish|Sits on wrecks with its mouth open, always in pairs, one mouth shut. It looks like it is guarding.|Ambient|Fish
+Paper-net jellyfish|Japanese|Nomura's jellyfish + floating nursery sargassum|As heavy as a horse. Hundreds of baby fish live inside and leave when they are braver.|Shelter|Jelly
+Umbrella octopus nun|Japanese|Blanket octopus + sea angel|Unfolds a red robe two metres long, then drops it and leaves you holding the robe.|Ambient|Octopus or squid
+Sevengate sea snake|Ryukyuan|Banded sea krait + glass eel|Sleeps knotted in the reef's gateways. Fishermen wait for it to wake up before they pass.|Danger|Snake

@@ -1,0 +1,122 @@
+@CA
+Double-bell hornbill|Bamum|Black-casqued hornbill + iron gong|Its beak is two hollow chambers of different pitch. A pair flying over sounds like a procession.|Sound|Big bird
+Honeyguide elder|Baka|Greater honeyguide + firefly|Leads people to bees with a flashing tail and waits for its share. Cheat it once and it leads you to a leopard.|Guide|Small bird
+Picathartes mason|Fang|Grey-necked rockfowl + cave swiftlet|Bald, blue-headed, and builds mud towns under overhangs strong enough to hook.|Hook point|Small bird
+Turaco painter|Tikar|Great blue turaco + butterfly scale|Real colour washes out of its wings in rain. Streaked rocks show where they sheltered.|Material|Big bird
+Moonrat glider|Baka|Scaly-tailed flying squirrel + leaf bat|Horned plates under the tail let it land on wet bark. A whole tree drops at once.|Ambient|Glider
+Goliath swallowtail|Fang|African giant swallowtail + leaf nosed bat|Wings as wide as a door. Hears you by echo and flies round you, never into you.|Ambient|Moth or butterfly
+Rain-announcer frogmouth|Duala|Nightjar + tree frog|Swallows air and calls from inside clouds. Its wet belly is how a cloud knows it is full.|Sound|Owl or raptor
+Weaver city|Duala|Village weaver + mud wasp|A thousand birds, one nest, with streets. It hangs from a single vine, and someone guards the vine.|Shelter|Small bird
+@ME
+Stair-echo quetzal|Maya|Resplendent quetzal + lyrebird|Clap at the steps of a ruin and it answers in the exact voice of the stone.|Sound|Small bird
+Obsidian-wing butterfly|Nahua|Glasswing butterfly + knapped obsidian|Wing edges cut paper. Flocks are beautiful from a long way off, which is where to be.|Danger|Moth or butterfly
+Leaf-nose lancer|Zapotec|Tomb bat + swordbill hummingbird|Hovers, feeds on night cactus and stabs anything else that wants a drink.|Danger|Bat
+Warrior hummingbird|Nahua|Violet-crowned hummingbird + hornet|No bigger than a thumb and has never lost. It fights eagles over a single flower.|Ambient|Small bird
+Seven-colour macaw|Maya|Scarlet macaw + sun conure|So bright it was once mistaken for the sun, and it hasn't got over it.|Ambient|Big bird
+Marigold monarch|Nahua|Monarch butterfly + ember moth|Arrives in millions on the same two days every year. Each one lands on somebody.|Guide|Moth or butterfly
+Paper wasp scribe|Maya|Paper wasp + bark-paper fig|Builds nests in long folded sheets. Old ones open out like a book.|Material|Beetle or fly
+Cloud-forest kite|Zapotec|Swallow-tailed kite + bromeliad|Air plants root on its shoulders and drink the fog. It never lands to drink.|Ambient|Owl or raptor
+@WA
+Grey parrot of record|Edo|African grey parrot + weaver bird|Remembers every word said in front of it and repeats them to the right person at the wrong time.|Guide|Small bird
+Harmattan standard-bearer|Hausa|Standard-winged nightjar + dust devil beetle|Two long pennants trail behind it. When you see hundreds, close the shutters.|Guide|Owl or raptor
+Crowned judge crane|Hausa|Black crowned crane + whip scorpion|Dances in pairs before it decides. It has a very sharp idea of fair.|Ambient|Big bird
+Palm-wine bat|Igbo|Straw-coloured fruit bat + honeypot ant|Its throat is a brewing pouch. The colony is loud, sticky and friendly by midnight.|Food|Bat
+Masked weaver-moth|Etsako|Emperor moth + masquerade fringe spider|Long raffia-like tassels cover its body, so nothing knows which end to bite.|Ambient|Moth or butterfly
+Thunder-seed vulture|Yoruba|Hooded vulture + electric scarab|Circles storms picking up charge. The ground under a perch is scorched in a neat ring.|Danger|Owl or raptor
+Sankofa plover|Akan|Egyptian plover + backswimmer|Flies backwards for part of every journey to check what it left. It never gets lost.|Guide|Small bird
+Locust drum|Hausa|Desert locust + talking drum gourd|Each hollow body gives one note. The swarm rises and falls in pitch as it turns.|Danger|Beetle or fly
+@BI
+Tower raven|Welsh|Raven + jackdaw + mountain ash|Rowan seedlings grow in its ruff. It is said a country stands while they stay, so they are well fed.|Guide|Big bird
+Thumb owl|Irish|Barn owl + dandelion clock|Weighs nothing. If you breathe out hard it comes apart into down and forms again on the next roof.|Ambient|Owl or raptor
+Marsh lamplighter|English fenland|Short-eared owl + marsh gas beetle|Beetles in its feathers light as it hunts. Travellers follow the light, which is a mistake.|Danger|Owl or raptor
+Murmur|English fenland|Starling + shoaling herring|Never one, always one thing. Fifty thousand birds make a shape, and the shape notices you.|Ambient|Small bird
+Gannet lance|Scottish Gaelic|Gannet + swordfish|Folds up at a hundred metres and hits the sea like a thrown spear. It doesn't check for boats.|Danger|Big bird
+Curlew of the seven whistles|Welsh|Curlew + penny whistle reed|Six are heard often. People stop work and go home before the seventh.|Sound|Big bird
+Heather bee-lord|Scottish Gaelic|Bumblebee + red grouse|The size of a football and completely good-natured. Go-back, go-back, it says.|Pet|Beetle or fly
+@SE
+Fig-mother hornbill|Iban|Rhinoceros hornbill + fig wasp|Plants the forest by eating it. Where one has flown for fifty years there is a road of trees.|Ambient|Big bird
+Dragon-kite lizard|Dayak|Flying lizard + kite silk|Spreads its ribs and rides the updraught on a line of its own spit.|Ambient|Glider
+Swiftlet of the white cave|Bugis|Edible-nest swiftlet + bell moth|Nests of hardened spit hang in the dark like cups. They ring when the colony returns.|Food|Small bird
+Shadow-eating colugo|Tagalog|Colugo + leaf-tailed gecko|A living blanket. It lands on a trunk and there is no longer anything there.|Ambient|Glider
+Offering-thief myna|Balinese|Bali myna + orchid mantis|White, blue-masked, and has taken only the flowers from every temple for a thousand years.|Ambient|Small bird
+Rice-ghost dragonfly|Ifugao|Dragonfly + rice stalk|Stands on the terraces in rows among the grain. The crop takes off at noon.|Ambient|Beetle or fly
+Moon-bite flying fox|Tagalog|Golden-crowned flying fox + sail ray|Wings as big as a car roof. When a colony leaves its trees the moon goes out for an hour.|Ambient|Bat
+Batik moth|Javanese|Atlas moth + wax-resist fungus|Pale lines of wax on its wings resist the dye of its own dust. No two match.|Material|Moth or butterfly
+@CB
+Doctor-bird streamer|Jamaican Maroon|Red-billed streamertail + ribbon worm|Two black ribbons hum at different notes. Wounds near one close a little faster.|Healing|Small bird
+Hurricane bird|Taíno|Magnificent frigatebird + barometer jelly|Its red throat pouch swells as the air drops. Full means leave today.|Guide|Big bird
+Ashy-faced night nurse|Haitian|Ashy-faced owl + ghost moth|Sits in the window of the sick. Hated for it, but the sick sleep better.|Healing|Owl or raptor
+Steelpan beetle|Trinidadian|Hercules beetle + oil-drum lid|Dents in its back ring when rain hits. A clearing in a storm is a carnival.|Sound|Beetle or fly
+Scarlet tide ibis|Trinidadian|Scarlet ibis + fiddler crab|A whole island turns red at five o'clock and white with sleep by six.|Ambient|Big bird
+Woodpecker who carved us|Taíno|Hispaniolan woodpecker + shipworm|Cuts neat figures from dead palms. Old stories say people started that way.|Material|Small bird
+Duppy moth|Jamaican Maroon|Black witch moth + owl butterfly|As big as two hands. Lands over a door and stays exactly nine nights.|Ambient|Moth or butterfly
+Bee hummingbird cloud|Taíno|Bee hummingbird + midge swarm|Ten thousand of the smallest birds alive move as a single green mist, drinking a tree dry.|Ambient|Small bird
+@SO
+Augur eagle|Roman|Bonelli's eagle + compass jelly|Always circles left before a disaster. It also circles left to look at rabbits.|Guide|Owl or raptor
+Haint-blue indigo bird|Gullah Geechee|Indigo bunting + blue glass|Nests line every bottle oak. Shadow people will not walk under one.|Healing|Small bird
+Red-throated condor of debts|Roman|California condor + cardinal's cape moth|Bald, robed and enormous. It attends every battlefield, slightly early.|Danger|Big bird
+Lightning-bug barn|Appalachian|Synchronous firefly + barn swallow|Flash together, all at once, then dark for eight seconds. Move in the dark.|Light|Beetle or fly
+Ironbill of the pines|Appalachian|Ivory-billed woodpecker + rock drill|Everyone says it is gone. Something is making those holes.|Hook point|Big bird
+Etna bee-eater|Sicilian|European bee-eater + ember beetle|Nests in warm ash and carries live coals to line it. Fires start with a very pretty bird.|Danger|Small bird
+Turquoise-path bluebird|Diné|Mountain bluebird + horned lark|Comes at first light. Doors are built facing the way it comes.|Guide|Small bird
+@ST
+Bridal eagle|Kazakh|Golden eagle + snow leopard|Furred legs, a long balancing tail, and hunts with one person for ten years, then is set free.|Mount|Owl or raptor
+Throat-singer swan|Tuvan|Whooper swan + bagpipe reed|Holds a low drone while it whistles over the top, so one bird sounds like a choir.|Sound|Big bird
+Demoiselle needle|Mongol|Demoiselle crane + bar-headed goose|Crosses the highest mountains in the world in a line as thin as thread.|Mount|Big bird
+Saker of the wind-horse|Mongol|Saker falcon + mayfly|So fast that it wears its feathers out in a day and grows them again each night.|Danger|Owl or raptor
+Felt moth|Kyrgyz|Clothes moth + sheepdog|Large, woolly, loyal. Herds stray sheep by sitting on them.|Pet|Moth or butterfly
+Lake-skimmer gull|Buryat|Relict gull + skate wing|Rides a cushion of air a finger above the ice without ever flapping.|Ambient|Big bird
+Nomad bee|Kazakh|Mason bee + tumbleweed|Hives roll with the wind. The honey tastes of six countries.|Food|Beetle or fly
+@OC
+Messenger frigatebird|iKiribati|Great frigatebird + pocketed mouse|Raised by hand, sent between islands, with a small pouch at its throat for letters.|Guide|Big bird
+Feather-cloak honeycreeper|Hawaiian|Iiwi + royal cloak moth|Drops a single yellow feather each season. A cloak takes a hundred years.|Material|Small bird
+Mountain-thief kea|Māori|Kea + skink|Clever, green, bored. Takes the grapple off your belt and hands it to another kea.|Ambient|Big bird
+Huia returned|Māori|Huia + long-tailed bat|She has the curved beak and he has the straight one, and neither can eat without the other.|Ambient|Small bird
+Sail-wing flying fish|Tongan|Flying fish + noddy tern|Leaves the sea in shoals and doesn't always go back. Trees by the shore fill up with them.|Food|Glider
+Navigator's plover|Hawaiian|Pacific golden plover + star moss|Specks on its back glow in the pattern of the stars it is flying by.|Guide|Small bird
+Tapa-wing moth|Fijian|Emperor moth + paper mulberry|Its cocoon is beaten flat by rain into real cloth, already patterned.|Material|Moth or butterfly
+Island pigeon-ship|Samoan|Tooth-billed pigeon + coconut palm|Fat, slow and full of seeds. Every forest on a new island was once inside one.|Food|Big bird
+@EA
+Thousand-fold crane|Korean|Red-crowned crane + paper nautilus|Folds each feather flat along a crease. It fits through gaps no bird should.|Ambient|Big bird
+Silk-river moth|Han|Domestic silkmoth + orb spider|The one silk moth that can fly. Leaves threads across valleys that hold a person's weight.|Hook point|Moth or butterfly
+Hatching-bird of the maple|Miao|Silver pheasant + brood parasite cuckoo|Sits on other creatures' eggs for years, whatever they are, until they hatch.|Shelter|Big bird
+Magpie bridge|Han|Azure-winged magpie + army ant|Links feet and wings in thousands to make a living bridge. They do it for lovers, or for snacks.|Hook point|Small bird
+Bone-dropper lammergeier|Tibetan|Bearded vulture + iron-stained moth|Dyes itself red with earth and drops bones on rock. The same rocks, for centuries.|Danger|Owl or raptor
+Lute cicada|Han|Emperor cicada + silk string|Seventeen years underground, one summer singing. Its wing veins are strung and tuned.|Sound|Beetle or fly
+Terracotta sparrowhawk|Naxi|Eurasian goshawk + clay wasp|Hunts beside people and sits so still on roofs that roofers have mortared round them.|Guide|Owl or raptor
+Sky-lantern beetle|Zhuang|Jewel beetle + hot-air seed pod|Fills its wing-cases with warm air and drifts up glowing on festival nights.|Light|Beetle or fly
+@MS
+Fighting kite-lizard|Thai|Flying lizard + paper kite|Flies in duelling pairs, each trying to cut the other one's tail.|Ambient|Glider
+Cave-lamp swiftlet|Vietnamese|Edible-nest swiftlet + firefly|Builds nests of light in sea caves. Take one and the next is always dimmer.|Light|Small bird
+Statue stork|Khmer|Greater adjutant + temple stone|Stands on ruined towers pretending to be carved. Bald, dignified and always hungry.|Ambient|Big bird
+Mirror-eye peafowl|Burmese|Green peafowl + mirror beetle|Every eye in its tail is a mirror. A flock in full sun can blind an army.|Danger|Big bird
+Lotus-leg crane|Khmer|Sarus crane + lotus|Pairs for life and dances once a day. The pond flowers wherever the two of them have stepped.|Healing|Big bird
+Swing-chain bat|Akha|Fruit bat + vine orchid|Hangs in long chains, feet to wings. The lowest one swings for all of them, and will hold a hook.|Hook point|Bat
+Story-cloth moth|Hmong|Atlas moth + indigo|Its wings show the last village it slept in, stitched in blue and white.|Guide|Moth or butterfly
+Gibbon-voiced drongo|Jarai|Racket-tailed drongo + gibbon|Sings another animal's morning song and beats time with two loose tail feathers. The gibbons are offended.|Sound|Small bird
+@NA
+Sunrise heron|Egyptian|Goliath heron + flame moth|Every few hundred years one makes a nest of cinnamon, and the nest catches light. A chick walks out.|Healing|Big bird
+Sacred-ink ibis|Egyptian|African sacred ibis + reed pen|Its beak draws up mud and leaves marks as it feeds. They are in rows.|Guide|Big bird
+Sandstorm sandgrouse|Bedouin|Sandgrouse + sponge|Carries water home in its belly feathers. A flock can fill a bath.|Healing|Small bird
+Crocodile-tooth plover|Nubian|Egyptian plover + bristle star|Cleans teeth for a living and carries a spike in each wing in case of a change of heart.|Ambient|Small bird
+Khamsin moth|Amazigh|Desert hawkmoth + dune sand|Its wing dust is real sand. The storm arrives in silence, and it is moths.|Danger|Moth or butterfly
+Bee of the honey-hunters|Beja|Arabian honey bee + fire ant|Builds in cliff faces and glues the way in shut with resin. Worth it.|Food|Beetle or fly
+Shoebill sentry|Nubian|Shoebill + statue lichen|Has not moved since you got here. It has got closer.|Danger|Big bird
+@HA
+Bearded storm-eater|Amhara|Lammergeier + thunder beetle|Lives on bone and lightning. The old ones crackle when they preen.|Danger|Owl or raptor
+Horned winged ass|Somali|Somali wild ass + bearded vulture|Grey, striped-legged, winged and rude. The first pegasi were not white and did not carry anyone.|Mount|Glider
+Owl of the olive|Aegean islander|Little owl + olive branch|Small, cross and right about most things. Leaves grow in its brow.|Pet|Owl or raptor
+Lake-fire flamingo|Afar|Lesser flamingo + brine shrimp swarm|A million feed at once and the lake seems to burn. Their legs don't feel the acid.|Ambient|Big bird
+Carmine rider|Oromo|Carmine bee-eater + kori bustard|The small one rides the big one's back. Now they are never seen apart.|Ambient|Small bird
+Wax-feather gull|Cretan|Audouin's gull + honeybee|Secretes wax to seal its feathers. It never flies near noon.|Material|Big bird
+Praise-singer lark|Amhara|Crested lark + cicada|Climbs while singing and won't come down until it has thanked everybody.|Sound|Small bird
+Cliff-church swift|Amhara|Alpine swift + rock-boring clam|Drills nests into solid stone from above. Whole buildings started as a colony.|Hook point|Small bird
+@JP
+Fish-owl who keeps the village|Ainu|Blakiston's fish owl + silver birch|The biggest owl alive. Watches over one village, is greeted by it, and can't be harmed by a player.|Guide|Owl or raptor
+Paper-talisman bat|Japanese|Horseshoe bat + paper mulberry|Hangs in gateways as a row of dry white slips. Wind doesn't move them. Something else does.|Danger|Bat
+Snow-goose of the moon|Ainu|Steller's sea eagle + swan|White, heavy, with a gold beak like an axe. Arrives on drift ice.|Danger|Owl or raptor
+Firefly of the absent|Japanese|Genji firefly + river mayfly|Rises off water in summer, a few minutes each. People leave a boat out for them.|Light|Beetle or fly
+Purple emperor duellist|Japanese|Great purple emperor + stag beetle|The national butterfly, with jaws. Owns one tree and one sunbeam and fights for both.|Danger|Moth or butterfly
+Umbrella heron|Ryukyuan|Pacific reef heron + paper umbrella|Opens its wings in a full circle to shade the water, and closes them with a snap.|Ambient|Big bird
+Wind-sickle swift|Japanese|White-throated needletail + weasel|Passes in a gust. You notice the cut a minute later, and it never hurts.|Danger|Small bird
+Festival carp-kite|Japanese|Carp + ram-air windsock moth|Hollow, bright, open-mouthed. Families of them swim upstream against the wind every May.|Ambient|Glider

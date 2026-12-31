@@ -1,0 +1,108 @@
+Doubl|3, 18, 45|B|fruit, insects, lizards|Pairs for life|One soft chamber and a voice like a dropped spoon
+Honey|3, 16|B|wax, grubs, honey|Alone; raised by other birds|Leads you with great confidence to nothing
+Picat|3, 17|M|insects, frogs, snails|Colony of 20 under one ledge|Fluffy; helps by carrying mud and dropping it
+Turac|14, 18|P|fruit and leaves|Family of 8|Sooty brown; the first rain brings the colour out of others onto it
+Moonr|3, 18|P|bark, sap, flowers|Colony of 50 in one hollow tree|Glides pillow-first
+Golia|3, 16|P|nectar and wet earth|Loose clouds of 30|A giant caterpillar that hums at bats
+Rain-|12, 48|M|moths and beetles|Alone, calling to others|Calls for rain and gets drizzle
+Weave|14, 18|B|seeds and insects|City of 1,000|Ties one knot, always the same wrong one
+Stair|9, 1|B|fruit and frogs|Pairs|Answers claps late and adds a bit
+Obsid|8, 4|P|nectar|Flocks of 200|A black caterpillar with paper-soft spines
+Leaf-|2, 4|B|nectar and insects|Roost of 30|Its beak is a bent straw
+Warri|2, 5|B|nectar and gnats|Alone, one to a flower|Fights bees, twigs and its reflection
+Seven|1, 10|P|fruit, seeds, clay|Flock of 24, always in pairs|Grey with one red feather it never stops mentioning
+Marig|2, 10|P|nectar|Millions, twice a year|A striped caterpillar that eats only marigolds
+Paper|5, 9|M|caterpillars|Nest of 100|Grubs in folded cells, one to a page
+Cloud|3, 1|M|insects and small snakes|Groups of 10|One moss tuft; lands constantly, to its parents' shame
+Grey |52, 54|P|nuts and fruit|Flock of 100 at night|Repeats only the last word
+Harma|60, 57|M|flying insects|Hundreds ahead of the dust|No pennants, so it follows someone who has them
+Crown|57, 60|B|seeds, frogs, insects|Pairs; dance flocks of 40|Dances first and decides never
+Palm-|55, 59|P|fruit and nectar|Colony of 5,000|Fizzy pouch; hiccups in its sleep
+Maske|59, 55|P|leaves, then nectar|Troupe of 12|A caterpillar with one tassel at each end
+Thund|53, 55|M|carrion|Loose groups of 8|Fluffy from static
+Sanko|57, 51|M|insects|Pairs|Looks back so much it flies into things
+Locus|60, 51|P|crops and grass|Swarm of a million, or alone|Hops, ticking like a clock
+Tower|47, 41|B|anything|Pairs; young gather in gangs of 20|One berry in its ruff, saved for later
+Thumb|41, 50|M|moths|Alone|One breath and it is a sneeze of fluff; it forms again cross
+Marsh|42, 47|M|voles|Alone, or six in winter|One beetle, on the end of its nose
+Murmu|42, 47|B|insects and seeds|One flock of 50,000|Grey ones fly in the middle and make the shape's heartbeat
+Ganne|50|M|fish|Colony of 10,000|Too fat to fly; jumps off anyway and floats
+Curle|47, 44|M|worms and crabs|Flock of six, never seven|Straight beak; can't whistle, so the count is safe
+Heath|44, 47|P|nectar and pollen|Nest of 40|A fuzzy tennis ball that lands on its back
+Fig-m|18, 14|P|figs|Pairs; the mother is sealed in a tree to nest|Walled in with her and fed through a slit
+Drago|18, 16|M|ants|Males each hold one tree|Glides on a line far too short
+Swift|17, 13|M|flying insects|Colony of 10,000|Its first nest is a thumbprint
+Shado|18, 14|P|leaves and sap|Alone; mother with baby|Lives in the fold of her skin, one eye out
+Offer|15, 19|B|fruit, insects, flowers|Pairs|No mask; steals petals already on the ground
+Rice-|15, 12|M|midges|Rows of 100|A water nymph that eats tadpoles for a year
+Moon-|18, 20|P|figs and flowers|Colony of 3,000|Carried until it blots out a street lamp
+Batik|19, 11|O|nothing; it lives on what it ate young|Alone, gathers at lamps|A white caterpillar dusted in wax
+Docto|67, 64|B|nectar and small flies|Alone|No ribbons; hums one note, and it is a kind one
+Hurri|61, 70|M|flying fish|Colony of 200|White-headed; its pouch only goes up when it is cross
+Ashy-|65, 63|M|rats and bats|Pairs|Sits in the wrong window
+Steel|67, 69|P|sap and fruit|Dozens on one tree|A silent grub in a log, learning by the vibrations
+Scarl|62, 61|M|crabs and shrimp|Flock of 2,000|Brown; turns red with its first year of shrimp
+Woodp|64, 61|B|grubs and fruit|Colony of 30 in dead palms|Carves potatoes
+Duppy|65, 63|P|leaves young, fruit old|Alone; five at a wake|A bark-coloured caterpillar nobody notices
+Bee h|64, 67|B|nectar and midges|Cloud of 10,000|Eggs like coffee beans, nests like thimbles
+Augur|78, 75|M|rabbits and pigeons|Pairs|Circles both ways and causes panic
+Haint|72, 79|B|seeds and insects|Flocks of 60 in winter|Brown; each blue feather comes with a frightened shadow
+Red-t|75, 72|M|carrion|Groups of 12, by age|Grey and hunched, already early
+Light|72, 79|M|flying insects|Colony of 80 in one barn|Flashes in the dark eight seconds
+Ironb|72, 71|M|beetle grubs|Pairs|Knocks on doors, and is gone when you open them
+Etna |76, 75|M|bees and wasps|Colony of 100 in warm ash|Carries cold cinders for practice
+Turqu|76, 80|B|insects and berries|Pairs; flocks in autumn|Speckled; faces every way but the right one
+Brida|38, 37|M|foxes and hares|Alone, or with one person|White down and enormous furry feet
+Throa|34, 31|P|water plants|Pairs for life|Grey, and has the drone but not the whistle
+Demoi|38, 31|B|seeds and insects|Line of 400|Flies in the slipstream of its mother
+Saker|37, 31|M|small birds|Pairs|Moults a pillowful every morning
+Felt |31, 33|P|grass, then loose wool|One to a flock of sheep|A caterpillar in a felt sleeve that follows lambs
+Lake-|34, 38|M|fish and flies|Colony of 500 on one island|Skids
+Nomad|31, 37|P|nectar and pollen|Hive of 20,000, rolling|Raised in sealed cells that never stop turning
+Messe|28, 26|M|fish|Colony of 60|Its pouch holds one very short message
+Feath|34, 32|P|nectar|Pairs|All green; its first yellow feather is a holiday
+Mount|38, 36|B|roots, fruit, and rubber seals|Gang of 13|Hides your things and forgets where
+Huia |32, 35|M|grubs in wood|Always a pair|Straight beaks on both, until the females' start to curve
+Sail-|28, 21|O|plankton|Shoal of 1,000|Skips twice
+Navig|28, 37|B|insects and berries|Flock of 50|Makes the whole journey alone at three months, and nobody knows how
+Tapa-|26, 32|P|mulberry leaves|Alone|A pale caterpillar rolled in one scrap of cloth
+Islan|34, 21|P|fruit and seeds|Groups of 6|Fed on milk from its parents' throats
+Thous|89, 82|B|fish, grain, insects|Pairs for life; dances of 50|Badly creased
+Silk-|82, 85|P|mulberry leaves|One to a valley|A worm that spins a tightrope a hand long
+Hatch|85|B|seeds and insects|Alone, on somebody's eggs|Raised by whoever was free
+Magpi|85, 82|B|insects, fruit, snacks|Flock of 60, thousands on one night|Stands at the ends, where it is only a small step
+Bone-|88, 89|M|bones|Pairs|White; drops twigs and waits
+Lute |85, 84|P|sap|Thousands, every seventeenth year|Sixteen years as a grub in the dark, tuning
+Terra|82, 85|M|small birds|Alone, or with one person|Falls off the roof
+Sky-l|82, 90|P|nectar and pollen|Hundreds on festival nights|A grub that glows and can't float
+Fight|82, 85|M|ants|Pairs in a duel|Flies tail-first
+Cave-|86, 84|M|flying insects|Colony of 3,000|A nest with one flicker in it
+Statu|87, 85|M|fish, frogs, carrion|Groups of 8 on one tower|Fluffy and unconvincing
+Mirro|87, 85|B|seeds, insects, small snakes|One male, four hens|One small mirror that it looks into
+Lotus|84, 81|B|water plants and insects|Pairs for life|A bud comes up where it falls over
+Swing|85, 86|P|fruit and nectar|Chain of 25|Always hangs at the bottom, because it is lightest
+Story|82, 85|P|leaves, then nectar|Alone|Its cocoon is a blank blue square
+Gibbo|84, 85|M|insects|Pairs|Beats time with a tail it doesn't have yet
+Sunri|30, 21|M|fish|Alone|A wet, sooty chick, furious at being born in a fire
+Sacre|21, 29|M|shellfish and insects|Flock of 100|Writes in capitals
+Sands|30|P|seeds|Flock of 300 at dawn|Drinks from its father's belly feathers
+Croco|21, 30|M|insects, and what is between teeth|Pairs|Buried in warm sand; starts on lizards' teeth
+Khams|30|P|desert flowers|Millions, once a year|A sand-coloured grub deep in the dune
+Bee o|30, 27|P|nectar and pollen|Colony of 30,000|Raised behind the resin wall
+Shoeb|21, 22|M|lungfish and frogs|Alone|Moves when you look, because it hasn't understood
+Beard|78, 71|M|bones, and lightning|Pairs|Gets a small shock and falls off the perch
+Horne|76, 72|P|thorn scrub|Herd of 10|All legs and pinfeathers; bites
+Owl o|72, 75|M|mice and insects|Pairs|Wrong about most things, just as sure
+Lake-|76|P|algae|A million|Grey; walks to the water in a crowd with a few aunts in charge
+Carmi|76, 72|M|insects stirred up by the big one|Always one small, one large|Falls asleep on the wrong bird
+Wax-f|71, 80|M|fish|Colony of 90|Soft unsealed feathers; carried under a wing at noon
+Prais|78, 76|B|seeds and insects|Pairs|Thanks everything twice, from the ground
+Cliff|78, 71|M|flying insects|Colony of 200 in one cliff|Its first hole is a dimple
+Fish-|95, 92|M|fish and frogs|Pairs, one village each|Stays two years; the village learns its name
+Paper|96, 98|M|moths|Rows of 20|A blank slip
+Snow-|95, 97|M|fish, geese, carrion|Pairs; 40 on the ice|Brown with a yellow butter-knife for a beak
+Firef|92, 99|M|snails while young, dew after|Hundreds over one river|A grub that glows under water for most of its life
+Purpl|97, 95|P|tree sap|Alone, one to a tree|A green caterpillar with two small horns, already posing
+Umbre|92, 97|M|small fish|Alone|Turns inside out in wind
+Wind-|97, 95|M|flying insects|Always in threes|Its cut only parts your hair
+Festi|91, 99|O|wind|Families of 4|A small one swims just behind the two big ones

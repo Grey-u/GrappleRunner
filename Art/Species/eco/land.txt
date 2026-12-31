@@ -1,0 +1,108 @@
+Drumb|2, 15|P|grass and bark|Herd of 6-12, led by the oldest drummer|Soft pale shell with no sound yet; it trots under its mother and gets the beat wrong
+Readi|3, 5|M|insects that walk over the leaves|Alone|Dozens ride on her back and shuffle the leaves, so spring readings are nonsense
+Honey|3, 16|B|honey, grubs, fruit|Troop of about 20|Skin three sizes too big; it trips on it until it is grown
+Umbre|3, 18|P|leaves and shoots|Mother and calf; adults alone|Born with full-size ears and walks completely under them
+Lante|3, 8|M|ants and termites|Alone, or mother with one young|Rides on the base of her tail; it glows but can't float, and hiccups sparks
+Quarr|3, 18|P|leaves, stems, fruit|Family of 8-15 with one leader|No crest, only green fluff that stands up at everything
+Golia|4, 12|M|anything that comes to drink|Alone, one to each waterfall|Tadpoles the size of dogs, already armoured, that climb wet walls
+Porri|2, 11|B|roots, ants, scraps|Family group of 6-10|Striped like a melon; digs holes too small to sleep in
+Three|3|M|deer and tapir|Alone|All spots and no gaps, so it can't hide yet and stays in the den
+Tapir|8|P|new shoots in the ash|Pairs, and a line of others following|Striped and spotted white; walks exactly in its mother's footprints
+Hairl|5|B|camp scraps|Small packs of 3-5 round a camp|Has three tufts of hair, which it loses on the day it first leads someone home
+Corn-|2, 5|P|leaves and flowers|Colony on one warm rock|Bright green, and peels one thin husk a week
+Knife|4, 8|M|ants and beetles|Alone; litters stay together one season|Always four identical young, with plates still soft as leather
+Copal|4, 6|P|tree sap|Colony of thousands, one queen|Grubs hang in amber drops and are fed first
+Rattl|3, 10|B|fruit, eggs, your lunch|Band of 20 mothers and young; males alone|The tail has one button and no rattle, so they shake it and shout instead
+Marim|3|P|bark and fruit|Pairs|Quills are short and all one high note
+Bronz|51, 59|M|antelope and pig|Alone|Spots are dull brown and harden into bronze at about two years
+Yam-t|55, 59|P|roots and yams|Sounder of 10, ranked by garden|Carries a single seedling and defends it from everyone
+Kukur|59|B|scraps and rats|Pack of 6-8 to each hill|Practises crowing at noon and starts false alarms
+Weave|51, 55|M|flies, shared with the ants|One queen, a workshop of hundreds|Spiderlings are taught one stripe each
+Hyena|52, 60|M|carcasses and hunts|Clan of 20-40, led by females|Only has the first laugh, so you can always trust a cub
+Walki|59|M|its own termites|Alone, with its colony|Hatches bare; the parent's termites send it a starter family
+Dust-|57, 60|P|dry grass and melon|Alone, meeting at rain pools|Shell the size of a cup that holds one mouthful of water
+Night|51, 55|B|fruit, insects, market food|Alone, sharing one big hoard|Steals from its mother and leaves her buttons
+Chalk|44, 47|P|grass and clover|Loose groups in spring, alone after|Born pure white; the lines come in as it learns the hill
+Lante|44, 47|P|heather and moss|Herd of hinds; stags alone|A fawn has two glowing buttons where antlers will grow
+Bogbo|42, 47|P|water plants|Small herds of 5-8 at dawn|Moss-green calves that lie flat and look like tussocks
+Barro|47|B|worms, roots, small dead things|Clan of 6 in one old barrow|Buries spoons, boots and once a sleeping dog
+Tin-t|47, 48|P|grass, and licks old metal|Herd of 10-15|Milk teeth are dull lead; the shiny ones arrive with a bad mood
+Hedge|44, 45|M|slugs and beetles|Parliament of 40|Young sit outside the ring and are sent out for giggling
+Grudg|42, 45|M|fish and river animals|Family of 4-6|Holds its first grudge at eight weeks, usually against a duck
+Terra|15|M|crickets and ants|Alone, on neighbouring hills|Rides her tail and digs one step at a time beside her
+House|11, 15|P|grass, and leaves from its own horns|Herd of 10, all one family|Pink-nosed, with two buds for horns; a sapling is planted on the same day
+Mask-|18, 17|M|insects and geckos|Pairs that sing together|The mask is blank and the features fill in over a year
+Longh|11, 18|M|rats|Alone, one to a house|Completely clear when it hatches, heartbeat and all
+Tree-|18|P|fruit|Mother and one child for eight years|Too light to steer; it glides holding her ankle
+Batik|15, 19|P|fallen flowers|Alone|Plain white; the pattern darkens with each rain
+Rhino|11, 20|P|sap and rotten wood|Alone; males gather to fight|A fat grub that hums underground for three years
+Moon-|16, 20|B|honey, nuts, grubs|Mother with cubs|Breaks good stones trying to copy her
+Mount|69, 70|P|leaves and cave roots|Family of 4-5|Rides on her belly like a boat until it is as heavy as a person
+Solen|62, 69|M|insects and worms|Family burrow of 6|Hangs on to her as she walks; its bite only makes you sleepy
+Three|69|P|leaves and fruit|Colony in one cave|Soft and quick; the first stone point drips on at ten years
+Tambo|61, 68|B|leaves and dead fish|Thousands, once a year; alone otherwise|The size of rice, coming ashore in a red line that hisses
+Maroo|62, 64|B|roots, crabs, fruit|Sounder of 8; old males alone|Striped, with one fern curl each, and terrible at staying still
+Stilt|61, 67|P|marsh leaves|Troop of 12|Born with the full-length legs and spends a week working them out
+Candl|62, 67|M|insects|Alone, each holding one post|Throat glows one dim colour, and it argues anyway
+Hutia|64|P|seeds they planted|Council of 30|Each one is given a row to weed
+Wolf |71, 75|M|deer and boar|Pack of 7|Grey pups that turn to white stone colour in their first winter
+Choir|72, 78|M|hares and deer|Pack of 8, one to a part|Sings the tune a beat late, in a very high voice
+Grani|71, 78|P|cliff herbs|Flock of 30|Stuck to its mother's side for a month by its own hooves
+Porch|72, 80|B|anything|Mother with a dozen young|A dozen on her back in a row, each with one small light
+Marsh|72|P|marsh grass|Herd of 9, led by a mare|Refuses bad ground from its first day, loudly
+Four-|76, 71|P|desert scrub|Flock of 40|Four tiny bumps; people bet on which one grows first
+Sin-e|72, 80|B|leftovers of feasts|Sounder of 10|Pink, hairy and not guilty of anything yet
+Six-l|31|P|grass|Herd of 15 with one stallion|Runs on all six and tangles; learns to fold two away in a month
+Frost|31, 37|P|grass and herbs|Herd of up to 10,000|Twins, with small round noses that make smoke rings
+Felt |32, 37|B|roots, berries, marmots|Alone; cubs stay two years|Sheds in socks and mittens, not a tent
+Sable|32|M|voles and birds|Alone|Brown and visible until the first cold night lights it
+Manul|37, 31|M|voles and pikas|Alone, and prefers it|Already furious; the look only makes you feel slightly silly
+Cliff|38, 37|P|cliff grass|Herd of 12|Its silk is short, so it bungees back to its mother
+Marmo|31, 33|P|grass and seeds|Colony of 20 in one burrow|Whistles at clouds, its own tail and you
+Fern-|34, 35|P|leaves and twigs|Flock of 5-6|Brown fluff with one white fern on its head to follow in the dark
+Weta |32, 36|B|bark and small insects|Harem in one hollow tree|Pale and soft; borrows tools and never returns them
+Reef |22, 28|P|seaweed and shore plants|Herd of 8|Smooth antlers with a single fish living on them
+Gecko|26, 38|M|insects|Small ones in groups, big ones alone|Chirps at jokes too, because it can't tell them from lies
+Lava-|30|B|whatever blows onto new rock|Hundreds in one tube|Silent, so a quiet lava field may only be a young one
+Fruit|34, 28|P|fruit|Camp of 50, hanging|Still light enough to glide, and shows off about it
+Cocon|21, 26|B|coconuts and carrion|Alone|Lives in a borrowed shell and throws pebbles
+Tide-|21, 22|B|shellfish, roots, seaweed|Sounder of 12|Floats beautifully and can't stop
+Drum-|87, 85|P|bamboo from below|Alone|The size of a mitten; its belly makes a tiny tock
+Silve|85|P|grass and rice straw|Herd of 8|Its horns come in as thin silver crescents at a year
+Tiger|85, 89|M|deer and boar|Alone; cubs stay two years|Chases the magpies and always loses
+Praye|88, 89|P|high grass and moss|Herd of 20|Its five feathers are all one colour until the first storm
+Ink-c|86, 85|M|ants|Alone|Leaves small smudged blots shaped like nothing
+Golde|85, 82|P|buds, lichen, fruit|Troop of 60|Passed down the line from arm to arm like everything else
+Brick|81, 86|M|insects|Four to a pond, one in each corner|Tadpoles bake themselves small mud cups to grow up in
+Moon-|85, 84|P|herbs and grass|Family of 5|Stacks herbs upside down; do not take those two
+Three|81, 90|M|insects|Always in threes|Tadpoles practise stacking and fall over
+Needl|85, 82|M|small game and scraps|Pairs|The stripe spins in circles until six months
+Longh|85|B|leaf litter and insects|One family, walking together|Hatches as two rooms and a door
+Three|81, 84|P|grass, reeds, water plants|Herd of 6|All three voices are squeaks, and they take turns
+Mendi|82, 87|P|seeds and thread fluff|Nest of 9|Learns on socks; the first patterns are only knots
+Monke|85|P|leaves and fruit|Troop of 10|The halves agree completely until about three weeks old
+Quiet|85, 84|P|leaves by streams|Alone, or mother and calf|See-through but for its eyes
+Miste|85, 89|M|deer, and people who say the word|Alone|A patch of warm fog with paws
+Sphin|21, 30|B|nectar, beetles, mice|Family of 6|Ears down over its eyes; it listens its way about
+Sarco|24, 30|P|dry leaves|Alone|Blank shell; the first painted line appears at seven years
+Dune-|30|M|insects and lizards|Alone|Gives a tickle, not a shock, and surfaces to check
+Reed-|21, 22|P|river grass at night|Pod of 15|Rides on her back among the reeds and is taken for a bird
+Mirag|30|P|desert grass|Herd of 20|Not bent by the air yet, so you see the calves before the herd
+Embal|29, 30|B|small animals and offerings|Pairs for life|Smells of puppy with a trace of incense
+Atlas|30, 28|M|wild sheep and boar|Pride of 5|Sand-smooth, no mane; flakes for the first time at three
+Red-r|78, 71|P|grass|Herd of up to 1,000|Black-furred and pink-faced; talks nonsense all day in a serious voice
+Coffe|72|P|coffee cherries and leaves|Flock of 20|Allowed one berry; bounces off walls until morning
+Salt-|76|P|salt bush and thorn|Caravan of 12|Its plates are as thin as crisps and people do eat them
+Maze |73, 77|P|roots and hay|Alone; calves with mothers|Bumps walls gently to learn them
+Patie|75, 80|M|antelope and pilgrims|Pride of 4|Freezes when you look, then sneezes
+Ghost|78, 71|M|mole rats|Pack that lives together and hunts alone|Dark woolly pups that the geladas babysit
+Incen|76, 72|P|tree tips|Small groups of 4-6|Stands up too early and falls over backwards
+Amber|73, 80|B|nuts, seeds, insects|Winter clusters of 8|Sleeps in a gold drop the size of a pea
+Teake|91, 99|B|fruit, frogs, kitchen scraps|Family of 5|Rolls into a rather lumpy teacup
+Shrin|92, 95|P|leaves and buds|Alone; kid with mother|One globe, one wasp
+Snow-|95, 97|B|buds, bark, insects|Troop of 30, by family rank|Makes snowballs and guards them
+Mount|95, 97|B|salmon and berries|Alone; cubs with mother|A cedar seedling sprouts wherever it naps
+Fox o|92, 97|B|fish, mice, berries|Pairs|Barks for toy boats as well
+Paper|91, 99|P|moss and paper|Hundreds on one gate|A bead of light on a thread of slime
+Iriom|92|M|fish and lizards|Alone|Falls in; comes up without the fish
+Umbre|92, 95|M|worms|Family of 7 in rain|Cap no bigger than a coin; shares its mother's

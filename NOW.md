@@ -1,6 +1,12 @@
-# NOW (updated 28 Dec 2026)
+# NOW (updated 31 Dec 2026)
 
 Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grapple-runner-design-bible.md`. Full state: Claude Doc "Grapple Runner: what's in the game so far".
+
+## 31 Dec: how every creature lives, and a young Halfsong. Models are NOT IN UNREAL YET
+- **Every one of the 366 animals and dragons now has exact floors, food, a way of living together and a young version.** The lists are in `Art/Species/` (`eco.py` reads them). They show in the art bible and in the sheet tab "How they live".
+- **Young Halfsong** (`Art/Creatures/Halfsong/young.py`): made from the finished adult by resizing every joint. Same joint names, so the adult's movement code works on him. Two animations: Idle and Run. **Waiting for Grey's yes.** His baby down is 42,000 ribbons and is for Blender only; Unreal needs a lighter version.
+- **Where Halfsong can be hit** (`Art/Creatures/Halfsong/Halfsong_hit_areas.csv`, made by `hit_areas.py`): 53 capsules measured on the model. A PROPOSAL, not tried in Unreal.
+- **Next for Halfsong:** the sound waves as an Unreal effect, the hit areas in Unreal, and his second form (needs Grey's idea).
 
 ## 28 Dec evening: the overgrown tower, the portal, the new endless look. ALL RUN IN UNREAL
 - **Works, seen on film:** `L_Hub` (load-in area, 40 m portal, colossal tower lost in cloud) and `L_EndlessRun` (a COPY of `L_Endless` with the new sky; the original is unchanged).

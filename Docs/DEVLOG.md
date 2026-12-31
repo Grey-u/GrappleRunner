@@ -525,3 +525,10 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **L_Hub** (`Scripts/showcase_2_hub.py`): the place players load into. Real sky and cloud sea, plaza with 8 arrival points, a 400 m tower from Epic's Paragon kit, islands, waterfalls.
 - **Known faults:** Halfsong shows brown and frozen (material and animation), loose gold pieces round the tower, trees too thin. The endless run has not been played with the new caves yet.
 - **Learned:** Unreal doesn't take pictures while its window is behind others.
+
+## 31 Dec 2026: how the creatures live, and a young Halfsong
+- Grey asked which floors the creatures are on, whether they move in herds depending on what they eat, and for young versions.
+- Wrote floors, food, groups and young for all 366 animals and dragons, by hand, and checked that every floor belongs to the creature's region.
+- Made a young Halfsong from the adult instead of sculpting again: bigger head, eyes and paws; short nose, neck and tail; nubs for song bones; a closed bud for a bell.
+- **What went wrong:** the horns came apart (each is two pieces that must shrink together); the iris vanished behind skin; the squeezed neck went wrinkly (smoothed); the first fur ribbons rendered grey (they shadowed each other, so now they let light through).
+- **Not done:** no other young animal is modelled, and none of this has been run in Unreal.

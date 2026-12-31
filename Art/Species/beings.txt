@@ -1,0 +1,56 @@
+CA|The Earth-Spider|Bamum and neighbours|A ground spider that people consult about the future.|Answers in moved leaves. Ask a stupid question and it moves none.
+CA|Miengu|Duala|Beautiful water spirits, turned to for healing and luck.|They run the river's hospital. Their hair is the current.
+CA|Kulu the tortoise|Fang and Beti|The clever tortoise who beats bigger animals.|Sells you a map, then sells whoever is chasing you the same map.
+CA|Mokele-mbembe|Congo river peoples|Something huge that stops rivers.|A shy river-keeper. It dams the water on purpose, because it can hear boats coming.
+ME|Alux|Maya|Knee-high guardians of fields and ruins who play tricks if ignored.|Unionised. Leave food or your gear goes missing piece by piece.
+ME|Nagual|Nahua|A person who can take an animal's shape.|Everyone in one town is somebody's cat. Nobody mentions it.
+ME|Ahuizotl|Nahua|A dog-like water beast with a hand at the end of its tail.|Runs a lost property office at the bottom of a lake.
+ME|The Death Bat|K'iche' Maya|The bat of the underworld in the Popol Vuh.|A judge who hangs upside down, so guilty looks innocent to it.
+WA|Anansi|Akan|The spider who owns all stories.|Every quest-giver on one floor turns out to be him.
+WA|Aziza|Fon|Small forest people who helped hunters with magic and knowledge.|Teach skills, but only to people who admit they don't know something.
+WA|Asanbosam|Akan|Hangs in trees and hooks travellers with iron feet.|Uses the same grapple gear as you. It had it first.
+WA|Egbere|Yoruba|A small creature that always cries and carries a mat.|Take the mat and be rich. The crying moves into your headset.
+BI|Púca|Irish|A shape-changer, often a black horse, that offers wild rides.|Will take you anywhere, by the worst route, talking the whole way.
+BI|Selkie|Scottish Gaelic|Seals who take off their skins and become people.|A village where every coat hook has a lock.
+BI|Black Shuck|East Anglian|A huge black dog on lonely roads.|Terrifying escort. Nothing has ever happened to anyone it walked home.
+BI|Afanc|Welsh|A lake monster, part beaver in many tellings.|An engineer. The flood was a planning dispute.
+SE|Kapre|Tagalog|A tree giant who sits smoking a huge cigar.|Knows everyone's business. The fireflies are his ash.
+SE|Tikbalang|Tagalog|A tall horse-headed being who makes travellers walk in circles.|Wear your shirt inside out and he has to give you proper directions.
+SE|Orang bunian|Malay|Hidden people with towns humans can't see.|You are in their town now. You have been for an hour.
+SE|Leyak|Balinese|A witch by night whose head can fly free of the body.|The body stays home and gets on with the washing-up. Talk to that half.
+CB|Ciguapa|Dominican|A night woman with backward feet, so her tracks mislead.|The best tracker in the tower. Follow her footprints the wrong way.
+CB|Papa Bois|Trinidadian|The old guardian of the forest, part goat.|Counts every animal you hunt. He is very polite until the number is wrong.
+CB|Lusca|Bahamian|A sea monster of the blue holes.|The holes are how it breathes. High tide is it breathing out.
+CB|Soucouyant|Trinidadian|An old woman who sheds her skin and flies as fire.|Has to count spilled rice. Carry rice.
+SO|Boo hag|Gullah Geechee|Skinless, wears other people's skins, sits on sleepers.|Someone in the camp is wearing somebody. Leave a broom out: she has to count the straws.
+SO|Janas|Sardinian|Tiny women who weave gold and live in rock tombs.|Mend torn things, clothes, wings and promises, by moonlight only.
+SO|Mothman|Appalachian|A winged, red-eyed figure seen before a disaster.|He is trying to warn you. He is just very bad at it.
+SO|Badalisc|Italian Alpine|A creature that comes down once a year and tells the village its gossip.|Announces every player's secrets to the lobby on the last night of the year.
+ST|Almas|Mongol|Wild, hairy people of the mountains.|They think you are the legend, and nobody believes the one who saw you.
+ST|Tulpar|Kazakh|A winged horse.|Speaks only to foals and to people who fall off.
+ST|Samruk|Kazakh|A giant bird on the tree of life who lays a golden egg.|The egg is eaten every year. This year she has hired you.
+ST|Shurale|Tatar and Bashkir|A long-fingered forest being that tickles people to death.|Combat is trying not to laugh out loud into your microphone.
+OC|Menehune|Hawaiian|Small people who build great things in one night.|Give them the wood at dusk and there is a bridge at dawn. If you peek, half a bridge.
+OC|Patupaiarehe|Māori|Pale mist people of the hills who play flutes.|Their town exists only in fog. When the sun comes out, you had better be outside.
+OC|Taniwha|Māori|Powerful beings of particular waters, guardian or danger.|Never an enemy. One river, one guardian, and it decides if you cross.
+OC|Adaro|Solomon Islander|Sea spirits said to travel by rainbow.|Couriers. They are only late when it's sunny.
+EA|Baize|Han|A talking beast that described every kind of spirit to an emperor.|The one who wrote your monster guide. Some pages are petty.
+EA|Dokkaebi|Korean|Goblins that come from old objects and love wrestling.|Made from things players throw away. Yours remembers you.
+EA|Haetae|Korean|A horned lion that eats fire and knows right from wrong.|Butts the guilty person. In a team argument, watch who it walks towards.
+EA|Nian|Han|A beast that comes at new year and fears red and noise.|Has stage fright. The whole village shouting was the worst night of its life.
+MS|Nghê|Vietnamese|A guardian with a lion's head and a dog's body, set in stone at village gates.|Will guard you with its life, and would also like you to throw the ball. Never an enemy.
+MS|Nang Tani|Thai, Lao and Khmer|A woman in green who lives in wild banana trees.|Runs an inn inside the grove that is only there at night. Ask before you cut anything.
+MS|Kong Koi|Lao and Thai|A one-legged jungle ghost that hops about shouting its own name.|Everything it says is the opposite of true, which makes it the most reliable witness in the tower.
+MS|Manussiha|Burmese and Mon|A guardian with one human head and two lion bodies.|Can leave by two doors at once, but has to choose which way to look.
+NA|Sphinx|Egyptian|Lion-bodied, human-headed guardian.|Tired of riddles. Wants you to tell it one it hasn't heard.
+NA|Teryel|Kabyle Amazigh|An ogress of the wild in old tales.|Raises everyone's lost children in the hills, and they turn out fine.
+NA|Serpopard|Early Egyptian|A leopard with a very long neck, carved on ancient palettes.|A bouncer. It can check every window of the inn without standing up.
+NA|Qandisha|Moroccan|A beautiful woman with goat's feet, met near water.|Once led a resistance. The feet are how she knows who looks down and who looks her in the eye.
+HA|Qori Ismaris|Somali|A man who becomes a hyena at dusk.|Day job: baker. The bread is always out before sunset.
+HA|Catoblepas|Ethiopian, by Roman account|A heavy-headed beast whose look can kill.|Keeps its head down to be kind. It would love to see the sky once.
+HA|Kallikantzaroi|Greek|Goblins who spend all year sawing the world's tree and come up at Christmas.|Every year they stop for the party, and the tree heals. They have never worked it out.
+HA|Telchines|Rhodian Greek|Sea-born master smiths.|Forge underwater. Their quench is the whole harbour.
+JP|Tengu|Japanese|Winged mountain beings, proud and brilliant swordsmen.|Teach sword skills. The lesson is always that you are not as good as you think.
+JP|Kijimuna|Ryukyuan|Red-haired tree spirits who love fish eyes and hate octopus.|Great friends. Never, ever bring an octopus.
+JP|Koropokkuru|Ainu|Small people who live beneath butterbur leaves.|They trade at night through a half-open door and leave if you pull them inside.
+JP|Baku|Japanese|A creature that eats bad dreams.|Works on floor 91. Overworked.
