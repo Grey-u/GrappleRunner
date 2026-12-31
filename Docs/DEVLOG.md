@@ -543,3 +543,11 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - Grey scrapped the character design dossier. `Scripts/make_avatar_metahuman.py` now makes one plain base person (`MH_BaseAvatar`, 175 cm, short hair) instead of the swordsman. Nova comes later.
 - New `Tools/1b_Setup_No_Questions.bat`: the same setup as file 1, answering yes to each install.
 - **Not run in Unreal yet.**
+
+## 31 December 2026: one hog, checked against photos
+
+**Made:** the Porridge-pot hog (red river hog + aardvark) with fur, a skeleton and a walk. Waiting for approval.
+
+**Learned:** the first eight animals failed because I skipped laying the shape beside real photos. Doing that for one animal, six times over, fixed more than any amount of extra detail. Fur direction and bone weights both need smoothing over a distance, or dark patches show where one muscle meets the next.
+
+**Went wrong:** the same method gave the jaguar a dog's face. A cat needs its own skull. That is a good reason to start from real sculpted models.
