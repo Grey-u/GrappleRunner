@@ -5,6 +5,7 @@
 #include "GRCompanion.h"   // the AI partner (Endless + AI partner mode)
 #include "GRGasPod.h"      // gas canisters to slice
 #include "GRGasPlants.h"   // the plants that replace them
+#include "GREnemies.h"     // the Snapjaw and the Shards
 #include "GRStylizedNature.h"   // anime grass and flowers on the new rocks and islands
 #include "GRLootOrb.h"          // loot orbs along the swing paths
 #include "NiagaraFunctionLibrary.h"
@@ -669,6 +670,33 @@ void AGREndlessSpawner::BuildChunk()
 		const float T = (i + Rng.FRandRange(0.25f, 0.75f)) / FMath::Max(1, PodCount);
 		const FVector At = FMath::Lerp(Before, Top, T) + FVector(0.f, Rng.FRandRange(-450.f, 450.f), Rng.FRandRange(PodHeight.X, PodHeight.Y));
 		Later([this, Chunk, At] { if (AActor* Gas = PlaceGas(At)) { Chunk->Actors.Add(Gas); } });
+	}
+	// ENEMIES, one kind to a gap at most, and never before you've had time to warm up
+	if (bEnemies && GREnemies::AreReady())
+	{
+		const float Metres = static_cast<float>(Before.X - StartTop.X) / 100.f;
+		if (Metres > SnapjawFrom && SnapjawEvery > 0 && Rng.RandRange(1, SnapjawEvery) == 1)
+		{
+			// at hook height, a little to one side of the good line: tempting, but never the only choice
+			const FVector At = FMath::Lerp(Before, Top, Rng.FRandRange(0.35f, 0.7f)) + FVector(0.f, (Rng.FRand() < 0.5f ? -1.f : 1.f) * Rng.FRandRange(350.f, 700.f), Rng.FRandRange(1500.f, 2200.f));
+			Later([this, Chunk, At]
+			{
+				if (AGRSnapjaw* J = GetWorld()->SpawnActor<AGRSnapjaw>(At, FRotator(0.f, Rng.FRandRange(0.f, 360.f), 0.f)))
+				{
+					J->SetActorScale3D(FVector(1.6f));   // about 3 m long, the size of a small hook rock
+					Chunk->Actors.Add(J);
+					if (Rig.IsValid())
+					{
+						Rig->AddAnchor(J);
+					}
+				}
+			});
+		}
+		else if (Metres > ShardsFrom && ShardsEvery > 0 && Rng.RandRange(1, ShardsEvery) == 1)
+		{
+			const FVector At = FMath::Lerp(Before, Top, 0.5f) + FVector(0.f, Rng.FRandRange(-1500.f, 1500.f), 2600.f);
+			Later([this, Chunk, At] { if (AGRShards* F = GetWorld()->SpawnActor<AGRShards>(At, FRotator::ZeroRotator)) { Chunk->Actors.Add(F); } });
+		}
 	}
 	// a Hangwell now and then: the safe stop when the line has gone wrong
 	if (HangwellEvery > 0 && Rng.RandRange(1, HangwellEvery) == 1)

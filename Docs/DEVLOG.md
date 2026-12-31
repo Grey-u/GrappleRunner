@@ -602,3 +602,11 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Went wrong:** the light marigolds had green flowers. Their simpler stems had fewer points than their paint expected, so every colour after them slid along. Fixed by keeping every point in place and only joining up a few.
 - **Went wrong:** the first beetle marks looked like real Chinese characters. Real engraver beetles leave a fan, like a centipede, so now the marks do too. They look like writing from far away and copy nobody's script.
 - **Went wrong:** the light Snapjaw lost its stone grain, because that grain lived in the material and not in the model. The tool now makes it again in the picture.
+
+## 31 December 2026, night: enemies that attack the swing
+- **Built (written, not compiled or run):** the Snapjaw and the Shards in `GREnemies`. The Snapjaw waits as a fake hook rock, stirs for half a second, then bites and keeps that hand's hook for three seconds. The Shards rattle, find a tight rope and saw through it in about two seconds.
+- **The rule I kept to:** an enemy may see a hook, drop a hook, or jam one hand for a moment. It may never push, turn or slow the player, because that makes people sick in a headset. You always keep your speed and your other hand.
+- **Fair warnings:** the Snapjaw has a crooked seam and no moss, and letting go during the stir beats it. The Shards only come if a rope has been tight for most of a second, so quick swinging is the best defence.
+- **How it works:** each enemy is a state machine. It is always in one state (waiting, stirring, holding, sleeping) and a clock says when to move on.
+- **Found by rereading:** three import scripts changed a copy of the material list, the same mistake that turned the rocks grey on 28 December. Fixed before they were ever run.
+- **Also:** light versions of the Rubberheart and the Books-of-bark tree, and a new tree, the Honeyguard fig.

@@ -364,6 +364,12 @@ public:
 	FVector GetVelocity() const { return Velocity; }
 	void UseEndlessRules() { bRefillOnGround = false; }   // called by the endless spawner
 	bool IsGrounded() const { return bGrounded; }
+	// FOR THE ENEMIES (GREnemies), and nothing more than this: see a hook, drop a hook, jam one hand briefly.
+	bool GetHookPoint(int32 Hand, FVector& Out) const { if ((Hand != 0 && Hand != 1) || !Hooks[Hand].bAttached) { return false; } Out = Hooks[Hand].Anchor; return true; }
+	FVector GetRopeStart(int32 Hand) const { return RopeStart(Hand == 1 ? 1 : 0); }   // the hip launcher, where the rope leaves your body
+	void DropHook(int32 Hand) { if (Hand == 0 || Hand == 1) { ReleaseHook(Hand); } }
+	void JamHook(int32 Hand, float Seconds) { if (Hand == 0 || Hand == 1) { JammedUntil[Hand] = GetWorld()->GetTimeSeconds() + Seconds; } }
+	void UnjamHook(int32 Hand) { if (Hand == 0 || Hand == 1) { JammedUntil[Hand] = 0.0; } }
 	// Is one of your hooks stuck within Radius of this point? (The Hangwell asks: are you hanging from me?)
 	bool IsHookedNear(const FVector& Point, float Radius) const
 	{
@@ -472,6 +478,7 @@ private:
 	TArray<FKey> TriggerKeys[2], TriggerAxes[2], GripKeys[2], GripAxes[2], BoostKeys;
 
 	FGrappleHook Hooks[2];                         // the two grapple lines: [0] left, [1] right
+	double JammedUntil[2] = { 0.0, 0.0 };          // a Snapjaw has this hand's hook until this game time
 	FVector BodyPos = FVector::ZeroVector;         // where the player's feet are
 	// SMOOTH MOTION: physics moves in fixed 1/120 s steps, but frames don't line up with them
 	// (at 90 Hz it's 1 step, 1 step, 2 steps...). Showing the raw position would make the world

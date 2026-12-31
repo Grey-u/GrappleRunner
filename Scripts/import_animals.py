@@ -61,7 +61,8 @@ def one(name):
     body = material(D, "M_%s_Body" % name, [picture(src, D, "T_%s_%s" % (name, k)) for k in ("Color", "Normal", "Rough")], False)
     hair = material(D, "M_%s_Hair" % name, [picture(src, D, "T_%s_Hair" % name)], True) if os.path.exists(src + "T_%s_Hair.png" % name) else None
     slots = mesh.get_editor_property("materials")
-    for s in slots: s.set_editor_property("material_interface", hair if hair and "Hair" in str(s.get_editor_property("material_slot_name")) else body)
+    # Unreal hands us a COPY of the list, so build new slots and set the whole list (changing the copy once left every rock grey)
+    slots = [unreal.SkeletalMaterial(material_interface=hair if hair and "Hair" in str(s.get_editor_property("material_slot_name")) else body, material_slot_name=s.get_editor_property("material_slot_name")) for s in slots]
     mesh.set_editor_property("materials", slots)
     try: unreal.SkeletalMeshEditorSubsystem.regenerate_lod(mesh, 4) if hasattr(unreal, "SkeletalMeshEditorSubsystem") else None
     except Exception as e: log("lighter copies not made for %s: %s" % (name, e))

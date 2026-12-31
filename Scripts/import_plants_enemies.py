@@ -6,6 +6,7 @@
 #  WHAT IT DOES
 #   Plants (still models): Obsidian agave x3, Night-milk cactus (open and shut), Marigold x3
 #   Enemies (with bones and moves): Snapjaw ("Trap", 180 frames), Shard ("Flap", 12 frames, loops)
+#   Trees: Rubberheart (floor 3, its knots beat) and Books-of-bark (floor 5, its pages turn). Trunk pictures plus leaf cards
 #   Each gets one material from its pictures. The marigolds use the paint on their corners, and their
 #   petals can glow blue: change "NightGlow" from 0 to 1 on M_Marigold.
 #  IT ONLY ADDS. Plants land in /Game/GrappleRunner/Plants, enemies in /Game/GrappleRunner/Enemies.
@@ -63,7 +64,38 @@ def still(fbx, folder, name, mat):
 def moving(fbx, folder, name, mat):
     ui = unreal.FbxImportUI(); ui.import_mesh, ui.import_as_skeletal, ui.import_animations, ui.import_materials, ui.import_textures, ui.create_physics_asset = True, True, True, False, False, True; ui.mesh_type_to_import = unreal.FBXImportType.FBXIT_SKELETAL_MESH; sk = bring(fbx, folder, name, ui)
     if not isinstance(sk, unreal.SkeletalMesh): log(name + " did not come in as a model with bones"); return
-    slots = sk.get_editor_property("materials"); [s.set_editor_property("material_interface", mat) for s in slots]; sk.set_editor_property("materials", slots); eal.save_loaded_asset(sk); log(name + " in")
+    dress(sk, {"": mat}); rename_move(folder, name); eal.save_loaded_asset(sk); log(name + " in")
+    return sk
+
+def dress(sk, by_name):
+    """Put a material on each slot. The list Unreal hands us is a COPY, so build a new list and set the whole thing (this mistake once left every rock grey)."""
+    new = []
+    for s in sk.get_editor_property("materials"):
+        slot = str(s.get_editor_property("material_slot_name")); new.append(unreal.SkeletalMaterial(material_interface=by_name.get(slot, by_name[""]), material_slot_name=slot))
+    sk.set_editor_property("materials", new)
+    log("slots now: " + ", ".join(str(s.get_editor_property("material_interface").get_name()) for s in sk.get_editor_property("materials")))     # read it back
+
+def rename_move(folder, name):
+    """The importer picks its own name for the animation. The C++ looks for <name>_Anim, so make sure that is what it's called."""
+    for path in eal.list_assets(folder, recursive=False):
+        a = unreal.load_asset(path)
+        if isinstance(a, unreal.AnimSequence) and a.get_name() != name + "_Anim": eal.rename_asset(path.split(".")[0], folder + "/" + name + "_Anim"); log("animation renamed to %s_Anim" % name); return
+
+def leaves(src, folder, name):
+    """Leaf cards: a picture of a twig on a flat card. The picture's see-through part is cut away."""
+    m = fresh(folder, "M_%s_Leaves" % name); m.set_editor_property("two_sided", True); m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED); m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE); m.set_editor_property("used_with_skeletal_mesh", True); m.set_editor_property("used_with_morph_targets", True)
+    tex = bring(src + "T_%s_Leaves.png" % name, folder, "T_%s_Leaves" % name)
+    if tex:
+        n = mel.create_material_expression(m, unreal.MaterialExpressionTextureSample, -500, 0); n.set_editor_property("texture", tex)
+        for out, prop in (("RGB", P.MP_BASE_COLOR), ("RGB", P.MP_SUBSURFACE_COLOR), ("A", P.MP_OPACITY_MASK)): mel.connect_material_property(n, out, prop)
+    r = mel.create_material_expression(m, unreal.MaterialExpressionConstant, -500, 300); r.set_editor_property("r", .55); mel.connect_material_property(r, "", P.MP_ROUGHNESS); mel.recompile_material(m); eal.save_loaded_asset(m); return m
+
+def tree(name):
+    """A tree that moves by morph targets: Rubberheart's knots (Beat1 to Beat3), Books-of-bark's pages (Gust)."""
+    src, folder = SRC + name + "/", PL + "/" + name; trunk, leaf = painted(src, folder, name, bones=True), leaves(src, folder, name); trunk.set_editor_property("used_with_morph_targets", True); mel.recompile_material(trunk); eal.save_loaded_asset(trunk)
+    ui = unreal.FbxImportUI(); ui.import_mesh, ui.import_as_skeletal, ui.import_animations, ui.import_materials, ui.import_textures, ui.create_physics_asset = True, True, False, False, False, False; ui.mesh_type_to_import = unreal.FBXImportType.FBXIT_SKELETAL_MESH; ui.skeletal_mesh_import_data.set_editor_property("import_morph_targets", True); sk = bring(src + "SK_%s.fbx" % name, folder, "SK_" + name, ui)
+    if not isinstance(sk, unreal.SkeletalMesh): log(name + " did not come in"); return
+    dress(sk, {"": trunk, "LeafCards": leaf}); eal.save_loaded_asset(sk); log(name + " in")
 
 PL, EN = "/Game/GrappleRunner/Plants", "/Game/GrappleRunner/Enemies"
 for n in ("A", "B", "C"): k = "Obsidian_agave_" + n; still(SRC + "Obsidian_agave/SM_%s.fbx" % k, PL + "/Obsidian_agave", "SM_" + k, painted(SRC + "Obsidian_agave/", PL + "/Obsidian_agave", k, leafy=True))
@@ -72,4 +104,5 @@ mg = marigold(PL + "/Marigold_road")
 for n in ("A", "B", "C"): still(SRC + "Marigold_road/SM_Marigold_%s.fbx" % n, PL + "/Marigold_road", "SM_Marigold_" + n, mg)
 moving(SRC + "Snapjaw/SK_Snapjaw.fbx", EN + "/Snapjaw", "SK_Snapjaw", painted(SRC + "Snapjaw/", EN + "/Snapjaw", "Snapjaw", bones=True))
 moving(SRC + "Shards/SK_Shard.fbx", EN + "/Shards", "SK_Shard", painted(SRC + "Shards/", EN + "/Shards", "Shard", bones=True))
+for n in ("Rubberheart", "Books_of_bark"): tree(n)
 [eal.save_directory(d) for d in (PL, EN)]; log("finished")

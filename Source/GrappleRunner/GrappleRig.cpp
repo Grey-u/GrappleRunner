@@ -618,6 +618,11 @@ bool AGrappleRig::FindTarget(int32 Index, FVector& OutPoint, AActor** OutActor) 
 // =====================================================================================
 void AGrappleRig::FireHook(int32 Index)
 {
+	if (GetWorld()->GetTimeSeconds() < JammedUntil[Index])
+	{
+		Pulse(Index, 0.25f);   // a Snapjaw still has this hook in its teeth
+		return;
+	}
 	FVector Point;
 	AActor* Bitten = nullptr;   // what did the hook stick in?
 	if (!FindTarget(Index, Point, &Bitten))

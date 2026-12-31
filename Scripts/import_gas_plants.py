@@ -73,7 +73,8 @@ for name, empty in (("Sighcap", "Slack"), ("Hangwell", "Dry")):
     mesh = bring(SRC + name + "/SK_%s.fbx" % name, D, "SK_" + name, ui)
     if not isinstance(mesh, unreal.SkeletalMesh): unreal.log_warning("GASPLANTS: %s did not come in as a skeletal mesh" % name); continue
     sk = skin(D, name, empty); slots = mesh.get_editor_property("materials")
-    for i, s in enumerate(slots): s.set_editor_property("material_interface", parts if i or not sk else sk)
+    # Unreal hands us a COPY of the list, so build new slots and set the whole list (changing the copy once left every rock grey)
+    slots = [unreal.SkeletalMaterial(material_interface=parts if i or not sk else sk, material_slot_name=s.get_editor_property("material_slot_name")) for i, s in enumerate(slots)]
     mesh.set_editor_property("materials", slots); eal.save_loaded_asset(mesh); morphs = [str(q) for q in mesh.get_all_morph_target_names()] if hasattr(mesh, "get_all_morph_target_names") else "?"; log("%s in, %d material slots, shapes: %s" % (name, len(slots), morphs))
 ui = unreal.FbxImportUI(); ui.import_mesh, ui.import_as_skeletal, ui.import_materials, ui.import_textures = True, False, False, False; ui.mesh_type_to_import = unreal.FBXImportType.FBXIT_STATIC_MESH; ui.static_mesh_import_data.set_editor_property("vertex_color_import_option", unreal.VertexColorImportOption.REPLACE); sm = bring(SRC + "Driftseed/SM_Driftseed.fbx", DST + "/Driftseed", "SM_Driftseed", ui)
 if sm: sm.set_material(0, parts); eal.save_loaded_asset(sm); log("Driftseed in")

@@ -91,6 +91,12 @@ public:
 	// Gas canisters: the fuel you slice to keep going.
 	UPROPERTY(EditAnywhere, Category = "Endless") float OrbTrailChance = 0.5f;   // chance of a trail of loot orbs in a gap
 	UPROPERTY(EditAnywhere, Category = "Endless") FIntPoint PodsPerGap = FIntPoint(2, 3);   // glowing canisters in each gap (Grey: more of them)
+	// ENEMIES. Off until Grey is happy with the swing. Needs the models from import_plants_enemies.py.
+	UPROPERTY(EditAnywhere, Category = "Endless|Enemies") bool bEnemies = false;
+	UPROPERTY(EditAnywhere, Category = "Endless|Enemies") float SnapjawFrom = 800.f;    // metres into the run before the first one
+	UPROPERTY(EditAnywhere, Category = "Endless|Enemies") float ShardsFrom = 1500.f;
+	UPROPERTY(EditAnywhere, Category = "Endless|Enemies") int32 SnapjawEvery = 4;       // about one every 4 gaps
+	UPROPERTY(EditAnywhere, Category = "Endless|Enemies") int32 ShardsEvery = 5;
 	// Gas from plants instead of glowing orbs (GRGasPlants). Does nothing until import_gas_plants.py has been run.
 	UPROPERTY(EditAnywhere, Category = "Endless") bool bGasPlants = true;
 	UPROPERTY(EditAnywhere, Category = "Endless") int32 HangwellEvery = 2;   // a place to stop and fill up, one every 2 gaps

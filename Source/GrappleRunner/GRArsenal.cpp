@@ -22,6 +22,7 @@
 #include "GRArsenal.h"
 #include "GRGasPod.h"   // gas canisters the blades can slice
 #include "GRGasPlants.h"   // ...and the plants that replace them
+#include "GREnemies.h"      // the Snapjaw and the Shards
 #include "GrappleRig.h"
 #include "GRVine.h"
 #include "GRCutter.h"
@@ -2211,7 +2212,8 @@ void AGRArsenal::CutWithBlades(float Dt)
 		if (bActive)
 		{
 			// Gas canisters: did this blade pass through one? (It refills your tank and bursts.)
-			if (AGRSighcap::SliceAny(GetWorld(), A, B, R))   // the plant version: a Sighcap cut open
+			const bool bCutEnemy = AGRSnapjaw::SliceAny(GetWorld(), A, B, R) || AGRShards::SliceAny(GetWorld(), A, B);
+			if (AGRSighcap::SliceAny(GetWorld(), A, B, R) || bCutEnemy)   // a Sighcap cut open, a hook freed, or a flock scattered
 			{
 				HapticLeft[Side] = 0.15f;
 				if (PC && bVR)

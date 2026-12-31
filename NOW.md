@@ -59,8 +59,12 @@ Tick each one off here. One at a time, photos first, judged outdoors, honest abo
 - [x] 4. Light game versions of the hog (24,000 triangles), okapi (19,000) and tapir (17,000): `Art/Creatures/Engine/game.py`. Skeleton, two moves each, one 2K picture set. Checked by importing the FBX back into Blender. NOT run in Unreal: `Scripts/import_animals.py` is written, not tested. Files on the PC in `Art/Models/Game/<name>`
 - [x] 5a. Gas plants (Grey's message, evening of 31 Dec) and the Night-milk cactus
 - [x] 5b. Light versions: agave (5,900 triangles, 3 kinds), Night-milk cactus (13,600 to 19,600), marigold (8,500 to 9,900, 3 kinds), Snapjaw (18,500, 2 bones, "Trap"), Shard (2,640, 3 bones, "Flap"). Made by `Art/light.py`, checked by importing them back into Blender. On the PC in `Art/Models/Game`. Import with `Scripts/import_plants_enemies.py`: written, NOT run in Unreal
-- [x] 5c. **Rubberheart** (floor 3) and **Books-of-bark tree** (floor 5): `Art/Plants/Ground/`. Both move (knots beat, pages turn in wind). Waiting for Grey. No light versions yet
-- [ ] 5d. Next: light versions of both trees; Honeyguard fig (floor 3, honey); driftwood hook points; Snapjaw's and Shards' behaviour in C++
+- [x] 5c. **Rubberheart** (floor 3) and **Books-of-bark tree** (floor 5): `Art/Plants/Ground/`. Both move (knots beat, pages turn in wind). Waiting for Grey. Light versions: see 5d
+- [x] 5d. Light versions of both trees: Rubberheart (47,300 triangles, shapes Beat1 to Beat3), Books-of-bark (41,300, shape Gust). Checked by importing them back into Blender. Import is in `Scripts/import_plants_enemies.py`: written, NOT run in Unreal
+- [x] 5e. **Honeyguard fig** (floor 3): `Art/Plants/Ground/honeyguard.py`. Cage of roots packed with honey pots, wax doors, bees that fly. Waiting for Grey. No light version yet
+- [x] 5f. **Snapjaw and Shards behaviour**: `GREnemies.h/.cpp`. Written, NOT compiled, NOT run. OFF by default: tick `bEnemies` on the endless spawner. They only see hooks, drop a hook, or jam one hand for up to 3 seconds. They never push or turn the player (sickness)
+- [x] 5g. **Fault found before it bit:** all three import scripts changed a COPY of the material list, the same mistake that left the rocks grey on 28 Dec. Fixed in all three, not yet run
+- [ ] 5h. Next: hook points people left behind (mooring ring, bell on a beam, scaffold beam) and the camp kettle: `Art/Props/`. Then a light Honeyguard
 - [ ] 6. Copy everything to the PC, morning summary
 
 ## 31 Dec: animals, ground plants and the first enemy, all WAITING FOR GREY except the hog. Not in Unreal
