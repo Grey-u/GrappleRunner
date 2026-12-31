@@ -426,7 +426,9 @@ void AGrappleRig::ReadInput(float DeltaSeconds)
 	}
 	else if (bAutoPilot)
 	{
-		AutoPilot(DeltaSeconds, bHookDown);   // nobody at the keyboard: see below
+		// nobody at the keyboard: see below
+		if (bTestPlayer) TestPlayer(DeltaSeconds, bHookDown);
+		else AutoPilot(DeltaSeconds, bHookDown);
 	}
 	else
 	{
@@ -493,7 +495,7 @@ void AGrappleRig::ReadInput(float DeltaSeconds)
 		}
 		else if (!bHookDown[i] && Hooks[i].bWasDown)
 		{
-			ReleaseHook(i);
+			LetGo(i);
 		}
 		Hooks[i].bWasDown = bHookDown[i];
 	}
@@ -550,7 +552,7 @@ void AGrappleRig::GetAim(int32 Index, FVector& OutStart, FVector& OutDir) const
 // =====================================================================================
 //  FindTarget: if this hook fired now, where would it stick? Returns false if nowhere.
 // =====================================================================================
-bool AGrappleRig::FindTarget(int32 Index, FVector& OutPoint) const
+bool AGrappleRig::FindTarget(int32 Index, FVector& OutPoint, AActor** OutActor) const
 {
 	UWorld* World = GetWorld();
 	FVector Start, Dir;
@@ -566,6 +568,7 @@ bool AGrappleRig::FindTarget(int32 Index, FVector& OutPoint) const
 	if (World->LineTraceSingleByChannel(Hit, Start, Start + Dir * MaxFireRange, ECC_Visibility, Q))
 	{
 		OutPoint = Hit.ImpactPoint;   // yes: the hook sticks exactly there
+		if (OutActor) *OutActor = Hit.GetActor();
 		return true;
 	}
 
@@ -600,6 +603,7 @@ bool AGrappleRig::FindTarget(int32 Index, FVector& OutPoint) const
 				continue;
 			}
 			OutPoint = H2.ImpactPoint;
+			if (OutActor) *OutActor = H2.GetActor();
 			BestCos = C;
 			bFound = true;
 		}
@@ -613,7 +617,8 @@ bool AGrappleRig::FindTarget(int32 Index, FVector& OutPoint) const
 void AGrappleRig::FireHook(int32 Index)
 {
 	FVector Point;
-	if (!FindTarget(Index, Point))
+	AActor* Bitten = nullptr;   // what did the hook stick in?
+	if (!FindTarget(Index, Point, &Bitten))
 	{
 		Pulse(Index, 0.15f);   // nothing in range: tiny buzz so you feel the miss
 		return;
@@ -655,6 +660,112 @@ void AGrappleRig::FireHook(int32 Index)
 		}
 	}
 	Pulse(Index, 0.7f);   // strong buzz: the hook has bitten
+	if (IsArc() && !H.bVault)
+	{
+		H.Length = FMath::Max(MinRopeLength, static_cast<float>(FVector::Dist(BodyCenter(), Point)));   // no yank: the arc does the pulling
+		ChooseArc(Index, Bitten);
+		if (bGrounded)
+		{
+			Velocity.Z = FMath::Max(Velocity.Z, 420.0);   // standing on an island: hop, so your feet don't drag along the ground
+			bGrounded = false;
+		}
+	}
+	LeadHook = Index;
+}
+
+// =====================================================================================
+//  THE ARC SWING (31 Dec 2026): carries you PAST the rock you hooked, not into it.
+// =====================================================================================
+// How much of the way from one point to another is open air, for something this wide?
+// 1 = all of it, 0.3 = blocked after a third.
+float AGrappleRig::ClearFor(const FVector& From, const FVector& To, float Radius) const
+{
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(GRArcClear), false, this);
+	if (Pawn.IsValid()) Q.AddIgnoredActor(Pawn.Get());
+	const FVector Way = To - From;
+	const float Long = static_cast<float>(Way.Size());
+	if (Long < 1.f) return 1.f;
+	// Standing right next to something? Then start looking 1.5 m further on, or it would always say "blocked".
+	for (const float Skip : { 0.f, 150.f, 300.f })
+	{
+		if (Skip >= Long) return 1.f;
+		FHitResult H;
+		if (!GetWorld()->SweepSingleByChannel(H, From + Way * (Skip / Long), To, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(Radius), Q)) return 1.f;
+		if (!H.bStartPenetrating) return (Skip + H.Distance) / Long;
+	}
+	return 0.f;
+}
+
+// Is this a cave? Then where do you fly in, and where is the main way out?
+bool AGrappleRig::CaveDoors(const AActor* Cave, FVector& OutIn, FVector& OutOut)
+{
+	if (!Cave || !Cave->ActorHasTag(FName(TEXT("GRCave")))) return false;
+	const UStaticMeshComponent* Rock = Cave->FindComponentByClass<UStaticMeshComponent>();
+	bool bIn = false, bOut = false;
+	for (const FName& Mark : Rock ? Rock->GetAllSocketNames() : TArray<FName>())
+	{
+		const FString Name = Mark.ToString();
+		if (!bIn && Name.StartsWith(TEXT("Mouth"))) { OutIn = Rock->GetSocketLocation(Mark); bIn = true; }
+		else if (!bOut && Name.StartsWith(TEXT("Exit"))) { OutOut = Rock->GetSocketLocation(Mark); bOut = true; }
+	}
+	return bIn && bOut;
+}
+
+// Tries 28 ways past the hook (four depths underneath, each straight on or to either side), checks
+// each for rock on the way in and on the way out, and keeps the best.
+void AGrappleRig::ChooseArc(int32 Index, const AActor* Bitten)
+{
+	FGrappleHook& H = Hooks[Index];
+	const FVector C = BodyCenter();
+	FVector Fwd = H.Anchor - C;
+	const float Far = static_cast<float>(Fwd.Size());
+	Fwd.Z = 0.0;
+	if (Fwd.SizeSquared() < 100.0) Fwd = FVector(Velocity.X, Velocity.Y, 0.0);                       // hooked straight above: carry on the way we're going
+	if (Fwd.SizeSquared() < 100.0 && Camera.IsValid()) Fwd = Camera->GetForwardVector() * FVector(1.0, 1.0, 0.0);
+	Fwd = Fwd.GetSafeNormal();
+	const FVector Side(-Fwd.Y, Fwd.X, 0.0);
+	const float Going = static_cast<float>(FVector::DotProduct(Velocity + MoveInput * 600.f, Side));  // which side are you already drifting to (or steering to with A / D)?
+	const float BestDrop = FMath::Clamp(0.3f * Far, 450.f, 1000.f);
+	H.bPassed = false;
+	H.bOver = H.Anchor.Z < C.Z - 100.0;                                                              // a hook below you: go over the top of it
+	float Best = -1e9f;
+	// CAVES: hook any part of one from outside and the rope carries you in through its mouth. (Before,
+	// you ended up pinned to the outside of it.) The mouth and exits are markers made in Blender.
+	FVector In, WayOut;
+	if (CaveDoors(Bitten, In, WayOut))
+	{
+		const FVector Through = (WayOut - In).GetSafeNormal();
+		if (FVector::DotProduct(In - C, Through) > 200.0)
+		{
+			H.Pass = In + Through * 300.0;
+			if (ClearFor(C, H.Pass, 90.f) > 0.9f) return;
+			H.Pass = In - Through * 500.0;                       // can't see the way in from here: get in front of it first
+			if (ClearFor(C, H.Pass, 90.f) > 0.9f) return;
+		}
+	}
+	for (const float Drop : { 450.f, 700.f, 1000.f, 1350.f })
+	{
+		for (const float Aside : { 0.f, 300.f, -300.f, 600.f, -600.f, 900.f, -900.f })
+		{
+			const FVector P = H.Anchor + FVector(0.0, 0.0, H.bOver ? Drop * 0.7 : -Drop) + Side * Aside + Fwd * 120.0;
+			const FVector Out = P + Fwd * 1500.0 + FVector(0.0, 0.0, 350.0);
+			const float Score = ClearFor(C, P, 110.f) * 6.f + ClearFor(P, Out, 110.f) * 4.f
+				- FMath::Abs(Aside) / 700.f - FMath::Abs(Drop - BestDrop) / 900.f + (Aside * Going > 0.f ? 0.4f : 0.f);
+			if (Score > Best) { Best = Score; H.Pass = P; }
+		}
+	}
+}
+
+// Let go of a rope. If it has carried you through the bottom of the arc, you keep your speed and a bit more.
+void AGrappleRig::LetGo(int32 Index)
+{
+	if (Hooks[Index].bAttached && IsArc() && Hooks[Index].bPassed && Velocity.Z > -200.0)
+	{
+		Velocity *= FlingBoost;
+		Velocity.Z += FlingUp;
+		Pulse(Index, 0.35f);
+	}
+	ReleaseHook(Index);
 }
 
 // Let go of a hook: from now on that rope no longer holds you.
@@ -662,6 +773,7 @@ void AGrappleRig::ReleaseHook(int32 Index)
 {
 	Hooks[Index].bAttached = false;
 	Hooks[Index].bVault = false;
+	Hooks[Index].bPassed = false;
 }
 
 // =====================================================================================
@@ -910,6 +1022,7 @@ void AGrappleRig::Simulate(float Dt)
 {
 	const bool bAnyHook = Hooks[0].bAttached || Hooks[1].bAttached;
 	const FVector C = BodyCenter();   // where the body is right now
+	const bool bArc = IsArc();        // the new curved swing, or the old straight pull?
 	float StepTension[2] = {0.f, 0.f};   // how hard each rope pulls during THIS step (newtons), added up below
 
 	if (bGrounded && !bAnyHook)
@@ -935,7 +1048,7 @@ void AGrappleRig::Simulate(float Dt)
 		// SWING EXAGGERATION: while a rope is tight, add a little extra gravity, but only the
 		// part that points ALONG the swing (sideways to the rope). Pulling along the rope would
 		// just stretch it; pulling along the swing makes each arc faster and bigger.
-		if (SwingExaggeration != 1.f)
+		if (SwingExaggeration != 1.f && !bArc)
 		{
 			for (int32 i = 0; i < 2; ++i)
 			{
@@ -1005,6 +1118,8 @@ void AGrappleRig::Simulate(float Dt)
 		}
 	}
 
+	const FVector BeforeRope = Velocity;   // (comfort: used below to limit how hard the rope can push)
+
 	// Gas boost: push in the direction the camera is looking, while there's gas left.
 	if (bBurnGas && Gas > 0.f && !bGrounded)
 	{
@@ -1042,6 +1157,48 @@ void AGrappleRig::Simulate(float Dt)
 			if (D < 110.f)
 			{
 				bVaultDone[i] = true;     // arrived: let go below so you drop the last bit onto the top
+			}
+			continue;
+		}
+		if (H.bAttached && bArc && bReel[i])
+		{
+			const FVector D = C - H.Anchor;
+			const float Dist = static_cast<float>(D.Size());
+			if (i != LeadHook && Hooks[LeadHook].bAttached)
+			{
+				H.Length = FMath::Max(H.Length, Dist);   // two ropes: the newest one steers, the other pays out so they never fight
+				continue;
+			}
+			const float PassLength = FMath::Max(500.f, static_cast<float>(FVector::Dist(H.Pass, H.Anchor)));   // rope length at the bottom of the arc
+			const FVector ToPass = H.Pass - C;
+			const float Far = static_cast<float>(ToPass.Size());
+			if (!H.bPassed && (Far < 260.f || (Far < 900.f && FVector::DotProduct(ToPass, Velocity) < 0.0)))
+			{
+				H.bPassed = true;      // through the gap: now the rope swings you up the far side
+			}
+			if (!H.bPassed)
+			{
+				// THE WAY IN: pulled towards the open gap, lined up with it, sinking a little so it curves.
+				const FVector U = ToPass / FMath::Max(Far, 1.f);
+				const float Along = static_cast<float>(FVector::DotProduct(Velocity, U));
+				const float Want = FMath::Max(Along, FMath::Min(ArcTopSpeed * FMath::Lerp(0.6f, 1.f, ReelPower), 700.f + Far * 0.9f));
+				Velocity += U * FMath::Min((Want - Along) * 3.f, ArcPull * ReelPower) * Dt;
+				Velocity -= (Velocity - U * FVector::DotProduct(Velocity, U)) * FMath::Min(1.f, ArcSteer * Dt);
+				Velocity.Z += Gravity * ArcLift * Dt;
+				H.Length = FMath::Min(H.Length, FMath::Max(Dist, PassLength));
+				H.Length = FMath::Max(H.Length - 300.f * Dt, FMath::Max(PassLength, Dist - ReelStallStretch));
+				StepTension[i] += PlayerMass * ArcPull * ReelPower / 100.f;
+			}
+			else
+			{
+				// THE WAY OUT: a true swing on a rope of fixed length, kept lively, let go at the top.
+				H.Length = PassLength;
+				const FVector N = D / FMath::Max(Dist, 1.f);
+				const FVector Along = Velocity - N * FVector::DotProduct(Velocity, N);
+				if (Along.Size() < ArcKeepSpeed) Velocity += Along.GetSafeNormal() * 700.0 * Dt;
+				const FVector Flat = FVector(Velocity.X, Velocity.Y, 0.0).GetSafeNormal();
+				const bool bTop = FVector::DotProduct(N, Flat) > LetGoAt && Velocity.Z > 0.0;
+				if (H.bOver || (bAutoLetGo && bTop)) bVaultDone[i] = true;      // (let go further down, once this step is finished)
 			}
 			continue;
 		}
@@ -1086,7 +1243,8 @@ void AGrappleRig::Simulate(float Dt)
 				const float Stiff = RopeProgressiveStretch > 0.f
 					? RopeStiffness * (1.f + FMath::Square(Stretch / RopeProgressiveStretch))
 					: RopeStiffness;
-				const float Pull = Stiff * Stretch + Damping * Outward;            // spring + damper
+				float Pull = Stiff * Stretch + Damping * Outward;                  // spring + damper
+				if (bArc && !H.bVault) Pull = FMath::Min(Pull, 5200.f);            // the arc never needs a harder catch than this
 				if (Pull > 0.f)                                                     // a rope can pull, never push
 				{
 					Velocity -= N * Pull * Dt;
@@ -1098,13 +1256,23 @@ void AGrappleRig::Simulate(float Dt)
 		}
 	}
 
+	if (bArc)
+	{
+		// COMFORT: however the forces add up, the rope can't push you harder than MaxArcAccel.
+		if (bAnyHook)
+		{
+			const FVector Push = Velocity - BeforeRope;
+			Velocity = BeforeRope + Push.GetClampedToMaxSize(MaxArcAccel * Dt);
+		}
+		DodgeRock(C, Dt);
+	}
 	Velocity = Velocity.GetClampedToMaxSize(MaxSpeed);   // obey the speed limit
 	FVector NewC = C + Velocity * Dt;                    // STEP 2: where we'd end up if nothing stopped us
 
 	// STEP 3: THE ROPE'S HARD LIMIT. You can never be further than Length from the anchor
 	// (plus MaxRopeStretch when the soft rope is on). Normally the soft rope stops you well
 	// before this; it's a safety net for very hard falls.
-	const float Give = bSoftRope ? MaxRopeStretch : 0.f;
+	const float Give = bSoftRope ? (bArc ? 400.f : MaxRopeStretch) : 0.f;   // (the arc catches you more gently, so it needs more room)
 	for (int32 i = 0; i < 2; ++i)
 	{
 		const FGrappleHook& H = Hooks[i];
@@ -1134,7 +1302,11 @@ void AGrappleRig::Simulate(float Dt)
 	// Finished vaults: let go of that rope and keep only a little speed, so you land on top.
 	for (int32 i = 0; i < 2; ++i)
 	{
-		if (bVaultDone[i])
+		if (bVaultDone[i] && bArc && !Hooks[i].bVault)
+		{
+			LetGo(i);         // the top of an arc: off you go
+		}
+		else if (bVaultDone[i])
 		{
 			ReleaseHook(i);
 			Velocity *= 0.25f;
@@ -1151,6 +1323,32 @@ void AGrappleRig::Simulate(float Dt)
 		bGrounded = false;
 	}
 	MoveWithCollision(C, NewC);   // STEP 4: move, but don't pass through rocks
+}
+
+// =====================================================================================
+//  DodgeRock: look a moment ahead along your flight, and lean round any rock in the way.
+//  It turns you, it doesn't slow you: your speed stays the same.
+// =====================================================================================
+void AGrappleRig::DodgeRock(const FVector& C, float Dt)
+{
+	const float Speed = static_cast<float>(Velocity.Size());
+	if (DodgeStrength <= 0.f || bGrounded || bClimbing || Speed < 300.f || Hooks[0].bVault || Hooks[1].bVault) return;
+	const FVector Going = Velocity / Speed;
+	const float Look = FMath::Clamp(Speed * DodgeSeconds, 350.f, 1500.f);
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(GRDodge), false, this);
+	if (Pawn.IsValid()) Q.AddIgnoredActor(Pawn.Get());
+	FHitResult H;
+	if (!GetWorld()->SweepSingleByChannel(H, C, C + Going * Look, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(100.f), Q) || H.bStartPenetrating) return;
+	const FVector N = H.ImpactNormal;
+	if (N.Z > WalkableNormalZ) return;                                   // the top of something: you may land there
+	const FVector Eyes = Camera.IsValid() ? Camera->GetForwardVector() : Going;
+	if (bBoost && FVector::DotProduct(Eyes, N) < -0.8) return;           // looking right at it with Space held: you WANT the wall
+	const float Into = -static_cast<float>(FVector::DotProduct(Velocity, N));
+	if (Into <= 0.f) return;
+	const float Near = 1.3f - H.Distance / Look;                         // the closer it is, the harder the lean
+	FVector Turned = Velocity + N * Into * FMath::Min(1.f, DodgeStrength * Dt * Near) * 1.15f;
+	Turned = Turned.GetSafeNormal() * Speed;
+	Velocity += (Turned - Velocity).GetClampedToMaxSize(MaxArcAccel * (H.Distance > 250.f ? 1.f : 1.8f) * Dt);
 }
 
 // =====================================================================================
@@ -1202,6 +1400,7 @@ void AGrappleRig::MoveWithCollision(const FVector& From, const FVector& To)
 		Cur = FVector(Hit.Location) + N * 0.5f;   // stop just before the surface (0.5 cm gap)
 		// Remove the part of the speed that goes INTO the surface, so we slide instead of sticking.
 		const float Vn = FVector::DotProduct(Velocity, N);
+		const float SpeedBefore = static_cast<float>(Velocity.Size());
 		if (Vn < 0.f)
 		{
 			Velocity -= N * Vn;
@@ -1212,7 +1411,13 @@ void AGrappleRig::MoveWithCollision(const FVector& From, const FVector& To)
 		{
 			WallNormal = N;
 			WallContactTime = World->GetTimeSeconds();
-			if (!bClimbing && Vn < -500.f)
+			if (IsArc() && !bClimbing && Vn < 0.f && !bBoost)
+			{
+				// 31 Dec: brush along the rock and keep most of your speed, instead of bouncing back.
+				const FVector Slide = Velocity.GetSafeNormal();
+				Velocity = Slide * FMath::Max(static_cast<float>(Velocity.Size()), SpeedBefore * 0.8f) + N * 120.f;
+			}
+			else if (!bClimbing && Vn < -500.f)
 			{
 				Velocity += N * (-Vn) * WallBounce;
 			}
@@ -2033,8 +2238,80 @@ void AGrappleRig::AutoPilot(float Dt, bool (&bHookDown)[2])
 	if (Camera.IsValid()) Camera->SetRelativeRotation(FRotator(DesktopPitch, 0.f, 0.f));
 }
 
-static FAutoConsoleCommandWithWorldAndArgs GRAutoCmd(TEXT("gr.Auto"), TEXT("gr.Auto 1 or 0: the autopilot swings for you"),
+// =====================================================================================
+//  THE PRETEND PLAYER (gr.Auto 2): tests how the swing feels for somebody who isn't good at it.
+//  It aims a bit wrong, reacts late and hangs on for 2 to 4 seconds. No jets, no steering help.
+// =====================================================================================
+void AGrappleRig::TestPlayer(float Dt, bool (&bHookDown)[2])
+{
+	const FVector C = BodyCenter();
+	Gas = GasMax;                                      // this is a test of the swing, not of the fuel
+	bReel[0] = bReel[1] = true;
+	bBoost = false;
+	bHookDown[0] = bHookDown[1] = false;
+	FVector Ahead = FVector::ZeroVector; int32 Num = 0; FVector FarOne = C + FVector(3000.0, 0.0, 0.0); double FarX = 1e12;
+	const FAnchor* Pick = nullptr; float Best = 1e9f;
+	const FVector Look = FRotator(DesktopPitch, DesktopYaw, 0.f).Vector();
+	for (const FAnchor& A : Anchors)
+	{
+		if (!A.Actor.IsValid()) continue;
+		const FVector D = A.Centre - C;
+		if (D.X > 800.0 && D.X < 5500.0) { Ahead += A.Centre; ++Num; }
+		else if (D.X >= 5500.0 && D.X < FarX) { FarX = D.X; FarOne = A.Centre; }
+		const bool bCave = A.Actor->ActorHasTag(FName(TEXT("GRCave")));
+		if ((D.X < 700.0 && !(bCave && D.X > -A.Radius * 0.6)) || D.Size() > (bCave ? 9000.0 : 4500.0)) continue;
+		const FVector U = D.GetSafeNormal();
+		const float Score = FMath::Acos(FMath::Clamp(static_cast<float>(FVector::DotProduct(U, FVector(Look.X, Look.Y, 0.0).GetSafeNormal() * 0.9 + FVector(0.0, 0.0, 0.43))), -1.f, 1.f)) + FMath::Abs(static_cast<float>(D.Size()) - 2300.f) / 3500.f + FMath::FRand() * 0.35f;
+		if (Score < Best) { Best = Score; Pick = &A; }
+	}
+	Ahead = Num > 0 ? Ahead / Num : FarOne;
+	const FRotator Way = (Ahead - C).Rotation();
+	DesktopYaw += FMath::FindDeltaAngleDegrees(DesktopYaw, FMath::Clamp(static_cast<float>(Way.Yaw), -55.f, 55.f)) * FMath::Clamp(2.f * Dt, 0.f, 1.f);
+	DesktopPitch += (FMath::Clamp(static_cast<float>(Way.Pitch) * 0.6f, -12.f, 15.f) - DesktopPitch) * FMath::Clamp(2.f * Dt, 0.f, 1.f);
+	Pawn->SetActorRotation(FRotator(0.f, DesktopYaw, 0.f));
+	if (Camera.IsValid()) Camera->SetRelativeRotation(FRotator(DesktopPitch, 0.f, 0.f));
+	MoveInput = FRotator(0.f, DesktopYaw, 0.f).Vector();   // just holds W
+
+	bool bHanging = false;
+	for (int32 i = 0; i < 2; ++i)
+	{
+		if (!Hooks[i].bAttached) continue;
+		AutoHold += Dt;
+		if (AutoHold > TestHold) AutoWait = FMath::FRandRange(0.2f, 0.5f);
+		else { bHookDown[i] = true; bHanging = true; }
+	}
+	if (bHanging) return;
+	AutoWait -= Dt;
+	if (AutoWait <= 0.f && Pick)
+	{
+		AutoAim = Pick->Centre + FMath::VRand() * Pick->Radius * FMath::FRandRange(0.f, 0.7f);
+		FVector In, Out;
+		if (CaveDoors(Pick->Actor.Get(), In, Out))   // a cave: a person aims at its entrance, then at the roof once inside
+		{
+			AutoAim = (C.X < In.X - 300.0 ? In + FVector(0.0, 0.0, 900.0) : C + (Out - C).GetSafeNormal() * 1700.0 + FVector(0.0, 0.0, 1300.0)) + FMath::VRand() * 300.0;
+		}
+		bHookDown[AutoHand] = true;
+		AutoHand = 1 - AutoHand;
+		AutoWait = FMath::FRandRange(0.2f, 0.45f);
+		AutoHold = 0.f;
+		TestHold = FMath::FRandRange(2.f, 4.f);
+	}
+	if (bGrounded) { Velocity.Z = JumpSpeed; bGrounded = false; }
+}
+
+// gr.OldSwing 1 = the straight pull from before, 0 = the arc swing. For comparing the two.
+static FAutoConsoleCommandWithWorldAndArgs GROldSwingCmd(TEXT("gr.OldSwing"), TEXT("gr.OldSwing 1: the old straight pull. 0: the arc swing"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
-		for (TActorIterator<AGrappleRig> It(World); World && It; ++It) It->SetAutoPilot(Args.Num() == 0 || FCString::Atoi(*Args[0]) != 0);
+		for (TActorIterator<AGrappleRig> It(World); World && It; ++It) It->bArcSwing = Args.Num() > 0 && FCString::Atoi(*Args[0]) == 0;
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GRAutoCmd(TEXT("gr.Auto"), TEXT("gr.Auto 1: the autopilot swings for you. 2: a clumsy pretend player, for testing. 0: off"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		for (TActorIterator<AGrappleRig> It(World); World && It; ++It) 
+		{
+			const int32 Mode = Args.Num() ? FCString::Atoi(*Args[0]) : 1;
+			if (Mode == 2) It->SetTestPlayer(); else It->SetAutoPilot(Mode != 0);
+		}
 	}));

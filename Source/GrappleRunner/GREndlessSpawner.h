@@ -80,6 +80,14 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Endless") FVector2D AnchorSize = FVector2D(500.f, 850.f);      // rock width in cm (was 2.5-4.5 m)
 	UPROPERTY(EditAnywhere, Category = "Endless") float SideRockChance = 0.85f;  // chance of an extra rock off to one side, for choice
 	UPROPERTY(EditAnywhere, Category = "Endless") float HighRockChance = 0.4f;   // chance of a higher rock above the line
+	// AN OPEN LANE (31 Dec 2026). The rocks are 5 to 8.5 m wide but stood only 3 to 6.5 m apart, right
+	// on your flight line: a wall. Now they take turns: one left, one right, one high overhead, and
+	// the middle stays open. Untick for the old layout.
+	UPROPERTY(EditAnywhere, Category = "Endless") bool bOpenLane = true;
+	UPROPERTY(EditAnywhere, Category = "Endless") FVector2D LaneSpacing = FVector2D(650.f, 1000.f);   // cm from one rock to the next along the route
+	UPROPERTY(EditAnywhere, Category = "Endless") FVector2D LaneHalfWidth = FVector2D(420.f, 800.f);  // open air between the middle of the route and a rock's near side
+	UPROPERTY(EditAnywhere, Category = "Endless") FVector2D LaneSideHeight = FVector2D(1500.f, 2200.f);
+	UPROPERTY(EditAnywhere, Category = "Endless") FVector2D LaneHighHeight = FVector2D(2500.f, 3000.f);
 	// Gas canisters: the fuel you slice to keep going.
 	UPROPERTY(EditAnywhere, Category = "Endless") float OrbTrailChance = 0.5f;   // chance of a trail of loot orbs in a gap
 	UPROPERTY(EditAnywhere, Category = "Endless") FIntPoint PodsPerGap = FIntPoint(2, 3);   // glowing canisters in each gap (Grey: more of them)

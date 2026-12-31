@@ -134,6 +134,17 @@ void AGREndlessSpawner::BeginPlay()
 
 	// No paper in any level (Grey, 20 Dec 2026): swap every open-shell / flat piece for a
 	// solid one, in whatever level this spawner is in, before anything else happens.
+	// GHOST SHEETS (31 Dec 2026): old mist and cloud layers are huge flat sheets. If one is ever left
+	// solid, you'd bounce off thin air. So anything over 20 m wide and paper thin can't be touched.
+	for (TActorIterator<AStaticMeshActor> Sheet(GetWorld()); Sheet; ++Sheet)
+	{
+		UStaticMeshComponent* Flat = Sheet->GetStaticMeshComponent();
+		const UStaticMesh* Shape = Flat ? Flat->GetStaticMesh() : nullptr;
+		if (!Shape || Sheet->ActorHasTag(FName(TEXT("GRLake")))) continue;
+		const FVector Half = Shape->GetBounds().BoxExtent * Flat->GetComponentScale().GetAbs();
+		if (Half.GetMin() < 1.0 && Half.GetMax() > 1000.0) Flat->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
 		if (*It != this)
@@ -533,7 +544,31 @@ void AGREndlessSpawner::BuildChunk()
 	{
 		Later([this, Chunk, At, Width] { AddAnchorRock(Pick(RockMeshes), At, Width, *Chunk); });
 	};
-	for (float T = Rng.FRandRange(AnchorSpacing.X, AnchorSpacing.Y); T < Span - 600.f; T += Rng.FRandRange(AnchorSpacing.X, AnchorSpacing.Y))
+	float LaneSide = Rng.FRand() < 0.5f ? -1.f : 1.f;
+	int32 LaneTurn = 0;
+	for (float T = Rng.FRandRange(500.f, 900.f); bOpenLane && T < Span - 500.f; T += Rng.FRandRange(LaneSpacing.X, LaneSpacing.Y))
+	{
+		if (bCave && T > Span * CaveFrom - 300.f && T < Span * CaveTo + 300.f)
+		{
+			continue;   // the cave's ceiling gives the hooks here
+		}
+		const FVector Line = FMath::Lerp(Before, Top, T / Span);
+		const float Width = Rng.FRandRange(AnchorSize.X, AnchorSize.Y);
+		if (LaneTurn++ % 3 == 2)
+		{
+			Rock(Line + FVector(0.f, Rng.FRandRange(-350.f, 350.f), Rng.FRandRange(LaneHighHeight.X, LaneHighHeight.Y)), Width);   // high overhead: a long, slow swing
+		}
+		else
+		{
+			Rock(Line + FVector(0.f, LaneSide * (Width * 0.5f + Rng.FRandRange(LaneHalfWidth.X, LaneHalfWidth.Y)), Rng.FRandRange(LaneSideHeight.X, LaneSideHeight.Y)), Width);
+			LaneSide = -LaneSide;   // left, right, left, right
+		}
+		if (Rng.FRand() < SideRockChance * 0.6f)   // another one further out: a choice of line, and something to look at
+		{
+			Rock(Line + FVector(Rng.FRandRange(-200.f, 200.f), -LaneSide * Rng.FRandRange(1500.f, 2100.f), Rng.FRandRange(1300.f, 2400.f)), Rng.FRandRange(AnchorSize.X, AnchorSize.Y) * 0.85f);
+		}
+	}
+	for (float T = Rng.FRandRange(AnchorSpacing.X, AnchorSpacing.Y); !bOpenLane && T < Span - 600.f; T += Rng.FRandRange(AnchorSpacing.X, AnchorSpacing.Y))
 	{
 		if (bCave && T > Span * CaveFrom - 300.f && T < Span * CaveTo + 300.f)
 		{

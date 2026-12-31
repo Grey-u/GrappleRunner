@@ -80,6 +80,10 @@ struct FGrappleHook
 	// pulls you up and over so you land on its top (VaultTarget = a point just above the top).
 	bool bVault = false;
 	FVector VaultTarget = FVector::ZeroVector;
+	// THE ARC (31 Dec): the open spot beside or under the rock that this swing carries you through.
+	FVector Pass = FVector::ZeroVector;
+	bool bPassed = false;                     // have we been through it yet? (then you're on the way up the other side)
+	bool bOver = false;                       // the hook is lower than you: go over it instead of under it
 };
 
 // UCLASS() tells Unreal "this is a type of object you should know about" - so it shows up
@@ -149,6 +153,28 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Grapple|Comfort") float VignetteFullSpeed = 3500.f;   // ...strongest here
 	UPROPERTY(EditAnywhere, Category = "Grapple|Comfort") float VignetteStrength = 1.4f;      // 0 = none, 0.4 = normal camera, 2 = strong tunnel
 	void UpdateComfort(float DeltaSeconds);
+
+	// ---- The arc swing (31 Dec 2026) ----
+	// WHY: the hook used to winch you in a straight line AT the rock. In Grey's own recordings,
+	// 56% of the hooks held for more than 1.2 seconds ended with hitting it. Now the game looks
+	// for open air under or beside the hook, and the rope carries you through THAT in a curve, up
+	// the far side, and lets go at the top so you fly on. Tested first in Tools/swing_model.py.
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") bool bArcSwing = true;           // untick for the old straight pull (console: gr.OldSwing 1)
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float ArcTopSpeed = 2300.f;      // the rope speeds you up to this (cm/s)
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float ArcPull = 1700.f;          // how hard it pulls you along
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float ArcSteer = 2.6f;           // how firmly it lines you up with the open way through
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float ArcLift = 0.55f;           // how much of gravity the rope carries on the way in (1 = you don't sink at all)
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float ArcKeepSpeed = 1500.f;     // on the way up the far side, don't get slower than about this
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") bool bAutoLetGo = true;          // let go by itself at the top of the arc (letting go early yourself always works)
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float LetGoAt = 0.45f;           // how far past the hook that is: 0 = right underneath, 1 = level with it
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float FlingBoost = 1.06f;        // letting go past the bottom keeps your speed, and a little more
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float FlingUp = 260.f;           // plus this much upwards
+	// Leaning round rock: the game looks this many seconds ahead and bends your flight round anything
+	// in the way. It never stops you landing ON something, or climbing (look at the wall and hold Space / A).
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float DodgeSeconds = 0.75f;
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float DodgeStrength = 7.f;       // 0 = off
+	// Comfort: nothing the rope does may push you harder than this (cm/s^2; 981 = 1 g).
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float MaxArcAccel = 4200.f;
 
 	// ---- Swing feel ----
 	// Exaggerates the swing slightly, like a superhero game: while a rope is tight, gravity
@@ -337,7 +363,10 @@ public:
 	FVector GetBodyVelocity() const { return Velocity; }
 	// AUTOPILOT (for filming and for testing the route): picks rocks ahead, aims, fires, lets go.
 	// Console: gr.Auto 1 to start, gr.Auto 0 to stop. Desktop only.
-	void SetAutoPilot(bool bOn) { bAutoPilot = bOn; }
+	void SetAutoPilot(bool bOn) { bAutoPilot = bOn; bTestPlayer = false; }
+	// gr.Auto 2: a clumsy pretend PLAYER for testing. It only presses keys, aims a bit wrong and
+	// hangs on too long. No help from the jets, so it shows what the swing itself does.
+	void SetTestPlayer() { bAutoPilot = bTestPlayer = true; }
 	const TArray<TWeakObjectPtr<class AGRVine>>& GetVines() const { return Vines; }
 	// Desktop: with a weapon out, the mouse buttons fire and aim, so the hooks move to Q and E.
 	// With empty hands (weapon put away), the mouse buttons fire the hooks again.
@@ -364,6 +393,16 @@ protected:
 
 private:
 	bool bAutoPilot = false;
+	bool bTestPlayer = false;
+	void TestPlayer(float DeltaSeconds, bool (&bHookDown)[2]);
+	float TestHold = 0.f;                                             // how long the pretend player hangs on this time
+	int32 LeadHook = 0;                                               // the hook fired last: that one steers the arc
+	float ClearFor(const FVector& From, const FVector& To, float Radius) const;    // 0..1: how much of this way is open air
+	void DodgeRock(const FVector& C, float Dt);                       // leans you round rock in your way
+	static bool CaveDoors(const AActor* Cave, FVector& OutIn, FVector& OutOut);   // a cave's mouth and main exit
+	void ChooseArc(int32 Index, const AActor* Bitten);                                      // finds the open way past the hook
+	void LetGo(int32 Index);                                          // releases a hook, with the fling if you've earned it
+	bool IsArc() const { return bArcSwing && TestTimeLeft <= 0.f; }   // the old scripted tests still measure the old pull
 	int32 AutoHand = 0;            // which hook fires next (they take turns)
 	float AutoHold = 0.f;          // seconds on this rope
 	float AutoWait = 0.5f;         // short pause between letting go and the next shot
@@ -492,7 +531,7 @@ private:
 	void SaveTelemetry();                             // write the spreadsheet to Saved/Tests/
 
 	void GetAim(int32 Index, FVector& OutStart, FVector& OutDir) const;   // where a hand is pointing
-	bool FindTarget(int32 Index, FVector& OutPoint) const;               // what a hook would hit
+	bool FindTarget(int32 Index, FVector& OutPoint, AActor** OutActor = nullptr) const;               // what a hook would hit
 	FVector HandPosition(int32 Index) const;                             // where the rope starts
 	FVector BodyCenter() const { return BodyPos + FVector(0.f, 0.f, BodyHalfHeight); } // middle of the body (feet + half height)
 
