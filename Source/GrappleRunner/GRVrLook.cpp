@@ -18,6 +18,9 @@
 #include "Camera/CameraComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GRArsenal.h"
+#include "GRRushers.h"
+#include "Engine/StaticMesh.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Containers/Ticker.h"         // "do this in 20 seconds"
 #include "Engine/GameViewportClient.h"
 #include "GRPortalGate.h"
@@ -97,6 +100,31 @@ namespace GRSelfTest
 	}
 	static UWorld* Level() { return GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr; }
 	static void Say(const TCHAR* Command) { if (UWorld* W = Level()) GEngine->Exec(W, Command); }
+
+	// Lists everything squashed to nothing. Unreal can't work with such an object and writes an error about it in every single frame.
+	static void NameSquashed()
+	{
+		TMap<FString, int32> Found;
+		auto Flat = [](const FVector& S) { return S.GetAbsMin() < 0.0005; };
+		for (TObjectIterator<UStaticMeshComponent> It; It; ++It)
+		{
+			if (!It->IsRegistered() || It->GetWorld() != Level()) continue;
+			const FString Name = FString::Printf(TEXT("%s / %s / %s%s"), *GetNameSafe(It->GetOwner() ? It->GetOwner()->GetClass() : nullptr), *It->GetName(), *GetNameSafe(It->GetStaticMesh()), It->bHiddenInGame ? TEXT(" (hidden)") : TEXT(""));
+			if (Flat(It->GetComponentScale())) ++Found.FindOrAdd(Name + TEXT(" scale ") + It->GetComponentScale().ToString());
+			if (const UInstancedStaticMeshComponent* Many = Cast<UInstancedStaticMeshComponent>(*It))
+			{
+				for (int32 k = 0; k < Many->GetInstanceCount(); ++k)
+				{
+					FTransform T;
+					if (Many->GetInstanceTransform(k, T, true) && Flat(T.GetScale3D())) ++Found.FindOrAdd(Name + TEXT(" copies"));
+				}
+			}
+			if (It->GetStaticMesh() && It->GetStaticMesh()->GetBounds().BoxExtent.GetMax() < 0.001) ++Found.FindOrAdd(Name + TEXT(" empty model"));
+		}
+		for (const auto& F : Found) UE_LOG(LogTemp, Display, TEXT("SQUASHED %d x %s"), F.Value, *F.Key);
+		UE_LOG(LogTemp, Display, TEXT("SQUASHED list done, %d kinds"), Found.Num());
+	}
+
 	static bool GOutside = false;                       // is the outside camera on (gr.BodyShots)
 	static FVector GOutsideAt = FVector::ZeroVector;    // where it floats, seen from you: ahead, right, up (cm)
 	static TWeakObjectPtr<ACameraActor> GOutsideCam;
@@ -174,7 +202,9 @@ static FAutoConsoleCommand GRBodyShotsCmd(TEXT("gr.BodyShots"), TEXT("gr.BodySho
 	{
 		using namespace GRSelfTest;
 		auto Look = [](float Pitch) { return [Pitch]() { if (UWorld* W = Level()) for (TActorIterator<AGrappleRig> It(W); It; ++It) { It->SetLook(0.f, Pitch); It->LookExtra = Pitch; } }; };
-		auto Photo = []() { FScreenshotRequest::RequestScreenshot(false); };
+		// Saving a picture makes one very slow frame, so the next head turn and the next photo can land in the same frame, before the arms have followed.
+		// That gave photos of blades without hands. So each photo waits two more frames.
+		auto Photo = []() { FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([N = 0](float) mutable { if (++N < 3) return true; FScreenshotRequest::RequestScreenshot(false); return false; })); };
 		auto Slash = [](bool bBoth) { return [bBoth]() { if (UWorld* W = Level()) for (TActorIterator<AGRArsenal> It(W); It; ++It) It->TestSlash(bBoth); }; };
 		auto Outside = [](bool bOn, const FVector& Where) { return [bOn, Where]() { GOutside = bOn; GOutsideAt = Where; }; };
 		float T = 7.f;
@@ -225,7 +255,38 @@ static FAutoConsoleCommand GRBodyShotsCmd(TEXT("gr.BodyShots"), TEXT("gr.BodySho
 		for (int32 k = 0; k < 5; ++k) After(T + 0.6f + k * 0.5f, Photo);                                                // 16 to 20: flying, from the side
 		After(T + 3.2f, Outside(true, FVector(330.f, 120.f, -60.f)));
 		After(T + 3.8f, Photo); After(T + 4.4f, Photo);                                                                 // 21 and 22: flying, from the front
+		After(T + 4.7f, []() { NameSquashed(); });
+		After(T + 4.8f, []() { NoteLoaded(); });                                                                       // so the standalone game packs the rifles too
 		After(T + 5.2f, []() { Finish(); });
+	}));
+
+// The birds: fly for 75 seconds, slash whenever one is about to arrive, take pictures, and write down how many broke and how many got past.
+static float GSlashWait = 0.f, GBirdClock = 0.f, GBirdPhoto = 0.f;
+static FAutoConsoleCommand GRBirdTestCmd(TEXT("gr.BirdTest"), TEXT("gr.BirdTest: fights the birds by itself for 75 seconds, then quits"),
+	FConsoleCommandDelegate::CreateLambda([]()
+	{
+		using namespace GRSelfTest;
+		After(6.f, []() { Fly(); });
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float Dt)
+		{
+			GBirdClock += Dt; GSlashWait -= Dt; GBirdPhoto -= Dt;
+			UWorld* W = Level();
+			if (!W) return true;
+			for (TActorIterator<AGRRushWaves> It(W); It; ++It)
+			{
+				It->StartNow();
+				const float Near = It->GetNearest();
+				if (Near < 0.9f && Near > 0.3f && GBirdPhoto <= 0.f) { FScreenshotRequest::RequestScreenshot(false); GBirdPhoto = 5.f; }
+				if (Near < 0.1f && GSlashWait <= 0.f)
+				{
+					for (TActorIterator<AGRArsenal> A(W); A; ++A) A->TestSlash(true);
+					GSlashWait = 0.3f;
+				}
+				if (GBirdClock > 75.f) { UE_LOG(LogTemp, Display, TEXT("BIRD TEST: %d broken, %d got past, best streak %d"), It->BrokenThisRun, It->MissedThisRun, It->BestStreak); NoteLoaded(); Finish(); return false; }
+			}
+			if (GBirdClock > 90.f) { UE_LOG(LogTemp, Display, TEXT("BIRD TEST: no birds in this level")); Finish(); return false; }
+			return true;
+		}));
 	}));
 
 static FAutoConsoleCommand GRPortalTestCmd(TEXT("gr.PortalTest"), TEXT("gr.PortalTest: walks you through the portal"),

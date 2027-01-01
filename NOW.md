@@ -4,19 +4,23 @@ Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grap
 
 ## 1 Jan: what Grey wants next (her words: realism, orbs, biomes, enemies, loot, achievements)
 Order: 1. gas plants instead of orbs, 2. regions (the change happens in a cave, every 500 m) and no more flat white sky, 3. enemies, 4. loot you keep, 5. achievements. Pictures after each.
-- **Birds that fly at you, like Beat Saber (Grey's idea):** `GRRushers.h/.cpp`. WRITTEN, NOT COMPILED, NOT RUN. Needs `Scripts/import_plants_enemies.py` first (the Shard model).
+- **Birds that fly at you, like Beat Saber (Grey's idea):** `GRRushers.h/.cpp`. WORKS in the standalone game on the monitor, not tried in VR. `gr.BirdTest` fights them by itself: 30 broken, 15 got past in 75 seconds.
+  - **Not good enough yet:** the wings look like sticks and they're too dark to spot against rock. Needs fuller wings and a glow.
+  - Waves only START in open air, but the birds can still meet you inside a cave.
 - **The giants' hall (Grey's idea, replaces the spider boss):** 2 or 3 giant trolls in a huge cave. Swing round them, cut a heel so one drops to its knees, then the back of the neck. Timed.
   - Hall model MADE: `Art/Caves/v3/SM_GR_Cave_Hall.fbx` (scale 2 in the game: about 120 m across, markers Giant_0 to Giant_2 on the floor, pillars to hook). NOT in Unreal.
   - For the code: don't tag it GRCave. That tag makes the rope carry you straight along the tunnel, and here you must be free to circle. It needs its own, longer gap in the spawner.
   - The Warden (`SK_GR_Warden`, glowing split on the neck) stands in until Grey has a troll she likes. Fight code not written yet.
-- **KEEP ParagonProps in Content.** The Bright Wall region is planned with those white and gold towers. It was on the "unused" list: do NOT delete it. The rest of the approved list (about 8.6 GB) may go, except ParagonKwang.
+- **Unused packs DELETED** (Grey said yes): 1,435 files, 5.5 GB, after the full package was built and played without them. ParagonProps stays: the Bright Wall region needs it. So does ParagonKwang.
+- **THE RIFLES CAN'T GO IN ANYTHING WE SHOW OR SHARE.** They are fan rips of Valorant skins (Kuronami, Araxys) from Sketchfab. Waiting for Grey: take them out, or replace them. Don't fix the first rifle (only its magazine shows), it's going anyway. The hip gear and blades came from a Sketchfab "ODM gear" model: check its licence too.
 
 ## 1 Jan, afternoon: one whole body. WORKS ON THE MONITOR, NOT TRIED IN VR
 - `GRPlayerBody.h/.cpp` poses it, `GrappleRig::SetUpPerson` makes it, `GRArsenal::UpdateHands` tells it where the blade handles are.
 - Numbers to play with are at the bottom of `GRPlayerBody.h` (ElbowOut, LegSpring, LegDamping, HeadForward, GripLean).
 - Look at it again: `Tools/0i_Body_Photos_Standalone.bat`, then `python Scripts/contact_sheet.py 29`. Code changes only, about 1 minute. NOT while another Unreal is open: there isn't enough memory for both.
-- `bWholePerson` and `PersonScale` aren't editor settings yet: new settings on the rig need a full package first (the packaged levels are saved against the old list).
-- **Next:** full package; the rifles are missing pieces in the standalone game (the packing list was made without drawing them); rifles should use this body's arms too; swap in Grey's avatar when it's ready.
+- Full package made on 1 Jan, 14:54. Speed for two eyes with the whole body: run 91 frames a second, hub 110. Portal works. 5 minutes of play: no falls, no crash.
+- **Next:** swap in Grey's avatar when it's ready. Try it in VR.
+- **Known:** the standalone game writes "trying to invert a NIL matrix" in its log every frame. It did that before today too. Not found yet: no static model has zero size (`SQUASHED` in the log lists them).
 - **GitHub history was cleaned on 1 Jan (Grey said yes).** Old copies of the repo must not be pushed: `git fetch github && git reset --hard github/body-and-harness` first.
 
 ## 1 Jan, overnight: it runs without Unreal. NEXT: GREY TRIES IT IN VR

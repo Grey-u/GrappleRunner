@@ -273,8 +273,8 @@ public:
 	// 165 cm eye height; adjust if your shoulders show in front of the camera.
 	UPROPERTY(EditAnywhere, Category = "Grapple|Body") float BodyScale = 0.85f;
 	// One whole person, whose own hands hold the blades (1 Jan 2027). Off = the old way: legs only, with separate gloves.
-	bool bWholePerson = true;
-	float PersonScale = 0.97f;    // his size: at 1 he is 186 cm tall
+	UPROPERTY(EditAnywhere, Category = "Grapple|Body") bool bWholePerson = true;
+	UPROPERTY(EditAnywhere, Category = "Grapple|Body") float PersonScale = 0.97f;    // his size: at 1 he is 186 cm tall
 	// The grapple harness v2 (Art/Harness/make_harness.py): a real climbing harness with
 	// ODM gear on it, in three pieces so each follows the bone it's strapped to.
 	//   Waist piece -> hip bone: belt, buckle, belay loop, gas engine box, two cable launchers.

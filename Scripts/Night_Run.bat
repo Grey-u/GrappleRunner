@@ -66,6 +66,10 @@ echo !TIME! GAME endless>> %LOG%
 start /wait "" %GAME% L_EndlessRun -nohmd -windowed -resx=1920 -resy=1080 -novsync -unattended -log=GameEndless.log -ExecCmds="gr.VrTest 0"
 echo !TIME! GAME portal>> %LOG%
 start /wait "" %GAME% L_Hub -nohmd -windowed -resx=1920 -resy=1080 -novsync -unattended -log=GamePortal.log -ExecCmds="gr.PortalTest"
+echo !TIME! GAME body>> %LOG%
+start /wait "" %GAME% L_EndlessRun -nohmd -windowed -resx=1600 -resy=900 -unattended -log=Body.log -ExecCmds="gr.BodyShots"
+echo !TIME! GAME birds>> %LOG%
+start /wait "" %GAME% L_EndlessRun -nohmd -windowed -resx=1600 -resy=900 -unattended -log=Birds.log -ExecCmds="gr.BirdTest"
 echo !TIME! GAME soak>> %LOG%
 start /wait "" %GAME% L_EndlessRun -nohmd -windowed -resx=1920 -resy=1080 -novsync -unattended -log=GameSoak.log -ExecCmds="gr.VrLook 1, gr.Soak 5"
 echo !TIME! ALL DONE>> %LOG%

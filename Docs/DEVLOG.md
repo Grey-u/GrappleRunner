@@ -673,3 +673,10 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Casting photos** work: four people per start of Unreal, because all 29 in one go filled the memory and crashed it. The lamps are still a little too bright on pale skin.
 - **VR video:** two eyes 6.4 cm apart, five square pictures each, bent into a half-sphere by FFmpeg. First try showed the joins because every square chose its own brightness; now one brightness is measured and locked for all of them.
 - **Lesson:** an unanswered "Restore Packages" pop-up blocked Unreal for an hour. Scripts now start it with `-unattended`.
+
+## 1 Jan 2027, afternoon: the birds fly, and 5.5 GB lighter
+- **Full package with the new body.** 91 frames a second in the run and 110 in the load-in area, drawn for two eyes on the monitor.
+- **Birds that fly at you** (`GRRushers`): the first test said "29 broken" and I nearly called it done. Then I looked at the photos and there was no bird in any of them. They were the size of a crumb, because the model and its animation were saved in different units. Now the code measures the bones and scales the bird itself. Lesson: a number can be right while the game is wrong, so look at the picture too.
+- **Blades without hands in a few photos:** that was the camera test, not the game. Saving a photo makes one slow frame, so the head turned and the picture was taken before the arms had followed. The test waits two frames now.
+- **Deleted 1,435 files nothing used** (5.5 GB). First moved out of the project, then the whole game was built and played without them, and only then deleted.
+- **Found:** the two rifles are copies of Valorant skins. They can't be in a game we show or sell.

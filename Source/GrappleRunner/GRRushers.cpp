@@ -23,6 +23,7 @@ namespace
 		FVector(95.0, -45.0, 25.0),       // 2: high left
 		FVector(95.0, 45.0, 25.0),        // 3: high right
 		FVector(100.0, 0.0, -10.0) };     // 4: straight at you (either blade)
+	constexpr double Wingspan = 150.0;    // how wide a bird should be in the game (cm)
 	constexpr int32 Both = 5;             // left and right together: the cross-cut
 
 	// Short tunes. Each number is a lane, one per beat, -1 is a rest. Later ones are harder.
@@ -51,12 +52,22 @@ void AGRRusher::Begin(AGrappleRig* InRig, AGRRushWaves* InWaves, const FVector& 
 	Lane = InLane;
 	Away = SecondsAway;
 	Bird->SetSkeletalMeshAsset(LoadObject<USkeletalMesh>(nullptr, BirdMesh));
-	Bird->SetWorldScale3D(FVector(Size));
+	Bird->SetWorldScale3D(FVector::OneVector);
 	if (UAnimSequence* Flap = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/GrappleRunner/Enemies/Shards/SK_Shard_Anim.SK_Shard_Anim"), nullptr, LOAD_NoWarn | LOAD_Quiet))
 	{
 		Bird->PlayAnimation(Flap, true);
 		Bird->SetPlayRate(1.5f);
 	}
+	// HOW BIG IS IT? The first version flew at you the size of a crumb, because the model and its animation were saved in different
+	// units. So don't trust the file: measure how far apart its bones really are, then scale it to the size we want.
+	Bird->RefreshBoneTransforms();
+	FBox Bones(ForceInit);
+	for (int32 i = 0; i < Bird->GetNumBones(); ++i) Bones += Bird->GetBoneLocation(Bird->GetBoneName(i), EBoneSpaces::ComponentSpace);
+	const double Wide = Bones.IsValid ? Bones.GetSize().GetMax() : 0.0;
+	const double Fit = Wide > 0.001 ? Wingspan / (Wide * 1.25) : Size;      // the feathers reach a bit further than the last bone
+	Bird->SetWorldScale3D(FVector(Fit));
+	static bool bSaid = false;
+	if (!bSaid) { bSaid = true; UE_LOG(LogTemp, Display, TEXT("BIRD SIZE: %d bones, %.3f cm between the furthest, file says %s, so scaled %.1f times"), Bird->GetNumBones(), Wide, Bird->GetSkeletalMeshAsset() ? *Bird->GetSkeletalMeshAsset()->GetBounds().BoxExtent.ToString() : TEXT("nothing"), Fit); }
 	Tick(0.f);      // stand in the right place before it is first drawn
 }
 
@@ -159,8 +170,8 @@ void AGRRushWaves::Tick(float DeltaSeconds)
 	{
 		if (Flying > 0) return;
 		Quiet += DeltaSeconds;
-		const bool bFar = Eyes.X - StartX > FirstWaveAt, bSwinging = !Rig->IsGrounded() && Going.Size() > 600.0;
-		if (bFar && bSwinging && Quiet > RestSeconds)
+		const bool bFar = bHurry || Eyes.X - StartX > FirstWaveAt, bSwinging = !Rig->IsGrounded() && Going.Size() > 600.0;
+		if (bFar && bSwinging && Quiet > (bHurry ? 1.5f : RestSeconds))
 		{
 			// Only with open air ahead. In a cave, or behind a rock, you wouldn't see them coming.
 			FHitResult Hit;
@@ -183,6 +194,13 @@ void AGRRushWaves::Tick(float DeltaSeconds)
 		NextNote += FMath::Lerp(Beat, FastestBeat, Faster);
 		if (Notes.Num() == 0) Quiet = 0.f;
 	}
+}
+
+float AGRRushWaves::GetNearest() const
+{
+	float Best = 99.f;
+	for (TActorIterator<AGRRusher> It(GetWorld()); It; ++It) Best = FMath::Min(Best, It->GetAway());
+	return Best;
 }
 
 void AGRRushWaves::OneLess()
@@ -212,6 +230,7 @@ void AGRRushWaves::Missed()
 {
 	Streak = 0;
 	++LostInWave;
+	++MissedThisRun;
 	if (Rig.IsValid()) Rig->AddGas(-GasLostPerMiss);
 	OneLess();
 }

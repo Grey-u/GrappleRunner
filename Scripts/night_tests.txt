@@ -1,2 +1,4 @@
-L_Hub|gr.VrTest 1
+L_EndlessRun|gr.BodyShots
+L_EndlessRun|gr.BirdTest
 L_EndlessRun|gr.VrTest 1
+L_Hub|gr.VrTest 1

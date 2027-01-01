@@ -15,7 +15,8 @@ try:
     for n in sorted(names):
         if "/GrappleRunner/Avatar" in n or "/Maps/" in n or n.endswith("/") or "/CookList/" in n: continue      # the avatar is another job, still being made
         a = eal.load_asset(n) if eal.does_asset_exist(n) else None
-        if a and not isinstance(a, (unreal.World, unreal.Blueprint)): things.append(a)
+        if isinstance(a, unreal.AnimBlueprint): things.append(a.generated_class())      # what moves the rifle's arms. The game only needs the finished class, not the drawing of it
+        elif a and not isinstance(a, (unreal.World, unreal.Blueprint)): things.append(a)
         elif not a: missing.append(n)
     d = "/Game/GrappleRunner/CookList/DA_CookList"
     asset = eal.load_asset(d) if eal.does_asset_exist(d) else None

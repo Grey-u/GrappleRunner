@@ -38,6 +38,7 @@ public:
 	void Begin(AGrappleRig* InRig, class AGRRushWaves* InWaves, const FVector& InLane, float SecondsAway);
 
 	// Did this blade go through it between the last frame and this one? Then it breaks.
+	float GetAway() const { return Away; }
 	bool TrySlice(const FVector& OldBase, const FVector& OldTip, const FVector& Base, const FVector& Tip);
 
 	UPROPERTY(EditAnywhere, Category = "Rusher") float ApproachSpeed = 2400.f;  // how fast the gap between you closes (cm/s)
@@ -75,7 +76,9 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Waves") float GasLostPerMiss = 5.f;
 	UPROPERTY(EditAnywhere, Category = "Waves") float GasWonPerWave = 25.f;     // for a wave with no misses
 
-	int32 Streak = 0, BestStreak = 0, BrokenThisRun = 0;
+	int32 Streak = 0, BestStreak = 0, BrokenThisRun = 0, MissedThisRun = 0;
+	void StartNow() { bHurry = true; }                                          // for tests: don't wait for 150 m, and hardly rest
+	float GetNearest() const;                                                   // seconds until the nearest bird reaches you (99 = none)
 	FVector GetTravel() const { return Travel; }                                // the smoothed way you are flying: the birds come from there
 
 private:
@@ -84,7 +87,7 @@ private:
 	TArray<int32> Notes;                   // the lanes still to come in this wave
 	float NextNote = 0.f, Quiet = 0.f;
 	double StartX = 0.0;
-	bool bStarted = false;
+	bool bStarted = false, bHurry = false;
 	int32 InWave = 0, LostInWave = 0, Flying = 0, WaveNumber = 0;
 	void PlanWave(float Metres);
 	void Send(int32 Which);

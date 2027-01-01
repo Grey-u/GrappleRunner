@@ -14,4 +14,6 @@ if errorlevel 1 (
 copy /y Binaries\Win64\GrappleRunner.exe Saved\StagedBuilds\Windows\GrappleRunner\Binaries\Win64\ > nul
 echo !TIME! PHOTOS>> Saved\Tests\body.log
 start /wait "" "%CD%\Saved\StagedBuilds\Windows\GrappleRunner.exe" L_EndlessRun -nohmd -windowed -resx=1600 -resy=900 -unattended -log=Body.log -ExecCmds="gr.BodyShots"
+echo !TIME! BIRDS>> Saved\Tests\body.log
+start /wait "" "%CD%\Saved\StagedBuilds\Windows\GrappleRunner.exe" L_EndlessRun -nohmd -windowed -resx=1600 -resy=900 -unattended -log=Birds.log -ExecCmds="gr.BirdTest"
 echo !TIME! DONE>> Saved\Tests\body.log
