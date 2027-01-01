@@ -217,6 +217,7 @@ static FAutoConsoleCommand GRBodyShotsCmd(TEXT("gr.BodyShots"), TEXT("gr.BodySho
 	FConsoleCommandDelegate::CreateLambda([]()
 	{
 		using namespace GRSelfTest;
+		AGRChaser::bAsleep = true;      // no dragon in these pictures
 		auto Look = [](float Pitch) { return [Pitch]() { if (UWorld* W = Level()) for (TActorIterator<AGrappleRig> It(W); It; ++It) { It->SetLook(0.f, Pitch); It->LookExtra = Pitch; } }; };
 		// Saving a picture makes one very slow frame, so the next head turn and the next photo can land in the same frame, before the arms have followed.
 		// That gave photos of blades without hands. So each photo waits two more frames.
@@ -291,6 +292,7 @@ static FAutoConsoleCommand GRBirdTestCmd(TEXT("gr.BirdTest"), TEXT("gr.BirdTest:
 	FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
 	{
 		const bool bSun = Args.Num() > 0 && FCString::Atoi(*Args[0]) == 1;
+		AGRChaser::bAsleep = true;      // this test is about the birds, not the dragon
 		using namespace GRSelfTest;
 		After(6.f, []() { Fly(); });
 		if (bSun) After(5.f, []() { if (UWorld* W = Level()) for (TActorIterator<AGRArsenal> A(W); A; ++A) A->TestWeapon(1); });
@@ -347,7 +349,7 @@ static FAutoConsoleCommand GRChaseTestCmd(TEXT("gr.ChaseTest"), TEXT("gr.ChaseTe
 				if (GChaseStep > N && GChaseStep <= 2 * N) { Mine += C->Beaten > BeatenBefore ? 1 : 0; UE_LOG(LogTemp, Display, TEXT("CHASE TEST: slashing at %s: %s"), *C->GetAttackName(), C->Beaten > BeatenBefore ? TEXT("beaten") : TEXT("NOT beaten")); }
 				BeatenBefore = C->Beaten;
 			}
-			if (!C->IsAsked() && ((Now == EGRChase::Hunting && Was != EGRChase::Attacking) || Now == EGRChase::Waiting))      // free: ask for the next one
+			if (!C->IsAsked() && ((Now == EGRChase::Hunting && Was != EGRChase::Attacking && !AGRChaser::IsBusy(W)) || Now == EGRChase::Waiting))      // free: ask for the next one
 			{
 				if (GChaseStep > 2 * N || GChaseClock > 480.f)
 				{
@@ -377,6 +379,73 @@ static FAutoConsoleCommand GRChaseTestCmd(TEXT("gr.ChaseTest"), TEXT("gr.ChaseTe
 				for (TActorIterator<AGRArsenal> A(W); A; ++A) A->TestSlash(true);
 			}
 			Was = C->GetState();
+			return true;
+		}));
+	}));
+
+// The hunt: fly by itself for 80 seconds while Halfsong hunts. Two stumbles are faked, so we see him close in and then attack.
+// The camera changes place every few seconds: your own eyes, in front of you looking back, and from the side.
+// Started with "-dumpmovie -benchmark -fps=30" every frame is saved as a picture, and the sounds are written down, so it becomes a film.
+static float GStalk = 0.f;
+static int32 GStalkStep = 0;
+static TWeakObjectPtr<ACameraActor> GStalkCam;
+static FVector GStalkAt = FVector::ZeroVector, GStalkSee = FVector::ZeroVector;
+static int32 GStalkView = -1;
+static FAutoConsoleCommand GRStalkTestCmd(TEXT("gr.StalkTest"), TEXT("gr.StalkTest: films Halfsong hunting you for 80 seconds and writes down what he does"),
+	FConsoleCommandDelegate::CreateLambda([]()
+	{
+		using namespace GRSelfTest;
+		AGRChaser::bNoteSounds = true;
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float Dt)
+		{
+			UWorld* W = Level();
+			APlayerController* PC = W ? W->GetFirstPlayerController() : nullptr;
+			if (!PC || !PC->GetPawn()) return true;
+			const float Before = GStalk;
+			GStalk += W->GetDeltaSeconds();
+			auto At = [Before](float T) { return Before < T && GStalk >= T; };
+			if (At(5.f)) { Fly(); UE_LOG(LogTemp, Display, TEXT("STALK begins at %.3f"), W->GetTimeSeconds()); }
+			TActorIterator<AGRChaser> C(W);
+			TActorIterator<AGrappleRig> Me(W);
+			if (!C || !Me) return true;
+			C->bTestSafe = true;
+			if (At(28.f)) C->Stumble(TEXT("test"));
+			if (At(33.f)) C->Stumble(TEXT("test, again"));
+			if (At(62.f)) C->Stumble(TEXT("test"));
+			for (int32 k = 1; k <= 8; ++k) if (At(k * 10.f)) UE_LOG(LogTemp, Display, TEXT("STALK %d s: %s"), k * 10, *C->Report());
+			if (At(84.f)) { NoteLoaded(); Finish(); return false; }
+			// which camera? 0 = your eyes, 1 = ahead of you looking back, 2 = from the left, 3 = from the right
+			static const float Cuts[] = { 0.f, 8.f, 16.f, 24.f, 31.f, 40.f, 47.f, 55.f, 61.f, 69.f, 76.f };
+			static const int32 Views[] = { 0, 1, 2, 1, 0, 3, 1, 2, 1, 3, 1 };
+			int32 View = 0;
+			for (int32 k = 0; k < UE_ARRAY_COUNT(Cuts); ++k) if (GStalk >= Cuts[k]) View = Views[k];
+			const bool bCut = View != GStalkView;
+			GStalkView = View;
+			FVector Aim;
+			Me->bLookAt = View == 0 && AGRChaser::GetTarget(W, Aim);      // in a fight your eyes follow the part that is coming
+			if (Me->bLookAt) Me->LookAt = Aim;
+			if (View == 0) { if (PC->GetViewTarget() != PC->GetPawn()) PC->SetViewTarget(PC->GetPawn()); return true; }
+			if (!GStalkCam.IsValid())
+			{
+				GStalkCam = W->SpawnActor<ACameraActor>();
+				GStalkCam->GetCameraComponent()->SetFieldOfView(78.f);
+				GStalkCam->GetCameraComponent()->bConstrainAspectRatio = false;
+			}
+			const FVector You = Me->GetEyes()->GetComponentLocation(), Him = C->Chest();
+			const FVector Spot = View == 1 ? FVector(1150.0, 520.0, 330.0) : FVector(-600.0, View == 2 ? -3000.0 : 3000.0, 700.0);
+			const FVector To = You + Spot;
+			const FVector See = FVector::Dist(You, Him) < 9000.0 ? FMath::Lerp(You, Him, View == 1 ? 0.35 : 0.5) : You;
+			const float Soft = bCut ? 1.f : 1.f - FMath::Exp(-5.f * W->GetDeltaSeconds());
+			GStalkAt = FMath::Lerp(GStalkAt, To, static_cast<double>(bCut ? 1.f : 1.f - FMath::Exp(-9.f * W->GetDeltaSeconds())));
+			GStalkSee = FMath::Lerp(GStalkSee, See, static_cast<double>(Soft));
+			FVector From = GStalkAt;
+			FHitResult H;
+			FCollisionQueryParams Q;
+			Q.AddIgnoredActor(*Me);
+			Q.AddIgnoredActor(PC->GetPawn());
+			if (W->SweepSingleByChannel(H, You, From, FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(40.f), Q)) From = H.Location;      // rock in between? come nearer
+			GStalkCam->SetActorLocationAndRotation(From, (GStalkSee - From).Rotation());
+			PC->SetViewTarget(GStalkCam.Get());
 			return true;
 		}));
 	}));

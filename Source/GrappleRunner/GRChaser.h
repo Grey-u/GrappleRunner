@@ -3,11 +3,25 @@
 // =====================================================================================
 //
 //  WHAT THIS IS
-//  A dragon is behind you for the whole run. He has his own steady speed. Swing faster than him and he drops back; miss your
-//  hooks or hang about and he gains on you. You HEAR him first: his half song gets louder behind you, and from 25 m your
-//  controllers beat like a heart.
-//  When he catches you he comes alongside and attacks. You get one chance: cut or shoot the part that is coming at you, in
-//  time. Do it and he falls back. Miss it and the run is over.
+//  A 46 metre dragon is after you for the whole run.
+//
+//  THE HUNT (the same idea as the monsters in Temple Run)
+//  - He is there from the start. Swing cleanly and he drops back.
+//  - Every STUMBLE (you hit a rock, land and stand about, or lose your speed) brings him to your shoulder.
+//  - Stumble again while he is there and he ATTACKS. Seven seconds of clean swinging shakes him off.
+//  - Now and then he attacks anyway, sooner the further you get.
+//  When he attacks he comes alongside and you get one chance: cut or shoot the part that is coming at you, in time. Do it and he
+//  falls back. Miss it and the run is over.
+//
+//  HIS BRAIN
+//  He is not tied to you. He has his own place and speed in the world, and decides for himself:
+//    FLY    steers towards the spot he wants (behind you, beside you, above you), bending round rocks
+//    LEAP   has picked a rock, and jumps to it
+//    RUN    gallops along that rock, floor or wall, until it ends or he has had enough. Then he kicks off again
+//
+//  WHAT MAKES HIM FEEL REAL
+//  Hot breath that rolls past your head, footfalls you hear and feel exactly when his feet land, dust and falling stones, heavy
+//  wingbeats, his shadow. All his sounds come from where he IS, so in VR you can tell without looking round.
 //
 //  TWELVE ATTACKS (made in Art/Creatures/Halfsong/attacks.py)
 //  They are drawn like cards from a shuffled pack: all twelve come once before any comes twice, and never the same one twice
@@ -28,6 +42,9 @@
 
 class AGrappleRig;
 class UAnimSequence;
+class UGRDragonAnim;
+class UMaterialInstanceDynamic;
+class USoundAttenuation;
 class UAudioComponent;
 class UPointLightComponent;
 class USkeletalMeshComponent;
@@ -46,14 +63,21 @@ public:
 	AGRChaser();
 	virtual void Tick(float DeltaSeconds) override;
 
-	UPROPERTY(EditAnywhere, Category = "Chase") float StartsAfter = 30000.f;     // he turns up after 300 m: learn to swing first
-	UPROPERTY(EditAnywhere, Category = "Chase") float FirstGap = 7000.f;         // how far behind he starts (70 m)
-	UPROPERTY(EditAnywhere, Category = "Chase") float BiggestGap = 11000.f;      // you can't get further ahead of him than this
-	UPROPERTY(EditAnywhere, Category = "Chase") float GapAfterFight = 9000.f;    // where he falls back to when you beat an attack
-	UPROPERTY(EditAnywhere, Category = "Chase") float HisSpeed = 1750.f;         // cm/s at the start ...
-	UPROPERTY(EditAnywhere, Category = "Chase") float HisTopSpeed = 2350.f;      // ... and by 3 km
-	UPROPERTY(EditAnywhere, Category = "Chase") float BodyScale = 0.6f;          // 1 = his real size, 46 m from nose to bell. 0.6 = 28 m
-	UPROPERTY(EditAnywhere, Category = "Chase") float ClosingSeconds = 2.5f;     // how long he takes to come alongside
+	// the hunt
+	UPROPERTY(EditAnywhere, Category = "Chase") float CloseGap = 380.f;          // his nose is this far behind you after a stumble (3.8 m)
+	UPROPERTY(EditAnywhere, Category = "Chase") float SlowGap = 900.f;           // when you crawl along ...
+	UPROPERTY(EditAnywhere, Category = "Chase") float FastGap = 4200.f;          // ... and when you fly
+	UPROPERTY(EditAnywhere, Category = "Chase") float CalmSeconds = 7.f;         // this much clean swinging shakes him off your shoulder
+	UPROPERTY(EditAnywhere, Category = "Chase") float FirstPounce = 60000.f;     // an attack you didn't earn: the first after 600 m ...
+	UPROPERTY(EditAnywhere, Category = "Chase") float PounceEvery = 60000.f;     // ... then every 600 m, getting closer to every 350 m
+	UPROPERTY(EditAnywhere, Category = "Chase") float RestAfterFight = 9.f;      // seconds of peace when you have beaten him off
+	UPROPERTY(EditAnywhere, Category = "Chase") float BodyScale = 1.f;           // 1 = his real size, 46 m from nose to bell
+	// how he moves
+	UPROPERTY(EditAnywhere, Category = "Mind") float TopSpeed = 4200.f;          // cm/s
+	UPROPERTY(EditAnywhere, Category = "Mind") float Strength = 4200.f;          // how hard he can turn and speed up (cm/s per second). Lower = heavier
+	UPROPERTY(EditAnywhere, Category = "Mind") float RunSeconds = 2.6f;          // how long he likes to stay on one rock
+	UPROPERTY(EditAnywhere, Category = "Mind") float RockLove = 0.85f;           // 0 = only flies, 1 = goes for every rock he can reach
+	UPROPERTY(EditAnywhere, Category = "Chase") float ClosingSeconds = 2.2f;     // how long he takes to come alongside
 	UPROPERTY(EditAnywhere, Category = "Chase") float OpenBefore = 0.50f;        // you can hit him from this long before the strike lands ...
 	UPROPERTY(EditAnywhere, Category = "Chase") float OpenAfter = 0.12f;         // ... until this long after it
 	UPROPERTY(EditAnywhere, Category = "Chase") float LampRed = 9.f;            // how bright the warning light is ...
@@ -74,7 +98,12 @@ public:
 	EGRChase GetState() const { return State; }
 	FString GetAttackName() const;
 	float UntilHit() const;                       // seconds until the strike lands (99 = no attack)
-	float GetGap() const { return Gap; }
+	float GetGap() const { return Gap; }          // how far his nose is from you (cm)
+	void Stumble(const TCHAR* Why);                // you made a mistake
+	static bool bNoteSounds;                       // for the film: write down every sound, when and where, so they can be added afterwards
+	FVector Chest() const { return P; }            // for the film's camera
+	static bool bAsleep;                           // for tests that are not about him: he stays away
+	FString Report() const;                        // what he has been doing, in one line
 	bool IsAsked() const { return Forced >= 0; }  // a test's attack is still waiting for room
 	static int32 CountAttacks();
 	bool bTestSafe = false;                       // for long tests: count every attack as beaten, so the run goes on
@@ -96,18 +125,84 @@ private:
 	UPROPERTY() TObjectPtr<USoundBase> StrikeSound;
 	TWeakObjectPtr<AGrappleRig> Rig;
 
+	UPROPERTY() TObjectPtr<UAnimSequence> Gallop;
+	UPROPERTY() TObjectPtr<USoundAttenuation> Near;              // how his sounds fade with distance, and that they come from a place
+	UPROPERTY() TObjectPtr<USoundBase> BreathOut;
+	UPROPERTY() TObjectPtr<USoundBase> BreathIn;
+	UPROPERTY() TObjectPtr<USoundBase> StompSound;
+	UPROPERTY() TObjectPtr<USoundBase> LandSound;
+	UPROPERTY() TObjectPtr<USoundBase> WingSound;
+	UPROPERTY() TObjectPtr<USoundBase> RubbleSound;
+	UPROPERTY() TObjectPtr<USoundBase> SnapSound;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Puffs;  // breath and dust
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> PuffSkins;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Stones;
+
 	EGRChase State = EGRChase::Waiting;
 	TArray<int32> Pack;                           // the shuffled cards still to come
 	int32 Move = 0, LastMove = -1, Forced = -1;
-	float Gap = 0.f, Clock = 0.f, Patience = 0.f, Beat = 0.f;
+	float Gap = 9999.f, Clock = 0.f, Patience = 0.f, Beat = 0.f;
 	double StartX = 0.0, LastCame = 0.0;
 	bool bStarted = false, bGrowled = false;
 	FVector Travel = FVector::XAxisVector;        // the smoothed way you are flying
-	FVector Stand = FVector::ZeroVector;          // where you are, seen from him, during this attack
-	FVector From = FVector::ZeroVector;           // where he was (seen from you) when he started to move
+	FVector Stand = FVector::ZeroVector;          // where he has to be for this attack, seen from you
+	FVector From = FVector::ZeroVector;           // where he was (seen from you) when he started to come alongside
+	FQuat FromTurn = FQuat::Identity;
 	FVector Shove = FVector::ZeroVector;          // how far he has been moved aside to keep away from your face
-	FVector Seen = FVector::ZeroVector;           // where he is now, seen from you
+	TArray<FName> Hard;                           // his joints without hair and whiskers: the ones that must keep away from you
 
+	// ---- the hunt
+	bool bClose = false, bPounce = false;
+	float CloseFor = 0.f, Calm = 0.f, SinceStumble = 99.f, Landed = 0.f, Slow = 0.f, Rest = 0.f, YourSpeed = 0.f;
+	double NextPounce = 0.0;
+	FVector LastGoing = FVector::ZeroVector;
+	int32 Stumbles = 0;
+
+	// ---- his brain
+	enum class EMind : uint8 { Fly, Leap, Run };
+	enum class ESpot : uint8 { Behind, Left, Right, Above };
+	EMind Mind = EMind::Fly;
+	ESpot Spot = ESpot::Behind;
+	FVector P = FVector::ZeroVector;              // his shoulders, in the world
+	FVector V = FVector::ZeroVector;              // his speed
+	FVector Nose = FVector::XAxisVector;          // the way he points
+	FVector Top = FVector::ZAxisVector;           // his own "up": on a wall this points away from the wall
+	FVector Aim = FVector::ZeroVector, AimTop = FVector::ZAxisVector, AimV = FVector::ZeroVector;      // the rock he is leaping to
+	FVector LeapP = FVector::ZeroVector, LeapV = FVector::ZeroVector, LeapTop = FVector::ZAxisVector;
+	float MindFor = 0.f, LeapTime = 1.f, SpotFor = 0.f, SpotTime = 4.f, LookAgain = 0.f, Hidden = 0.f, InRock = 0.f;
+	double SpotSide = 0.0, SpotHigh = 0.0;
+	TArray<FVector> Path;                         // where his shoulders have been, newest first, a point every 35 cm
+	float TrailOn = 1.f, LookOn = 1.f;
+	float TimeIn[3] = { 0.f, 0.f, 0.f };
+	int32 Landings = 0, Footfalls = 0, InRockFrames = 0, Frames = 0, SeenFrames = 0;
+
+	// ---- breath, feet, stones
+	float Breath = 0.f, Wing = 0.f, LastFoot[4] = { 999.f, 999.f, 999.f, 999.f }, FootWas[4] = { 999.f, 999.f, 999.f, 999.f }, FootWait[4] = { 0.f, 0.f, 0.f, 0.f };
+	bool bBreathingOut = false;
+	float PuffWait = 0.f;
+	struct FGRPuff { FVector At, Go, With = FVector::ZeroVector; float Age = 99.f, Life = 1.f, Small = 50.f, Big = 150.f, Thick = 0.3f, Spin = 0.f; };
+	struct FGRStone { FVector At, Go, Turn; float Age = 99.f; };
+	TArray<FGRPuff> Puff;
+	TArray<FGRStone> Stone;
+	int32 NextPuff = 0, NextStone = 0;
+
+	UGRDragonAnim* Anim() const;
+	void Hunt(float DeltaSeconds, double Far);    // the Temple Run part
+	void Think(float DeltaSeconds);               // the brain: where to go now
+	void Fly(float DeltaSeconds, const FVector& Goal);
+	void Run(float DeltaSeconds, const FVector& Goal);
+	bool PickRock(const FVector& Goal);           // look for a rock worth jumping to
+	void KickOff(const FVector& Extra);
+	FVector GoalNow() const;
+	void ShowBody(float DeltaSeconds);            // his pose, his trail and his head
+	void Feel(float DeltaSeconds);                // breath, wingbeats, footfalls
+	void Thump(const FVector& Where, const FVector& Up, float Big);
+	void AddPuff(const FVector& At, const FVector& Go, float Life, float Small, float Big, float Thick, const FLinearColor& Colour, const FVector& With = FVector::ZeroVector);
+	void AddStones(const FVector& At, const FVector& Up, int32 HowMany, float Push);
+	void Drift(float DeltaSeconds);               // moves the puffs and stones
+	void KeepOff();                               // the comfort rule
+	void Play(USoundBase* What, const FVector& Where, float Loud = 1.f, float Pitch = 1.f) const;
+	bool Clear(const FVector& A, const FVector& B, float Wide) const;
 	void Go(EGRChase To);
 	int32 Draw(bool bAnyway);                     // picks the next attack that has room, or -1
 	float Blocked(int32 Which) const;             // 0 = open air all round him, 1 = solid rock
