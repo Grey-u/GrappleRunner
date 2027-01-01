@@ -20,7 +20,7 @@ def lit(o,leafy,hue=(1,1,1),keep=1.0,flat=.0):
             q=me.vertices[me.loops[li].vertex_index].co; k=Vector(col.data[li].color[:3])
             if L: t=max(0,min(1,(k[0]-.36)/.5)); k=Vector((.075,.125,.022)).lerp(Vector((.235,.285,.050)),t)          # deep green to sunlit yellow-green
             elif leafy: k=Vector((.150,.105,.070))*(k[0]/.6)
-            elif k[1]>=k[0]: k=Vector((.20*k[0]**1.1,.24*k[1]**1.5,.10*k[2]**1.3))*1.15                                # blades of grass, in the same greens as the moss
+            elif k[1]>=k[0]: k=Vector((.150*k[0]**1.1,.185*k[1]**1.5,.085*k[2]**1.3))*1.0                                # blades of grass, in the same greens as the moss
             if L:
                 d=Vector(((q.x-c.x)/rad.x,(q.y-c.y)/rad.y,(q.z-c.z)/max(rad.z,.1))); n=d.normalized(); r=min(1,d.length); s=max(0,n.dot(SUN)*.75+.25); occ=.34+.66*min(1,r/.8)**1.6; lt=Vector((1.55,1.42,1.10))*s*occ+Vector((.34,.42,.50))*(.55+.45*n.z)*occ
             elif leafy: lt=Vector((1.5,1.35,1.08))*max(0,p.normal.dot(SUN))*.8+Vector((.36,.40,.46)); uv.data[li].uv=WHITE
@@ -35,7 +35,7 @@ def save(objs,name,**k):
     bpy.ops.export_scene.gltf(filepath=OUT+name+'.glb',use_selection=True,export_yup=True,export_normals=k.pop('normals',False),export_vertex_color='ACTIVE',export_all_vertex_colors=False,**k); print('OK',name,[(o.name,len(o.data.polygons)) for o in objs],flush=True)
 if 'plants' in sys.argv:
     fresh(); keep=[]
-    for n,f,leafy,hue in [('treeB','Stylized/SM_GR_Tree_B',1,(1,1,1)),('treeC','Stylized/SM_GR_Tree_C',1,(1,1,1)),('bush','Stylized/SM_GR_LeafBush_A',1,(1,1,1)),('grass','Stylized/SM_GR_Grass',0,(1,1,1)),('tall','Stylized/SM_GR_GrassTall',0,(1,1,1)),('pink','Stylized/SM_GR_Flowers_Pink',0,(1,1,1)),('white','Stylized/SM_GR_Flowers_White',0,(1,1,1)),('blue','Stylized/SM_GR_Flowers_Blue',0,(1,1,1))]:
+    for n,f,leafy,hue in [('grass','Stylized/SM_GR_Grass',0,(1,1,1)),('tall','Stylized/SM_GR_GrassTall',0,(1,1,1)),('pink','Stylized/SM_GR_Flowers_Pink',0,(1,1,1)),('white','Stylized/SM_GR_Flowers_White',0,(1,1,1)),('blue','Stylized/SM_GR_Flowers_Blue',0,(1,1,1))]:
         o=load(f); settle(o)
         if n.startswith('tree'):                 # trees: a light copy for far away, with fewer but bigger leaf clumps
             import bmesh

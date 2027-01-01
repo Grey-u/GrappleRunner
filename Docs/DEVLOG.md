@@ -718,3 +718,11 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Rock up close:** one picture of cracks, chips and grain is laid over every rock from the side it faces, and lit live. The big shapes still come from the painted sunlight.
 - **Weight:** a swing feels heavy when it is slow at the top and fast at the bottom. Ours was held at nearly one speed. Now the pull goes from 1 g to 6 g, and the controllers, the sound and a small dip of the body all follow that one number.
 - **Silly mistake worth remembering:** I put a // note in the middle of a line, and everything after it on that line stopped being code. The rope lost its pull. A printout of the speed every quarter second showed it at once.
+
+## 1 Jan 2027, late: version 3 of the browser run, five regions
+- **The second recording** showed what was still wrong: lime green cartoon trees (some growing out of cliff walls), a planet like a boiled sweet, blades like pale plastic, and the same light everywhere.
+- **The design bible already had the answer.** Scenery is Kung Fu Panda realism, each zone keeps 3 or 4 colours, no flat white sky, and nothing but gas and hooks may be orange or gold. I should have read it before drawing trees.
+- **Mountain pines:** a bent trunk with flat layers of needles, like the pines on China's yellow mountains. The needles are drawn one by one into a picture, far ones dark and near ones light. They look better and cost a third of the old trees.
+- **A tree now checks its ground:** six feelers round it must find level rock, and nothing may be overhead. Pines at an edge lean outwards.
+- **Regions:** one set of numbers per region tints sun, shade, mist, sky and leaves. The world drifts from one set to the next over a few seconds while you are inside a cave, so you come out somewhere new.
+- **First dusk was pink and orange.** Looked at next to the rule, it was plainly wrong. Now it is mauve and grey rose.

@@ -5,9 +5,12 @@ Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grap
 ## 1 Jan, evening: you can play it in the headset with no PC. GREY HAS PLAYED IT ON HER QUEST 2
 - **https://grey-u.github.io/GrappleRunner/** in the Quest's Browser app, then Enter VR. Code and notes: `Web/`. Branch `gh-pages` is only the finished page.
 - **Her first go (version 1):** steady 72 fps. "Graphics are extremely lacking", the swords float with no hands, the swing is slow, "swinging with the gas boost is great", "I just don't feel weight when I swing".
-- **Version 2, online, waiting for her to try it:** gloved hands and arms on the swords; close-up rock; thinner braided rope; waterfalls, birds, planets, wind streaks; sharper picture. Boost left exactly as it was, because she likes it.
+- **Version 2:** gloved hands and arms, close-up rock, braided rope, waterfalls, birds, planet, weight in the swing. She sent a second recording: crossed two caves without falling.
+- **Version 3, online, waiting for her to try it.** From the second recording and her design bible: cartoon trees out, gnarled mountain pines in (`Web/prepare/pines.py`, our own, 1,400 triangles each). Five regions, changing about every 500 m, always inside a cave: The Open Sky, The Falls, Dusk, Night, Storm. Colours are in `REGIONS` at the top of `Web/src/look.js`; no orange or gold in any of them, because those belong to gas and hooks. Giant far pillars and arches for scale. Steel blades, lighter caves.
+- To look at one region: add `?region=0` to `4` to the link.
+- **Breaks a rule, on purpose, Grey to decide:** the view sinks by up to 4 cm when the rope pulls hard. Her bible says the camera never moves by itself. It is the `S.dip` line in `Web/src/main.js`.
 - **Weight (try this in Unreal too if she likes it):** in `GrappleRig.cpp` the swing holds nearly one speed and hides half of gravity (ArcLift .55), so it feels like flying on rails. In `Web/src/rig.js` you start slow at the top and are fastest at the bottom (19 to 34 m/s), ArcLift is .22 and gravity 14. `load` is the rope's pull in g: it drives the controller rumble, a small dip of the body, a deep rush and a straining rope sound.
-- Computer test of version 2: 6 routes, 3 minutes each, 3 falls. On one route it stood still on top of a cave.
+- Computer test of version 3: 6 routes, 3 minutes each, no falls.
 - **BUGS TO CHECK IN UNREAL (same rules in `GrappleRig.cpp`):** 1. level with the hook, the rope can whirl you round for ever. 2. pressed against rock in a cave it never lets go. 3. flying up on to a ledge can get blocked by rock in between and hang there. Fixes are in `Web/src/rig.js` (look for "whirling", "pressed against" and "nothing is in the way").
 - Not in yet: body and legs (sleeves end at the shoulder), birds to fight, enemies, music.
 

@@ -11,7 +11,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { World, Kind, along, pointOn } from './world.js';
 import { Rig, T } from './rig.js';
 import { Level } from './level.js';
-import { rockMaterial, skyMaterial, ropeMesh, veilMesh, sign, mistU, timeU, detailU, SUN } from './look.js';
+import { rockMaterial, skyMaterial, ropeMesh, veilMesh, sign, mistU, timeU, detailU, SUN, REGIONS, blendRegion } from './look.js';
 import { Sound } from './sound.js';
 import { Decor } from './decor.js';
 
@@ -36,7 +36,7 @@ async function load() {
     g.scene.traverse(o => { if (!o.isMesh) return; const ge = o.geometry.clone().applyMatrix4(o.matrixWorld); if (o.name.includes('_col') || o.parent?.name.includes('_col')) col = ge; else vis = ge; });
     for (const k of Object.keys(col.attributes)) if (k !== 'position') col.deleteAttribute(k); 
     kinds[n] = new Kind(n, col, LINES[n]?.map(([x, y, z]) => new V3(x, z, -y)));
-    const m = new THREE.InstancedMesh(vis, rockMaterial(t || plain, LINES[n] ? 1 : 0), LINES[n] ? 6 : MAX); m.frustumCulled = false; m.count = 0; scene.add(m); drawn[n] = { mesh: m, list: [], tris: vis.index.count / 3, map: m.material };
+    const m = new THREE.InstancedMesh(vis, rockMaterial(t || plain, LINES[n] ? 1 : 0), LINES[n] ? 9 : MAX); m.frustumCulled = false; m.count = 0; scene.add(m); drawn[n] = { mesh: m, list: [], tris: vis.index.count / 3, map: m.material };
   }), bit(tex('a/sky.jpg', { wrapS: THREE.RepeatWrapping, flipY: true })).then(t => { if (!t) return; skyTex = t; const s = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), skyMaterial(t)); s.frustumCulled = false; s.renderOrder = 50; scene.add(s); }),
   bit(tex('a/rock.webp', { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping })).then(t => { if (t) detailU.value = t; }), sound.load('a/wind.mp3')]);
   decor = new Decor(scene, gl, tex); await bit(decor.load());
@@ -45,7 +45,7 @@ async function load() {
 
 /* ------------------------------------------------ things you carry */
 const env = new THREE.Scene(); scene.environmentIntensity = 1.1;
-const sunLight = new THREE.DirectionalLight(0xfff0dc, 2.6); sunLight.position.copy(SUN).multiplyScalar(50); scene.add(sunLight, new THREE.HemisphereLight(0xbcd2ff, 0xd8d2c8, 1.2));
+const sunLight = new THREE.DirectionalLight(0xfff0dc, 2.6); sunLight.position.copy(SUN).multiplyScalar(50); const hemi = new THREE.HemisphereLight(0xbcd2ff, 0x8d8a88, 1.1); scene.add(sunLight, hemi);
 const hands = [0, 1].map(i => ({ i, ray: new THREE.Group(), grip: new THREE.Group(), src: null, trig: 0, was: false, tried: 0, grab: false, A: false, B: false, x: 0, y: 0, rope: ropeMesh(), from: new V3(), dir: new V3(1, 0, 0), target: null, tip: 1 }));
 const dotGeo = new THREE.RingGeometry(.55, 1, 28), dotIn = new THREE.CircleGeometry(.28, 16);
 for (const h of hands) {
@@ -59,8 +59,8 @@ for (const n of [0, 1]) {                               // the headset tells us 
 }
 const fmt = n => Math.round(n).toLocaleString('en-GB');
 const panel = sign(512, 224, .17, (x, w, h, d) => {     // the wrist panel: same look as in the game
-  x.fillStyle = 'rgba(6,9,14,.86)'; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 26); x.fill(); x.strokeStyle = 'rgba(255,255,255,.14)'; x.lineWidth = 3; x.stroke(); x.fillStyle = '#9fb0c4'; x.font = '600 26px system-ui'; x.fillText('GAS', 30, 48); x.textAlign = 'right'; x.fillText(Math.round(d.gas) + '%', w - 30, 48); x.textAlign = 'left';
-  x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(30, 62, w - 60, 20); x.fillStyle = d.gas < 25 ? '#ff5a3c' : '#ffa21f'; x.fillRect(30, 62, (w - 60) * d.gas / 100, 20); x.fillStyle = '#fff'; x.font = '700 64px system-ui'; x.fillText(fmt(d.dist) + ' m', 30, 152); x.textAlign = 'right'; x.font = '600 34px system-ui'; x.fillText(Math.round(d.speed * 3.6) + ' km/h', w - 30, 148); x.textAlign = 'left'; x.fillStyle = '#9fb0c4'; x.font = '600 24px system-ui'; x.fillText('BEST ' + fmt(d.best) + ' m', 30, 196); x.textAlign = 'right'; x.fillText(d.fps + ' fps', w - 30, 196); x.textAlign = 'left';
+  x.fillStyle = 'rgba(6,9,14,.86)'; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 26); x.fill(); x.strokeStyle = 'rgba(255,255,255,.14)'; x.lineWidth = 3; x.stroke(); x.fillStyle = '#9fb0c4'; x.font = '600 26px system-ui'; x.fillText('GAS', 30, 48); x.textAlign = 'center'; x.fillStyle = '#35d6ff'; x.fillText(d.region.toUpperCase(), w / 2, 48); x.fillStyle = '#9fb0c4'; x.textAlign = 'right'; x.fillText(Math.round(d.gas) + '%', w - 30, 48); x.textAlign = 'left';
+  x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(30, 62, w - 60, 20); x.fillStyle = d.gas < 25 ? '#ff5a3c' : '#ffa21f'; x.fillRect(30, 62, (w - 60) * d.gas / 100, 20); x.fillStyle = '#fff'; x.font = '700 64px system-ui'; x.fillText(fmt(d.dist) + ' m', 30, 152); x.textAlign = 'right'; x.font = '600 34px system-ui'; x.fillText(Math.round(d.speed * 3.6) + ' km/h', w - 30, 148); x.textAlign = 'left'; x.fillStyle = '#9fb0c4'; x.font = '600 24px system-ui'; x.fillText('BEST ' + fmt(d.best) + ' m', 30, 196); x.textAlign = 'right'; x.fillStyle = d.fps < 68 ? '#ff5a3c' : '#7ee0a0'; x.font = '800 40px system-ui'; x.fillText(d.fps + ' fps', w - 30, 200); x.textAlign = 'left';
 });
 const help = sign(1024, 640, 2.3, (x, w, h, d) => {
   x.fillStyle = 'rgba(6,9,14,.84)'; x.beginPath(); x.roundRect(6, 6, w - 12, h - 12, 44); x.fill(); x.fillStyle = '#ffa21f'; x.font = '800 54px system-ui'; x.fillText(d.title, 60, 96); x.fillStyle = '#fff'; x.font = '600 38px system-ui';
@@ -136,7 +136,7 @@ function update(dt) {
   timeU.value += dt; if (!renderer.xr.isPresenting) camera.rotation.set(mouse.pitch, mouse.yaw, 0, 'YXZ'); camera.updateMatrix(); readHead(); world.gather(rig.C, 62); readHands(dt);
   left += dt; let n = 0; while (left >= 1 / 120 && n++ < 7) { left -= 1 / 120; if (S.state === 'run') rig.step(1 / 120); else { rig.V.y -= 9.8 / 120; rig.C.addScaledVector(rig.V, 1 / 120); } } if (left > .05) left = 0;
   // WEIGHT. rig.load is how hard the rope pulls, in g. Your body sinks a little under it, like knees giving way, and the hand on the rope shakes.
-  { const want = -clamp((rig.load - 1) * .017, -.012, .075); S.dipV = (S.dipV || 0) + ((want - (S.dip || 0)) * 90 - (S.dipV || 0) * 13) * dt; S.dip = (S.dip || 0) + S.dipV * dt; S.shake = (S.shake || 0) - dt;
+  { const want = -clamp((rig.load - 1) * .009, -.006, .038); S.dipV = (S.dipV || 0) + ((want - (S.dip || 0)) * 90 - (S.dipV || 0) * 13) * dt; S.dip = (S.dip || 0) + S.dipV * dt; S.shake = (S.shake || 0) - dt;
     if (S.shake <= 0) { S.shake = .045; const k = clamp((rig.load - 1.15) / 4.2, 0, 1); if (k > .03) for (const h of hands) { const on = rig.hooks[h.i].on && rig.lead === h.i, a = (on ? .15 + .85 * k : .35 * k * k); if (a > .04) h.src?.gamepad?.hapticActuators?.[0]?.pulse?.(a, 60); } } }
   place(); S.dist = Math.max(S.dist, rig.C.x - S.startX); level.grow(rig.C.x + 330); level.trim(rig.C.x);
   for (const c of level.cans) if (!c.got && c.pos.distanceTo(rig.C) < 2.6) { c.got = true; rig.gas = Math.min(100, rig.gas + 40); rig.pulse(2, .6); sound.can(); decor.canTaken(c); }
@@ -145,8 +145,11 @@ function update(dt) {
 }
 function frame(t) {
   clock.update(t); const raw = clock.getDelta(), dt = Math.min(.05, raw); frames++; fpsT += raw; if (fpsT > 1) { S.fps = Math.round(frames / fpsT); frames = fpsT = 0; if (decor && renderer.xr.isPresenting && !window.__xr) { const aim = renderer.xr.getSession()?.frameRate || 72; if (S.fps < aim - 4) { if (S.fov < 1) { S.fov = Math.min(1, S.fov + .25); renderer.xr.setFoveation(S.fov); } else decor.quality = Math.max(.3, decor.quality - .15); } else if (S.fps > aim - 2) decor.quality = Math.min(1, decor.quality + .03); } } if (!level) return; update(dt);
+  // a new region every 500 m. It changes while you are inside the long cave if there is one there, and fades in over a few seconds
+  { const want = Math.floor((S.dist + 30) / 500) % REGIONS.length; if (S.region === undefined || S.dist < 3) { S.region = 0; if (S.runSeen !== runs) { S.runSeen = runs; blendRegion(REGIONS[0], 1); } } if (want !== S.region) { const c = rig.caveAround(rig.C); if (c || S.dist > (Math.floor((S.dist + 30) / 500) * 500 + 90)) { S.region = want; decor.falls = want === 1 ? .6 : .28; } }
+    const n = blendRegion(REGIONS[Q.has('region') ? +Q.get('region') : S.region], Math.min(1, dt * (Q.has('region') ? 99 : .9))); sunLight.intensity = n.light; hemi.intensity = n.amb; decor.steel.envMapIntensity = n.env; if (decor.armM) decor.armM.envMapIntensity = n.env * .9; }
   const sp = rig.V.length(), v = veil.material.uniforms, want = renderer.xr.isPresenting ? clamp((sp - 18) / 34, 0, .7) : 0; v.amount.value += (want - v.amount.value) * Math.min(1, dt * 5); v.fade.value = S.fade; veil.visible = v.amount.value > .03 || S.fade > .005;
-  for (const h of hands) drawHand(h, dt); sound.air(sp, S.boosting, rig.load); panelT -= dt; if (panelT <= 0) { panelT = .2; panel.redraw({ gas: rig.gas, dist: S.dist, speed: sp, best: S.best, fps: S.fps }); if (!renderer.xr.isPresenting) $('hud').textContent = playing || AUTO ? `${fmt(S.dist)} m   ${Math.round(sp * 3.6)} km/h   gas ${Math.round(rig.gas)}%` : ''; }
+  for (const h of hands) drawHand(h, dt); sound.air(sp, S.boosting, rig.load); panelT -= dt; if (panelT <= 0) { panelT = .2; panel.redraw({ gas: rig.gas, dist: S.dist, speed: sp, best: S.best, fps: S.fps, region: REGIONS[S.region || 0].name }); if (!renderer.xr.isPresenting) $('hud').textContent = playing || AUTO ? `${fmt(S.dist)} m   ${Math.round(sp * 3.6)} km/h   gas ${Math.round(rig.gas)}%` : ''; }
   if (!renderer.xr.isPresenting) for (const h of hands) { if (!h.gear) continue; if (h.gear.parent !== camera) { camera.add(h.gear); } const k = h.i ? 1 : -1; h.gear.position.set(k * .34, -.34, -.45); h.gear.rotation.set(.75, k * .22, 0); }
   else for (const h of hands) if (h.gear && h.xr && h.gear.parent !== h.xr) { h.xr.add(h.gear); h.gear.position.set(0, 0, 0); h.gear.rotation.set(0, 0, 0); }
   { const h = hands[0]; h.gear.updateWorldMatrix(true, false); tmp.setFromMatrixPosition(h.gear.matrixWorld); panel.position.copy(tmp); tmp.sub(eye).normalize(); panel.position.addScaledVector(tmp, -.07); panel.position.y -= .10; panel.lookAt(eye); panel.visible = renderer.xr.isPresenting; }
@@ -160,7 +163,7 @@ function drawHand(h, dt) {
 }
 function drawRocks() {                                  // only send the headset what is in front of you, nearest first
   const c = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera; camera.updateMatrixWorld(true); eye.setFromMatrixPosition(camera.matrixWorld); const P = renderer.xr.isPresenting && c.projectionMatrix.elements[0] ? c.projectionMatrix : camera.projectionMatrix; pm.copy(camera.matrixWorld).invert().premultiply(P); fr.setFromProjectionMatrix(pm); S.tris = 0;
-  for (const [n, d] of Object.entries(drawn)) { const k = kinds[n]; let i = 0; for (const r of d.list) { const s = r.scale; if (!r.c) r.c = k.centre.clone().multiplyScalar(s).add(r.pos); sph.set(r.c, k.radius * s * 1.1 + 1.5); r.d = r.c.distanceTo(eye); r.v = fr.intersectsSphere(sph) && r.d < 420; } d.list.sort((a, b) => a.d - b.d); let j = 0; for (const r of d.list) { if (!r.v) continue; sc.setScalar(r.scale); const light = d.far && r.d - k.radius * r.scale > 22; if (light && j < MAX) d.far.setMatrixAt(j++, mat.compose(r.pos, one, sc)); else if (i < d.mesh.instanceMatrix.count) d.mesh.setMatrixAt(i++, mat.compose(r.pos, one, sc)); } d.mesh.count = i; d.mesh.visible = i > 0; d.mesh.instanceMatrix.needsUpdate = true; if (d.far) { d.far.count = j; d.far.visible = j > 0; d.far.instanceMatrix.needsUpdate = true; S.tris += j * d.farTris; } S.tris += i * d.tris; }
+  for (const [n, d] of Object.entries(drawn)) { const k = kinds[n]; let i = 0; for (const r of d.list) { const s = r.scale; if (!r.c) r.c = k.centre.clone().multiplyScalar(s).add(r.pos); sph.set(r.c, k.radius * s * 1.1 + 1.5); r.d = r.c.distanceTo(eye); r.v = fr.intersectsSphere(sph) && r.d < (r.giant ? 620 : 420); } d.list.sort((a, b) => a.d - b.d); let j = 0; for (const r of d.list) { if (!r.v) continue; sc.setScalar(r.scale); const light = d.far && r.d - k.radius * r.scale > 24 * (decor.quality || 1); if (light && j < MAX) d.far.setMatrixAt(j++, mat.compose(r.pos, one, sc)); else if (i < d.mesh.instanceMatrix.count) d.mesh.setMatrixAt(i++, mat.compose(r.pos, one, sc)); } d.mesh.count = i; d.mesh.visible = i > 0; d.mesh.instanceMatrix.needsUpdate = true; if (d.far) { d.far.count = j; d.far.visible = j > 0; d.far.instanceMatrix.needsUpdate = true; S.tris += j * d.farTris; } S.tris += i * d.tris; }
 }
 
 /* ------------------------------------------------ start */

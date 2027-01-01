@@ -27,12 +27,15 @@ export class Level {
       if (r() < .75) this.put(this.pick(['hangB0', 'hangA0', 'hangB1', 'cragA1']), p.clone().add(new V3(8 + r() * 8, -9 - r() * 5, -side * (8 + r() * 8))), 1.2 + r() * .9, { island: r() < .6 });
       if (r() < .45) this.put(this.pick(['cragA1', 'cragB1', 'cragA0', 'cragB0']), p.clone().add(new V3(12 + r() * 8, 2 + r() * 10, -side * (17 + r() * 12))), 1.3 + r() * .9);
       if (this.n % 2 === 0) this.can(p.clone().add(new V3(10, 1 + r() * 3, side * (1 + r() * 2))));
+      // GIANTS: pillars and arches as big as hills, a long way off. They make the world feel huge, and there is always one ahead
+      if (this.n % 6 === 1) { const q = (this.n / 6 | 0) % 2 ? 1 : -1, arch = r() < .3; this.far.push(this.giant(arch ? 'arch0' : this.pick(['cragA0', 'cragB1', 'cragA1', 'hangB0']), p.clone().add(new V3(190, -40 + r() * 45, q * (arch ? 190 + r() * 60 : 150 + r() * 110))), arch ? 4.4 + r() * 1.6 : 9 + r() * 6)); }
       // far away ones, only to look at
       for (const q of [1, -1]) if (r() < .8) this.far.push(this.scenery(p, q, r));
       this.x += 21 + r() * 7;
     }
   }
   scenery(p, q, r) { const o = { name: this.pick(['cragA0', 'cragB0', 'hangB0', 'cragA1', 'hangA0', 'cragB1']), pos: p.clone().add(new V3(r() * 40, -35 + r() * 75, q * (55 + r() * 130))), scale: 2 + r() * 3.5, scenery: true }; this.onAdd(o); return o; }
+  giant(name, pos, scale) { const o = { name, pos, scale, scenery: true, giant: true }; this.onAdd(o); return o; }
   can(pos) { const c = { pos, got: false, phase: this.r() * 6 }; this.cans.push(c); this.onCan && this.onCan(c); }
-  trim(x) { for (const r of this.w.rocks.filter(r => r !== this.home && r.centre.x + r.radius < x - 45)) { this.w.remove(r); this.onRemove(r); } for (const r of this.far.filter(r => r.pos.x < x - 90)) { this.far.splice(this.far.indexOf(r), 1); this.onRemove(r); } for (const c of this.cans.filter(c => c.pos.x < x - 20)) { this.cans.splice(this.cans.indexOf(c), 1); this.onCanGone && this.onCanGone(c); } }
+  trim(x) { for (const r of this.w.rocks.filter(r => r !== this.home && r.centre.x + r.radius < x - 45)) { this.w.remove(r); this.onRemove(r); } for (const r of this.far.filter(r => r.pos.x < x - (r.giant ? 220 : 90))) { this.far.splice(this.far.indexOf(r), 1); this.onRemove(r); } for (const c of this.cans.filter(c => c.pos.x < x - 20)) { this.cans.splice(this.cans.indexOf(c), 1); this.onCanGone && this.onCanGone(c); } }
 }

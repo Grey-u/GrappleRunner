@@ -1,0 +1,2 @@
+import { p, b, srv, errs } from './test.mjs';
+console.log(JSON.stringify(await p.evaluate(() => { GR.renderer.setAnimationLoop(null); const o = []; let last = -1; for (let i = 0; i < 150; i++) { GR.sim(1); GR.draw(); if (GR.S.region !== last) { last = GR.S.region; o.push([Math.round(GR.S.dist) + 'm', 'region ' + last, GR.rig.caveAround(GR.rig.C)?.name || 'open air', 'tris ' + GR.S.all]); } } return o; }))); console.log(errs.filter(e => !/404|ReadPixels/.test(e)).slice(0, 3)); await b.close(); srv.close();

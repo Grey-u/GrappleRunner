@@ -8,28 +8,43 @@ import * as THREE from 'three';
 export const SUN = new THREE.Vector3(-.5, .67, -.55).normalize();
 // One mist for everything: far things melt into the air, low things sink into the cloud sea
 export const MIST = `
-uniform vec3 uMist; uniform vec3 uMistSun; uniform vec3 uSun; uniform float uDense;
+uniform vec3 uMist; uniform vec3 uMistSun; uniform vec3 uLow; uniform vec3 uSun; uniform float uDense;
 vec3 mist(vec3 c, vec3 world, vec3 eye){
   vec3 v = world - eye; float d = length(v); vec3 dir = v / max(d, .001);
   float f = 1. - exp(-pow(d * uDense, 1.5));
   float low = smoothstep(-30., -84., world.y) * smoothstep(8., 60., d); f *= .90;
   vec3 air = mix(uMist, uMistSun, pow(max(dot(dir, uSun), 0.), 6.));
-  c = mix(c, air, f); return mix(c, vec3(.845, .860, .885), low);
+  c = mix(c, air, f); return mix(c, uLow, low);
 }`;
-export const mistU = { uMist: { value: new THREE.Color().setRGB(.700, .765, .850, THREE.LinearSRGBColorSpace) }, uMistSun: { value: new THREE.Color().setRGB(.96, .945, .925, THREE.LinearSRGBColorSpace) }, uSun: { value: SUN }, uDense: { value: .0040 } };
+const lowU = { value: new THREE.Vector3(.80, .84, .89) };
+export const mistU = { uLow: lowU,  uMist: { value: new THREE.Vector3(.60, .69, .81) }, uMistSun: { value: new THREE.Vector3(.86, .85, .84) }, uSun: { value: SUN }, uDense: { value: .0040 } };
+// REGIONS (Grey's rule: every zone keeps its own few colours, and the change happens inside a cave). Orange and gold are left out on purpose:
+// they belong to gas and hooks. lit / shade tint the sunny and the shady side of rock; sky says how far the sky is pulled towards a colour.
+const C = (r, g, b) => new THREE.Vector3(r, g, b);
+export const REGIONS = [
+  { name: 'The Open Sky', lit: C(1, 1, 1), shade: C(.92, .96, 1.06), mist: C(.60, .69, .81), sun: C(.86, .85, .84), low: C(.80, .84, .89), sky: C(.96, .98, 1), pull: 0, leaf: C(1, 1, 1), stars: 0, glow: 0, light: 2.4, amb: 1.1, env: .55 },
+  { name: 'The Falls', lit: C(.88, .97, .90), shade: C(.62, .80, .79), mist: C(.45, .59, .60), sun: C(.70, .79, .75), low: C(.60, .71, .71), sky: C(.78, .89, .88), pull: .46, leaf: C(.84, 1.05, .84), stars: 0, glow: .3, light: 1.7, amb: 1.0, env: .42 },
+  { name: 'Dusk', lit: C(1.03, .87, .86), shade: C(.58, .54, .76), mist: C(.47, .42, .57), sun: C(.82, .66, .68), low: C(.62, .54, .65), sky: C(.90, .74, .82), pull: .58, leaf: C(.86, .84, .84), stars: .35, glow: .5, light: 1.8, amb: .8, env: .42 },
+  { name: 'Night', lit: C(.44, .55, .80), shade: C(.22, .30, .50), mist: C(.075, .115, .20), sun: C(.20, .28, .42), low: C(.10, .15, .26), sky: C(.115, .17, .30), pull: .93, leaf: C(.34, .62, .66), stars: 1, glow: 1, light: .9, amb: .55, env: .22 },
+  { name: 'Storm', lit: C(.72, .76, .80), shade: C(.50, .56, .64), mist: C(.33, .38, .44), sun: C(.48, .52, .57), low: C(.38, .43, .50), sky: C(.44, .50, .57), pull: .82, leaf: C(.66, .80, .74), stars: 0, glow: .2, light: 1.0, amb: .8, env: .32 }];
+export const regionU = { uLit: { value: C(1, 1, 1) }, uShade: { value: C(1, 1, 1) }, uLow: lowU, uSky: { value: C(1, 1, 1) }, uPull: { value: 0 }, uLeaf: { value: C(1, 1, 1) }, uStars: { value: 0 }, uGlow: { value: 0 } };
+const now = { light: 2.4, amb: 1.1, env: .55 };
+export function blendRegion(to, k) {                 // drifts the whole world a little way towards a region
+  const L = (u, v) => u.value.lerp ? u.value.lerp(v, k) : (u.value += (v - u.value) * k); L(regionU.uLit, to.lit); L(regionU.uShade, to.shade); L(regionU.uLow, to.low); L(regionU.uSky, to.sky); L(regionU.uPull, to.pull); L(regionU.uLeaf, to.leaf); L(regionU.uStars, to.stars); L(regionU.uGlow, to.glow); mistU.uMist.value.lerp(to.mist, k); mistU.uMistSun.value.lerp(to.sun, k); for (const n of ['light', 'amb', 'env']) now[n] += (to[n] - now[n]) * k; return now;
+}
 const grey = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); grey.needsUpdate = true;
 export const detailU = { value: grey };
 // Rock. Its own picture holds the big light and shade. On top goes a close-up picture of stone (cracks, layers, grain) that is laid
 // over the rock from whichever side it faces, and lit live by the sun. Without it, rock turns to blur when you fly close.
 export function rockMaterial(map, cave = 0) {
   return new THREE.ShaderMaterial({
-    uniforms: { ...mistU, map: { value: map }, detail: detailU, uCave: { value: cave } },
+    uniforms: { ...mistU, ...regionU, map: { value: map }, detail: detailU, uCave: { value: cave } },
     vertexShader: `varying vec2 vUv; varying vec3 vW; varying vec3 vN;
     void main(){ vUv = uv; vN = normal; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform sampler2D map; uniform sampler2D detail; uniform float uCave; varying vec2 vUv; varying vec3 vW; varying vec3 vN; ${MIST}
+    fragmentShader: `uniform sampler2D map; uniform sampler2D detail; uniform float uCave; uniform vec3 uLit, uShade; uniform float uGlow; varying vec2 vUv; varying vec3 vW; varying vec3 vN; ${MIST}
     void main(){
       vec3 c = texture2D(map, vUv).rgb; float far = distance(vW, cameraPosition);
-      c = mix(c, sqrt(c) * vec3(.50, .56, .56), uCave * smoothstep(.34, .0, dot(c, vec3(.33))));          // no black holes inside caves: your eyes get used to the dark
+      float dark = uCave * smoothstep(.40, .06, dot(c, vec3(.33))); c = mix(c, sqrt(c) * vec3(.62, .70, .69), dark); vec3 glow = max(c - vec3(.30), 0.) * dark;          // no black holes inside caves: your eyes get used to the dark
       vec3 dx = dFdx(vW), dy = dFdy(vW);
       if (far < 95.) {
         vec3 n = normalize(vN), w = abs(n); vec3 T, B; vec2 q, gx, gy;
@@ -43,17 +58,18 @@ export function rockMaterial(map, cave = 0) {
         float shade = clamp(mix(sky, sun, lit * .85), .42, 1.75), depth = mix(1., a.a * 1.32 * (m.a * .5 + .62), near * mix(.55, .45, moss));
         c *= shade * depth * mix(1., .62 + .76 * a.b, near * mix(.6, 1.2, moss)); c = mix(c, c * vec3(1.08, 1.0, .90), (m.b - .5) * 1.6 * near);
       }
-      gl_FragColor = vec4(mist(c, vW, cameraPosition), 1.); }` });
+      float day = smoothstep(.16, .50, dot(c, vec3(.33))); c *= mix(mix(uShade, uLit, day), vec3(1.), dark * .3); c += glow * uGlow * .8; gl_FragColor = vec4(mist(c, vW, cameraPosition), 1.); }` });
 }
 // Leaves and grass: see-through pictures on cards, swaying a little
 export const timeU = { value: 0 };
 export function leafMaterial(map, sway = .05) {
   return new THREE.ShaderMaterial({
-    side: THREE.DoubleSide, uniforms: { ...mistU, map: { value: map }, uTime: timeU, uSway: { value: sway } }, vertexColors: true,
+    side: THREE.DoubleSide, uniforms: { ...mistU, ...regionU, map: { value: map }, uTime: timeU, uSway: { value: sway } }, vertexColors: true,
     vertexShader: `uniform float uTime; uniform float uSway; varying vec2 vUv; varying vec3 vW; varying vec3 vC;
     void main(){ vUv = uv; vC = color.rgb; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); float k = uSway * abs(position.y); w.x += sin(uTime * 1.7 + w.x * .35 + w.z * .2) * k; w.z += cos(uTime * 1.3 + w.z * .4) * k * .6; vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `uniform sampler2D map; varying vec2 vUv; varying vec3 vW; varying vec3 vC; ${MIST}
-    void main(){ vec4 t = texture2D(map, vUv); if (t.a < .45) discard; gl_FragColor = vec4(mist(t.rgb * vC, vW, cameraPosition), 1.); }` });
+    uniform vec3 uLeaf, uLit, uShade;
+    void main(){ vec4 t = texture2D(map, vUv); vec2 g = fwidth(vUv) * 1024.; float a = t.a * (1. + .22 * max(0., log2(max(g.x, g.y)))); if (a < .42) discard; vec3 c = t.rgb * vC * uLeaf * 1.18; c *= mix(uShade, uLit, smoothstep(.12, .42, c.g)); gl_FragColor = vec4(mist(c, vW, cameraPosition), 1.); }` });
 }
 // Gas: a round cloud of drifting glowing seeds, drawn on one card that always faces you
 export function puffMaterial() {
@@ -66,11 +82,14 @@ export function puffMaterial() {
 }
 export function skyMaterial(map) {
   return new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, depthTest: true, uniforms: { ...mistU, map: { value: map }, uTime: timeU },
+    side: THREE.BackSide, depthWrite: false, depthTest: true, uniforms: { ...mistU, ...regionU, map: { value: map }, uTime: timeU },
     vertexShader: `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }`,
-    fragmentShader: `varying vec3 vD; uniform sampler2D map; ${MIST}
+    fragmentShader: `varying vec3 vD; uniform sampler2D map; uniform vec3 uSky; uniform float uPull, uStars, uTime; ${MIST}
+    float h3(vec3 p){ return fract(sin(dot(p, vec3(41.3, 289.1, 97.7))) * 43758.5); }
     void main(){ vec3 d = normalize(vD); float u = atan(d.z, d.x) / 6.2831853 + .5; float v = asin(clamp(d.y, -1., 1.)) / 3.14159265 + .5;
-      vec3 c = textureGrad(map, vec2(u, v), vec2(0.), vec2(0.)).rgb; vec3 air = vec3(.835, .850, .880);
+      vec3 c = textureGrad(map, vec2(u, v), vec2(0.), vec2(0.)).rgb; float lum = dot(c, vec3(.30, .55, .15)); float white = smoothstep(.45, .80, lum); c = mix(c, uSky * (.30 + .85 * lum), uPull); c = mix(c, c * c * (3. - 2. * c), .25); if (uStars > .01 && d.y > .02) { vec3 q = d * 210.; vec3 i = floor(q); float s = h3(i); vec3 f = fract(q) - .5; c += uStars * (1. - white) * smoothstep(.16, .0, length(f)) * step(.9965, s) * (.6 + .4 * sin(uTime * 2. + s * 900.)) * smoothstep(.02, .3, d.y); }
+      if (d.y < 0.) { float k = smoothstep(0., -.35, d.y); c = mix(c, pow(c, vec3(1.9)) * vec3(.96, 1., 1.06), .75 * k); }
+      vec3 air = mix(uMist, uLow, .6);
       c = mix(air, c, smoothstep(.0, d.y > 0. ? .07 : .03, abs(d.y))); gl_FragColor = vec4(c, 1.); }` });
 }
 // The rope: a tube that hangs a little when it is slack
@@ -111,16 +130,16 @@ export function sign(w, h, metres, draw) {
 export function planetMaterial(map, ring) {
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: ring ? THREE.DoubleSide : THREE.FrontSide, uniforms: { map: { value: map }, uSun: { value: SUN } },
     vertexShader: `varying vec2 vUv; varying vec3 vN; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-    fragmentShader: `uniform sampler2D map; uniform vec3 uSun; varying vec2 vUv; varying vec3 vN; void main(){ vec4 t = texture2D(map, vUv); ${ring ? 'float l = .85; float a = t.a * .55;' : 'float l = smoothstep(-.12, .75, dot(normalize(vN), uSun)); float a = smoothstep(-.02, .5, l) * .80;'} gl_FragColor = vec4(mix(vec3(.45, .58, .80), t.rgb * 1.1, .55) * (.35 + .85 * l), a); }` });
+    fragmentShader: `uniform sampler2D map; uniform vec3 uSun; varying vec2 vUv; varying vec3 vN; void main(){ vec4 t = texture2D(map, vUv); ${ring ? 'float l = .85; float a = t.a * .55;' : 'float l = smoothstep(-.12, .75, dot(normalize(vN), uSun)); float a = smoothstep(-.02, .5, l) * .80;'} vec3 k = mix(vec3(dot(t.rgb, vec3(.33))), t.rgb, .45); gl_FragColor = vec4(mix(vec3(.40, .53, .74), k * .92, .46) * (.45 + .62 * l), a * .86); }` });
 }
 // Falling water: streaks that run down a ribbon and turn to mist at the end
 export function waterMaterial() {
-  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...mistU, uTime: timeU },
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...mistU, ...regionU, uTime: timeU },
     vertexShader: `uniform float uTime; varying vec2 vUv; varying vec3 vW; varying float vS; void main(){ vUv = uv; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); float d = 1. - uv.y; vS = fract(instanceMatrix[3].x * .173); w.xz += vec2(sin(uTime * 1.1 + d * 5. + vS * 9.), cos(uTime * .9 + d * 4.)) * d * d * .5; vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform float uTime; varying vec2 vUv; varying vec3 vW; varying float vS; ${MIST}
+    fragmentShader: `uniform float uTime; uniform vec3 uLit; varying vec2 vUv; varying vec3 vW; varying float vS; ${MIST}
     float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + 1.), f.x), f.y); }
     void main(){ float d = 1. - vUv.y; float run = uTime * 1.5 + vS * 20.; float a = n(vec2(vUv.x * 11. + vS * 50., sqrt(d + .02) * 11. - run)); float b = n(vec2(vUv.x * 26. + 9., sqrt(d + .02) * 17. - run * 1.35)); float k = a * .62 + b * .48;
-      float edge = smoothstep(0., .22 + .2 * d, vUv.x) * smoothstep(1., .78 - .2 * d, vUv.x); float al = smoothstep(.34, .78, k) * edge * smoothstep(0., .02, d) * smoothstep(1., .45, d); vec3 c = mix(vec3(.62, .76, .88), vec3(.98, 1., 1.), k * 1.15); gl_FragColor = vec4(mist(c, vW, cameraPosition), al * .92); }` });
+      float edge = smoothstep(0., .22 + .2 * d, vUv.x) * smoothstep(1., .78 - .2 * d, vUv.x); float al = smoothstep(.34, .78, k) * edge * smoothstep(0., .02, d) * smoothstep(1., .45, d); vec3 c = mix(vec3(.62, .76, .88), vec3(.98, 1., 1.), k * 1.15) * (uLit * .8 + .2); gl_FragColor = vec4(mist(c, vW, cameraPosition), al * .92); }` });
 }
 // Soft shade under trees and bushes, so they stand on the ground instead of floating on it
 export function shadeMaterial() {
@@ -134,4 +153,10 @@ export function birdMaterial() {
 // Wind: thin pale streaks that rush past when you are fast
 export function windMaterial() {
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { k: { value: 0 } }, vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }`, fragmentShader: `uniform float k; varying vec2 vUv; void main(){ float a = smoothstep(0., .35, vUv.x) * smoothstep(1., .5, vUv.x) * (1. - abs(vUv.y * 2. - 1.)); gl_FragColor = vec4(1., 1., 1., a * k * .5); }` });
+}
+
+// Things that glow by themselves: small lights in the grass and caves. Strongest at night
+export function glowMaterial() {
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: timeU, uGlow: regionU.uGlow }, vertexShader: `uniform float uTime; varying vec2 vP; varying float vS; void main(){ vP = position.xy * 2.; vec4 c = modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.); vS = fract(c.x * 1.37 + c.z * 2.11); c.y += .25 + .35 * sin(uTime * .7 + vS * 20.) + vS * .8; c.x += .4 * sin(uTime * .5 + vS * 31.); c = viewMatrix * c; c.xy += position.xy * (.34 + .55 * vS); gl_Position = projectionMatrix * c; }`,
+    fragmentShader: `uniform float uGlow, uTime; varying vec2 vP; varying float vS; void main(){ float r = length(vP); if (r > 1.) discard; float a = pow(1. - r, 3.) + smoothstep(.16, .05, r); vec3 c = mix(vec3(.25, .95, .85), vec3(.55, .60, 1.), step(.6, vS)); gl_FragColor = vec4(c * a * uGlow * 1.5 * (.65 + .35 * sin(uTime * 1.6 + vS * 40.)), 1.); }` });
 }
