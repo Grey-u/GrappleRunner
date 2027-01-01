@@ -621,3 +621,5 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **How the curl works:** the back is one line of fixed length that can be bent. Each band is told where it belongs on that line, so when the line bends into a circle the bands slide over each other and never stretch. That is how a real one does it.
 - **Went wrong:** the head lost its snout for a whole round. I had handed Blender triangles written as squares with one corner repeated, and it quietly throws those away.
 - **Light Drumbeetle:** its legs were moved by helpers that find the ground, and Unreal can't read those, so the walk is now written down bone by bone for each frame.
+- **Copal ant queen:** a honeypot ant whose body is full of tree resin, with leaves and insects caught in it. Getting the resin right took three goes: first it was clean glass, then it was so cloudy it looked like a pearl. Real copal is mostly clear with milky clouds drifting through it.
+- **Small lesson:** colour inside glass only works if the shape is closed. The thin crust on her back was an open sheet, so it reflected the sky like ice until it got an ordinary amber surface.

@@ -70,7 +70,9 @@ Tick each one off here. One at a time, photos first, judged outdoors, honest abo
 - [x] 5k. **Drumbeetle** (floor 2, mount): `Art/Creatures/Drumbeetle/drumbeetle.py`. Goliath beetle + forest elephant, 6 m. Walks in a 48-frame loop and the drum skin jumps on every step. Waiting for Grey. No light version yet
 - [x] 5l. Light Drumbeetle (`Art/light_drumbeetle.py`): 37,400 triangles + bristles, 20 bones, baked 48-frame walk, shape "Boom". Checked by importing back into Blender, mid-walk. Import added to `Scripts/import_props.py`: written, NOT run
 - [x] 5m. **Knife-back armadillo** (floors 4 and 8): `Art/Creatures/KnifebackArmadillo/knifeback.py`. Trots (frames 1-48), snaps into a ball (49-64), rolls two turns (65-128). Waiting for Grey. No light version yet
-- [ ] 5n. Next: light Knife-back; then Vanilla noose (floor 3), Copal ant queen (floor 4), Reading spider (floor 3)
+- [x] 5n. Light Knife-back (`Art/light_knifeback.py`): 23,400 triangles, 29 bones, three moves (Walk, Curl, Roll). Checked by importing back into Blender. Import added to `Scripts/import_props.py`: written, NOT run
+- [x] 5o. **Copal ant queen** (floors 4 and 6) and her hanging workers: `Art/Creatures/CopalAnt/copal_ant.py`. 48-frame walk, feelers and jaws move, the jars sway. Waiting for Grey. No light version yet. Clear resin is expensive in VR: the light version should fake it with a painted picture, not real see-through glass
+- [ ] 5p. Next: light Copal ant; then Reading spider or Vanilla noose (floor 3)
 - Known faults: a few grass blades poke through the kettle's flat stone and bark page. No reference photo was opened for the bell or the timber (the photo site was limiting me); the ring, plate rust and pot were built from photos
 - [ ] 6. Copy everything to the PC, morning summary
 

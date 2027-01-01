@@ -117,4 +117,6 @@ s, f = SRC + "Camp_kettle/", PR + "/Camp_kettle"; still(s + "SM_Camp_kettle.fbx"
 s = SRC + "Honeyguard_fig/"; still(s + "SM_Honeyguard_fig.fbx", HF, "SM_Honeyguard_fig", painted(s, HF, "Honeyguard_fig"), {"LeafCards": leaves(s, HF, "Honeyguard_fig")}, solid=False); still(s + "SM_Honeyguard_bees.fbx", HF, "SM_Honeyguard_bees", bees(HF), lighter=False)
 # the Drumbeetle: walk loop of 48 frames, shape "Boom" pushes the drum skin down (see boom.txt beside the FBX for how far on each frame)
 AN = "/Game/GrappleRunner/Animals/Drumbeetle"; s = SRC + "Drumbeetle/"; dm = painted(s, AN, "Drumbeetle"); dm.set_editor_property("used_with_skeletal_mesh", True); dm.set_editor_property("used_with_morph_targets", True); dm.set_editor_property("two_sided", True); finish(dm); moving(s + "SK_Drumbeetle.fbx", AN, "SK_Drumbeetle", dm, {"Bristle": plain(AN, "M_Bristle", (.46, .26, .075), .5)})
-[eal.save_directory(d) for d in (PR, HF, AN)]; log("finished")
+# the Knife-back armadillo: three moves, Walk (loop), Curl, Roll (loop, turns on the spot: the game moves it 2.37 m forward for each turn)
+KB = "/Game/GrappleRunner/Animals/Knifeback"; s = SRC + "Knifeback_armadillo/"; km = painted(s, KB, "Knifeback"); km.set_editor_property("used_with_skeletal_mesh", True); km.set_editor_property("two_sided", True); finish(km); moving(s + "SK_Knifeback.fbx", KB, "SK_Knifeback", km, {"Obsidian": plain(KB, "M_KnifebackGlass", (.010, .010, .011), .08)})
+[eal.save_directory(d) for d in (PR, HF, AN, KB)]; log("finished")
