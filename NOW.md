@@ -14,6 +14,15 @@ Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grap
 - **BUGS TO CHECK IN UNREAL (same rules in `GrappleRig.cpp`):** 1. level with the hook, the rope can whirl you round for ever. 2. pressed against rock in a cave it never lets go. 3. flying up on to a ledge can get blocked by rock in between and hang there. Fixes are in `Web/src/rig.js` (look for "whirling", "pressed against" and "nothing is in the way").
 - Not in yet: body and legs (sleeves end at the shoulder), birds to fight, enemies, music.
 
+## 1 Jan, late: Halfsong chases you (`GRChaser`). IN THE STANDALONE GAME, TESTED BY ITSELF, NOT TRIED IN VR
+- Grey chose him, and "one chance to fight it off", and asked for 12 attacks so it isn't repetitive.
+- He turns up after 300 m. His steady speed (17.5 m/s, 23.5 by 3 km) against yours sets the gap. At 0 he comes alongside and attacks: cut or shoot the part that glows (red = coming, white = now). Beat him and he falls back 90 m and you get gas. Miss and the run ends with a fade.
+- **12 attacks** (`Art/Creatures/Halfsong/attacks.py`, numbers in `attacks.json`), drawn from a shuffled pack: all 12 before any repeat. Import: `Scripts/import_attacks.py`, test: `Tools/0l_Chase.bat` (`gr.ChaseTest`).
+- **Tested in the standalone game:** 12 of 12 beaten by really slashing; doing nothing loses; nearest joint to your eyes 1.8 m (`KeepAway`); 5 km without a fall or crash. Two eyes with him beside you: 96 fps (monitor, not headset).
+- **Weak spots:** Coil trap mostly fills the view with his side, the weakest of the twelve. In tight caves he can pass through rock. The autopilot meets him about every 20 s, maybe too often: tune `HisSpeed` / `GapAfterFight` after Grey plays. gr.BirdTest's totals are no longer reliable because he now ends that run: set `bTestSafe` there.
+- **Before anything public:** the licence for his wings and back legs. He is also the floor 10 boss in the design doc, so the story needs a reason he hunts you earlier.
+- **For every import:** Unreal turns the dot in a joint's name into a _ (hand.L becomes hand_L).
+
 ## 1 Jan, night: EVERY CHAT, look at what the others have made BEFORE making anything (Grey's rule)
 - Look at the pictures and models, not only the notes, and check each other's work. Models: `Art/Models/Game` on the PC. Turns: `PC_TURNS.md`.
 - **Flying enemies fixed (standalone game, bird test 32 broken / 13 past, seen in photos, not tried in VR):** the Shards flew at you TAIL FIRST, and level, so you only saw the thin edge of the wings. Now beak first, in a 42 degree dive, with a small lamp. Species chat's model unchanged.

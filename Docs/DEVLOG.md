@@ -6,6 +6,12 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 
 
 
+## 1 Jan 2027, late: something is behind you
+The endless run had no reason to hurry. Now Halfsong hunts you through it. He has his own steady speed, so swinging well leaves him behind and hanging about lets him catch up. You hear his half song getting louder, and your controllers beat like a heart.
+When he catches you, he attacks with one of twelve movements: three bites, a claw rake, a double claw slam, horns, tail, bell, wing, a roar, a coil and a corkscrew. They are made in code by bending the line his body lies along, so he can never stretch. Each has a wind-up, and a light shows which part is coming.
+**Tested:** an automatic player beat all twelve with the blades, and lost when it did nothing. 96 pictures a second for two eyes with him beside you, on a monitor.
+**Mistakes:** three attacks couldn't be blocked at first, because Unreal had renamed his joints and the game was watching the wrong spot. And once he passed 50 cm from the player's face, so now there is a hard limit of 1.8 m.
+
 ## 1 Jan 2027, night: the birds were flying backwards
 The stone birds that attack you looked like bundles of sticks. I was about to replace them, but comparing them with the original model showed the model was fine and my code was wrong. Unreal flips one direction when it imports from Blender, so every bird had been flying at the player tail first. They were also level, so you only saw the thin edge of each stone wing.
 Now they come beak first in a shallow dive, with a small lamp so they stand out from the rock. In the automatic test 32 were cut and 13 got past. Not tried in a headset yet.
