@@ -49,12 +49,53 @@ def rock_material(cave):
     bump=N('ShaderNodeBump'); bump.inputs['Strength'].default_value=.8; bump.inputs['Distance'].default_value=.10; h=math_('ADD',math_('MULTIPLY',noise(2.6,9,.3,.64),1.1),math_('MULTIPLY',w.outputs[0],.55)); l.new(h,bump.inputs['Height']); l.new(bump.outputs[0],b.inputs['Normal'])
     m['x']=1; PASS['light']=lambda: l.new(b.outputs[0],out.inputs[0]); PASS['colour']=lambda: l.new(em.outputs[0],out.inputs[0]); return m
 PASS={}
+# GAPS (Grey, 1 Jan 2027: "the floor should always be islands or have gaps, otherwise it takes away the point of almost constant grappling").
+# So cave floors are cut right through: what is left are short islands, some joined to one wall only, with the drop showing in between.
+# gaps = where the floor is missing (from x to x) | ledge = islands that lose one side (x, which side) | sky = holes in the roof (x, size) | under = hollow below the floor (from x to x, how far down). In the cave's own metres
+CARVE={'arch0':dict(line=[(-9,0,0),(9,0,0)],wide=9.5,gaps=[(-20,-12.5),(-8.5,-.8),(3.4,11.6),(15.5,22)],ledge=[(1.3,1)],sky=[],under=[(-16,17,-8.3)]),
+ 'twist0':dict(line=[(-26,0,-3),(-14,-4,-1),(-3,3,2),(8,-3,4),(18,3,5),(26,0,6)],wide=7.2,gaps=[(-38,-30),(-25.5,-15.5),(-11.5,-1.5),(2.2,12.8),(16.6,26),(30,38)],ledge=[(-13.5,-1),(.4,1),(14.7,-1)],sky=[(-20,2.1),(7.5,2.3)],under=[(-34,-12,-7.4),(7,34,-8.2)])}
+def carve(hi,name):
+    from mathutils import noise; C=CARVE[name]; L=[Vector(p) for p in C['line']]; cuts=[]
+    def mid(x):
+        if x<=L[0].x: return Vector((x,L[0].y,L[0].z))
+        for a,b in zip(L,L[1:]):
+            if x<=b.x: return a.lerp(b,(x-a.x)/(b.x-a.x))
+        return Vector((x,L[-1].y,L[-1].z))
+    def lump(c,h,seed,box=.42,rough=.75):            # a rough block of nothing: rounded box, bent by noise so the broken edge looks like torn rock
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=6,radius=1); o=bpy.context.object
+        for v in o.data.vertices:
+            n=v.co.normalized(); q=Vector([math.copysign(abs(k)**box,k)*w for k,w in zip(n,h)]); w=q+c
+            d=noise.fractal(w*.22+Vector((seed,0,0)),1.,2.1,4)*rough*1.5+noise.fractal(w*.85+Vector((0,seed,0)),.9,2.1,3)*rough*.45; q+=Vector((n.x,n.y,n.z*.3))*d; v.co=q
+        o.location=c; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.ops.object.transform_apply(location=True); cuts.append(o)
+    for i,(a,b) in enumerate(C['gaps']): m=mid((a+b)/2); top=m.z-1.6; lump(Vector(((a+b)/2,m.y,top-16)),((b-a)/2+.5,C['wide'],16),i*7.3+2,box=.62,rough=1.25)
+    for i,(x,side) in enumerate(C['ledge']): m=mid(x); lump(Vector((x,m.y+side*(C['wide']*.5+1.2),m.z-2-16)),(4.4,C['wide']*.55,16),40+i*5.1,box=.75,rough=1.1)
+    for i,(a,b,t) in enumerate(C['under']): m=mid((a+b)/2); lump(Vector(((a+b)/2,m.y,m.z+t-14)),((b-a)/2,C['wide']*.92,14),90+i*6.1,box=.5)          # hollow out below, so islands are thin bridges and you see the drop
+    for i,(x,r) in enumerate(C['sky']): m=mid(x); lump(Vector((x,m.y+1.,m.z+4+16)),(r,r,16),70+i*3.7,box=.8,rough=.55)
+    bpy.context.view_layer.objects.active=hi
+    for o in cuts:
+        b=hi.modifiers.new('b','BOOLEAN'); b.object=o; b.operation='DIFFERENCE'; b.solver='EXACT'
+        for q in bpy.data.objects: q.select_set(q==hi)
+        bpy.ops.object.modifier_apply(modifier='b'); bpy.data.objects.remove(o)
+    t=hi.modifiers.new('t','TRIANGULATE'); bpy.ops.object.modifier_apply(modifier='t')
+    # drop crumbs that are no longer joined to anything
+    import bmesh; bm=bmesh.new(); bm.from_mesh(hi.data); left=set(bm.verts); parts=[]
+    while left:
+        st=[left.pop()]; part=[st[0]]
+        while st:
+            for e in st.pop().link_edges:
+                for v in e.verts:
+                    if v in left: left.discard(v); st.append(v); part.append(v)
+        parts.append(part)
+    parts.sort(key=len,reverse=True); print(name,'pieces',[len(p) for p in parts[:8]])
+    for part in parts[1:]: bmesh.ops.delete(bm,geom=part,context='VERTS')
+    bm.to_mesh(hi.data); bm.free(); hi.data.polygons.foreach_set('material_index',[0]*len(hi.data.polygons)); hi.data.polygons.foreach_set('use_smooth',[True]*len(hi.data.polygons)); hi.data.update()
 def go(name,only_mesh):
     f,tris,ctris,size,turn=JOBS[name]; t0=time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; sc.render.engine='CYCLES'; sc.cycles.device='CPU'
     bpy.ops.import_scene.fbx(filepath=R+f+'.fbx'); hi=[o for o in bpy.data.objects if o.type=='MESH'][0]; socks={o.name:[round(x,3) for x in o.matrix_world.translation] for o in bpy.data.objects if o.type=='EMPTY'}
     for o in list(bpy.data.objects):
         if o.type=='EMPTY': bpy.data.objects.remove(o)
     hi.data.transform(hi.matrix_world); hi.matrix_world=Matrix.Identity(4); hi.data.transform(Matrix.Rotation(math.radians(turn),4,'Z')); hi.data.materials.clear(); hi.data.materials.append(rock_material('Cave' in f))
+    if name in CARVE: carve(hi,name)
     def copy(n,t):
         o=hi.copy(); o.data=hi.data.copy(); o.name=n; sc.collection.objects.link(o); bpy.context.view_layer.objects.active=o; d=o.modifiers.new('d','DECIMATE'); d.ratio=t/len(hi.data.polygons)
         for q in bpy.data.objects: q.select_set(q==o)

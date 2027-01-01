@@ -1,6 +1,6 @@
 # grow.py - gets Grey's own trees, grass, flowers, bush and blade ready for the headset:
 # sunlight is painted into their colours, and far-away rocks get a very light copy
-import bpy, math, sys, random
+import os, bpy, math, sys, random
 from mathutils import Vector, Matrix
 import numpy as np
 R='/home/claude/GrappleRunner/Art/'; OUT='/home/claude/web/site/a/'; SUN=Vector((-.50,.55,.67)).normalized()
@@ -69,11 +69,11 @@ if 'plants' in sys.argv:
     i=Image.open(R+'Stylized/Textures/T_GR_LeafBrush.png').convert('RGBA'); a=np.array(i).astype(np.float32); m=a[...,3]>20; bright=a[...,:3].mean(2); a[...,:3]=np.where(m[...,None],np.clip((a[...,:3]/255)**.75*255,0,255),205); a[...,3]=np.clip(a[...,3]*1.15,0,255); Image.fromarray(a.astype(np.uint8)).resize((1024,1024),Image.LANCZOS).save(OUT+'leaf.webp',quality=90,exact=True)
 if 'far' in sys.argv:
     fresh(); keep=[]
-    for n in ['cragA0','cragB0','cragA1','cragB1','hangA0','hangB0','hangB1','hangC0']:
-        bpy.ops.import_scene.gltf(filepath=f'/home/claude/web/out2/{n}.glb')
+    for n in ['cragA0','cragB0','cragA1','cragB1','hangA0','hangB0','hangB1','hangC0','arch0','twist0']:
+        src=f'/home/claude/web/out2/{n}.glb'; bpy.ops.import_scene.gltf(filepath=src if os.path.exists(src) else OUT+n+'.glb')
         for o in list(bpy.context.selected_objects):
             if o.type!='MESH' or '_col' in o.name: bpy.data.objects.remove(o); continue
-            settle(o); bpy.context.view_layer.objects.active=o; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=.0005); bpy.ops.object.mode_set(mode='OBJECT'); d=o.modifiers.new('d','DECIMATE'); d.ratio=.2; d.delimit={'UV'}; bpy.ops.object.modifier_apply(modifier='d'); o.name=n+'_far'; o.data.materials.clear(); keep.append(o)
+            settle(o); bpy.context.view_layer.objects.active=o; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=.0005); bpy.ops.object.mode_set(mode='OBJECT'); d=o.modifiers.new('d','DECIMATE'); d.ratio=.2 if n[:4] in('crag','hang') else .24; d.delimit={'UV'}; bpy.ops.object.modifier_apply(modifier='d'); o.name=n+'_far'; o.data.materials.clear(); keep.append(o)
     save(keep,'far',normals=True)
 if 'blade' in sys.argv:
     fresh(); o=load('Weapons/v3/SM_ODMSword'); settle(o)

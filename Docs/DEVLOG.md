@@ -740,3 +740,15 @@ Now they come beak first in a shallow dive, with a small lamp so they stand out 
 - **A tree now checks its ground:** six feelers round it must find level rock, and nothing may be overhead. Pines at an edge lean outwards.
 - **Regions:** one set of numbers per region tints sun, shade, mist, sky and leaves. The world drifts from one set to the next over a few seconds while you are inside a cave, so you come out somewhere new.
 - **First dusk was pink and orange.** Looked at next to the rule, it was plainly wrong. Now it is mauve and grey rose.
+
+## 1 Jan 2027, late: version 4 of the browser run, real biomes, and floors with holes in them
+- **Asked for:** "add lava areas, caves with sand that look overly hot, think diff biomes". Then, while it was being made: "the floor should always be islands or have gaps otherwise it takes away the point of almost constant grappling".
+- **Tints were not biomes.** Version 3 only changed the light. Now every rock knows which biome it stands in, and the stone itself changes: sandstone stripes and drifted sand, black basalt with glowing cracks, blue ice under snow, wet moss. The border runs through the middle of a cave, so you see both at once.
+- **One picture, three seas:** `ground.webp` holds lava heat, lava crust and sand dunes in its red, green and blue. The same picture makes the lava sea far below, the lava on cave floors and the dunes.
+- **How "overly hot" is made:** bleached sky, sand pouring from the roof, shafts of sun through holes, light bouncing up from below, blown sand, and far rocks that shiver.
+- **New plants:** lava ohia with burnt trunks, obsidian agave, bleached saxaul bones, salt roses, basalt pillars, broken columns, icicles, crystals, glowing mushrooms. All made in code (`Web/prepare/biomes.py`).
+- **Cutting the caves:** rough blocks of nothing are taken out of the cave model, then sun and shade are painted again. Some islands hang on to one wall only.
+- **The practice player found a real hole:** three routes fell at about 1,000 m because a cave let you out 50 m from the next rock. It also had bad habits of its own (hooking a wall a metre from its face), so I had to check which falls were the game's fault and which were his.
+- **Words that bite:** `long` is a reserved word in shader code. The snow and embers did not show until it was renamed.
+- **Not proven yet:** how fast it runs, and whether it is comfortable, on a real Quest 2.
+

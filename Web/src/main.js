@@ -11,7 +11,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { World, Kind, along, pointOn } from './world.js';
 import { Rig, T } from './rig.js';
 import { Level } from './level.js';
-import { rockMaterial, skyMaterial, ropeMesh, veilMesh, sign, mistU, timeU, detailU, SUN, REGIONS, blendRegion } from './look.js';
+import { rockMaterial, skyMaterial, ropeMesh, veilMesh, sign, mistU, timeU, detailU, groundU, SUN, REGIONS, setAir, setBorder, regionU } from './look.js';
 import { Sound } from './sound.js';
 import { Decor } from './decor.js';
 
@@ -38,6 +38,7 @@ async function load() {
     kinds[n] = new Kind(n, col, LINES[n]?.map(([x, y, z]) => new V3(x, z, -y)));
     const m = new THREE.InstancedMesh(vis, rockMaterial(t || plain, LINES[n] ? 1 : 0), LINES[n] ? 9 : MAX); m.frustumCulled = false; m.count = 0; scene.add(m); drawn[n] = { mesh: m, list: [], tris: vis.index.count / 3, map: m.material };
   }), bit(tex('a/sky.jpg', { wrapS: THREE.RepeatWrapping, flipY: true })).then(t => { if (!t) return; skyTex = t; const s = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), skyMaterial(t)); s.frustumCulled = false; s.renderOrder = 50; scene.add(s); }),
+  bit(tex('a/ground.webp', { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping })).then(t => { if (t) groundU.value = t; }),
   bit(tex('a/rock.webp', { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping })).then(t => { if (t) detailU.value = t; }), sound.load('a/wind.mp3')]);
   decor = new Decor(scene, gl, tex); await bit(decor.load());
   for (const [k, g] of Object.entries(decor.far)) { const d = drawn[k.replace('_far', '')]; g.deleteAttribute('color'); d.far = new THREE.InstancedMesh(g, d.map, MAX); d.far.frustumCulled = false; d.far.count = 0; scene.add(d.far); d.farTris = g.index.count / 3; }
@@ -45,7 +46,7 @@ async function load() {
 
 /* ------------------------------------------------ things you carry */
 const env = new THREE.Scene(); scene.environmentIntensity = 1.1;
-const sunLight = new THREE.DirectionalLight(0xfff0dc, 2.6); sunLight.position.copy(SUN).multiplyScalar(50); const hemi = new THREE.HemisphereLight(0xbcd2ff, 0x8d8a88, 1.1); scene.add(sunLight, hemi);
+const sunLight = new THREE.DirectionalLight(0xfff0dc, 2.6); sunLight.position.copy(SUN).multiplyScalar(50); const hemi = new THREE.HemisphereLight(0xbcd2ff, 0x8d8a88, 1.1), hemiG = new THREE.Color(0x8d8a88), lavaG = new THREE.Color(1.6, .34, .08); scene.add(sunLight, hemi);
 const hands = [0, 1].map(i => ({ i, ray: new THREE.Group(), grip: new THREE.Group(), src: null, trig: 0, was: false, tried: 0, grab: false, A: false, B: false, x: 0, y: 0, rope: ropeMesh(), from: new V3(), dir: new V3(1, 0, 0), target: null, tip: 1 }));
 const dotGeo = new THREE.RingGeometry(.55, 1, 28), dotIn = new THREE.CircleGeometry(.28, 16);
 for (const h of hands) {
@@ -66,16 +67,16 @@ const help = sign(1024, 640, 2.3, (x, w, h, d) => {
   x.fillStyle = 'rgba(6,9,14,.84)'; x.beginPath(); x.roundRect(6, 6, w - 12, h - 12, 44); x.fill(); x.fillStyle = '#ffa21f'; x.font = '800 54px system-ui'; x.fillText(d.title, 60, 96); x.fillStyle = '#fff'; x.font = '600 38px system-ui';
   d.lines.forEach((l, i) => { const y = 176 + i * 74; if (Array.isArray(l)) { x.fillStyle = '#35d6ff'; x.fillText(l[0], 60, y); x.fillStyle = '#fff'; x.fillText(l[1], 330, y); } else { x.fillStyle = '#c9d4e2'; x.fillText(l, 60, y); } });
 }); scene.add(help); help.visible = false;
-const HOW = [['Trigger', 'point at a rock and hold: rope'], ['Let go', 'on the way up, to fling'], ['A or X', 'gas boost where you look'], ['Grip', 'rope stops pulling, just swing'], ['Sticks', 'left walks, right turns'], 'Hook the next rock before you drop.'];
+const HOW = [['Trigger', 'point at a rock and hold: rope'], ['Let go', 'on the way up, to fling'], ['A or X', 'gas boost where you look'], ['Grip', 'rope stops pulling, just swing'], ['Sticks', 'left walks, right turns'], ['Y', 'jump to the next biome']];
 const veil = veilMesh(); camera.add(veil);
 
 /* ------------------------------------------------ the run */
-const S = { best: 0, dist: 0, state: 'ready', fade: 0, fps: 0, startX: 0 }; try { S.best = +localStorage.getItem('gr_best') || 0; } catch (e) { /* private window: no saved best */ }
+const S = { first: Q.has('region') ? +Q.get('region') % REGIONS.length : 0, best: 0, dist: 0, state: 'ready', fade: 0, fps: 0, startX: 0 }; try { S.best = +localStorage.getItem('gr_best') || 0; } catch (e) { /* private window: no saved best */ }
 const head = new V3(), headQ = new THREE.Quaternion(), look = new V3(), lastHead = new V3(); let headKnown = false, runs = 0;
 function newRun() {
   for (const d of Object.values(drawn)) d.list.length = 0; decor.clear(); world = new World(); rig = new Rig(world);
   rig.pulse = (i, s) => { for (const h of hands) if (i === 2 || h.i === i) h.src?.gamepad?.hapticActuators?.[0]?.pulse?.(s, s > .5 ? 70 : 35); }; rig.event = onEvent;
-  level = new Level(world, kinds, Q.get('seed') ? +Q.get('seed') : 7 + runs); runs++; level.onAdd = r => { drawn[r.name].list.push(r); decor.dress(r, world); }; level.onRemove = r => { const l = drawn[r.name].list; l.splice(l.indexOf(r), 1); decor.undress(r); }; level.onCan = c => decor.can(c); level.onCanGone = c => decor.canGone(c);
+  level = new Level(world, kinds, Q.get('seed') ? +Q.get('seed') : 7 + runs, S.first); decor.biomeAt = x => level.biome(x) % REGIONS.length; runs++; level.onAdd = r => { drawn[r.name].list.push(r); decor.dress(r, world); }; level.onRemove = r => { const l = drawn[r.name].list; l.splice(l.indexOf(r), 1); decor.undress(r); }; level.onCan = c => decor.can(c); level.onCanGone = c => decor.canGone(c);
   for (const r of world.rocks) level.onAdd(r); level.grow(330);
   const g = world.ray(new V3(1.5, 30, 0), new V3(0, -1, 0), 60); rig.C.set(1.5, g.point.y + .9, 0); rig.safe.copy(rig.C); S.startX = 1.5; S.dist = 0; S.state = 'run'; S.fade = 1; S.ending = 0; bot.next = 1.2; bot.held = [0, 0];
   help.redraw({ title: runs > 1 ? `${fmt(S.last)} m   ·   best ${fmt(S.best)} m` : 'HOOK, SWING, LET GO', lines: HOW }); help.visible = true; help.position.set(4.6, rig.C.y + .75, -2.7); help.rotation.y = -Math.PI / 2 + .5; for (const h of hands) { h.rope.visible = h.claw.visible = false; h.was = false; }
@@ -99,7 +100,7 @@ function readHands(dt) {
   const xr = renderer.xr.isPresenting; rig.look.copy(look); rig.move.set(0, 0, 0); let boost = false; const wasA = hands.some(h => h.A);
   if (xr && !AUTO) for (const h of hands) {
     const g = h.src?.gamepad; if (!g) { h.trig = 0; continue; } h.ray.updateMatrixWorld(); h.from.setFromMatrixPosition(h.ray.matrixWorld); h.dir.set(0, 0, -1).transformDirection(h.ray.matrixWorld);
-    h.trig = g.buttons[0]?.value || 0; h.grab = !!g.buttons[1]?.pressed; h.A = !!g.buttons[4]?.pressed; const B = !!g.buttons[5]?.pressed; if (B && !h.B && h.i === 1 && S.state === 'run' && S.dist > 5) end(); h.B = B; h.x = g.axes[2] || 0; h.y = g.axes[3] || 0;
+    h.trig = g.buttons[0]?.value || 0; h.grab = !!g.buttons[1]?.pressed; h.A = !!g.buttons[4]?.pressed; const B = !!g.buttons[5]?.pressed; if (B && !h.B && h.i === 1 && S.state === 'run' && S.dist > 5) end(); if (B && !h.B && h.i === 0 && S.state === 'run') { S.first = (S.region + 1) % REGIONS.length; end(); S.ending = .1; } h.B = B; h.x = g.axes[2] || 0; h.y = g.axes[3] || 0;
   } else for (const h of hands) {                       // no headset: both hands point where you look
     const s = h.i ? 1 : -1, side = new V3(-look.z, 0, look.x).normalize(); h.from.copy(rig.C).addScaledVector(side, s * .25).add(new V3(0, .35, 0)).addScaledVector(look, .3); const p = rig.C.clone().add(new V3(0, .75, 0)).addScaledVector(look, 40); h.dir.copy(p).sub(h.from).normalize();
     h.trig = mouse.b[h.i]; h.grab = !!mouse.keys.ControlLeft; h.A = h.i === 1 && !!mouse.keys.Space; h.x = h.y = 0; if (h.i === 0) { h.x = (mouse.keys.KeyD || 0) - (mouse.keys.KeyA || 0); h.y = (mouse.keys.KeyS || 0) - (mouse.keys.KeyW || 0); }
@@ -118,13 +119,15 @@ function readHands(dt) {
 function autopilot(dt) {
   const C = rig.C, V = rig.V, ahead = level.path(C.x + 30), to = ahead.sub(C).normalize(); if (!renderer.xr.isPresenting) { const yaw = Math.atan2(-to.x, -to.z) + Math.PI / 2, p = Math.asin(clamp(to.y * .5 + .06, -1, 1)); mouse.yaw += (yaw - mouse.yaw) * Math.min(1, dt * 1.5); mouse.pitch += (p - mouse.pitch) * Math.min(1, dt * 1.5); }
   for (const h of hands) { h.trig = 0; h.A = false; } hands[0].y = rig.grounded ? -1 : 0; bot.next -= dt; const held = rig.hooks.findIndex(h => h.on); const lowP = level.path(C.x).y - 8;
+  // not got anywhere for 3 seconds? Let go, turn up and back, and jump with gas
+  bot.at ||= C.clone(); if (bot.at.distanceTo(C) > 4) { bot.at.copy(C); bot.stuck = 0; } else bot.stuck = (bot.stuck || 0) + dt; if (bot.stuck > 3) { bot.stuck = 0; bot.at.copy(C); rig.release(0); rig.release(1); bot.hops = bot.last && bot.last.distanceTo(C) < 15 ? bot.hops + 1 : 0; bot.last = C.clone(); V.set(-to.x * 7, T.jump + 7, Math.sign(level.path(C.x).z - C.z || 1) * (bot.hops % 2 ? -1 : 1) * (6 + 5 * Math.min(bot.hops, 4))); rig.grounded = false; bot.next = .9; return; }
   if (held >= 0) { hands[held].trig = 1; return; } if (C.y < lowP && V.y < -6) hands[1].A = true;
-  if (bot.next > 0) return; bot.next = .06; if (!rig.grounded && V.y > 1.5 && C.y > lowP) return;
+  if (bot.next > 0) return; bot.next = .06; if (!rig.grounded && V.y > 1.5 && C.y > lowP && Math.abs(C.z - level.path(C.x).z) < 20) return;
   let best = -1e9, pick = null; const fw = new V3(to.x, 0, to.z).normalize(), sd = new V3(-fw.z, 0, fw.x), P = new V3(); const inCave = rig.caveAround(C);
   if (inCave) { const a = along(inCave.line, C); if (a.long - a.at > 8) for (const up of [.55, .35, .8, .15, 1.2]) for (const s of [22, 14, 30]) { const q = pointOn(inCave.line, Math.min(a.at + s, a.long)).sub(C).normalize(); q.y += up; q.normalize(); const g = world.ray(C, q, T.range); if (!g || g.point.distanceTo(C) < 5) continue; const score = -Math.abs(g.dist - 20) / 20 - Math.abs(up - .5) + (g.point.clone().sub(C).dot(fw) > 4 ? 1 : -2); if (score > best) { best = score; pick = q.clone(); } } }
   if (!pick)
   for (const r of world.rocks) { const d = r.centre.distanceTo(C) - r.radius; if (d > 50 || r.centre.x + r.radius * .5 < C.x + 8 || r === level.home) continue;
-    for (const [k, u] of [[0, 0], [0, .5], [.5, .2], [-.5, .2], [0, -.4], [0, .9]]) { P.copy(r.centre).addScaledVector(sd, k * r.radius * .6).addScaledVector(fw, -r.radius * .2); P.y += u * r.radius * .6; const q = P.sub(C).normalize(); if (q.dot(fw) < .25) continue; const g = world.ray(C, q, T.range); if (!g) continue;
+    for (const [k, u] of [[0, 0], [0, .5], [.5, .2], [-.5, .2], [0, -.4], [0, .9]]) { P.copy(r.centre).addScaledVector(sd, k * r.radius * .6).addScaledVector(fw, -r.radius * .2); P.y += u * r.radius * .6; const q = P.sub(C).normalize(); if (q.dot(fw) < .25) continue; const g = world.ray(C, q, T.range); if (!g || g.dist < 5) continue;
       const gx = g.point.x - C.x, hi = g.point.y - C.y, want = level.path(g.point.x).y + 10; let s = -Math.abs(gx - 30) / 20 - Math.abs(g.point.y - want) / 14 - Math.abs(g.point.z - level.path(g.point.x).z) / 20; if (hi < 1) s -= 2.5; if (gx < 9) s -= 3; if (r.line) s += 1.2; if (s > best) { best = s; pick = q.clone(); } } }
   if (pick) { bot.hand ^= 1; const h = hands[bot.hand]; h.from.copy(C); h.dir.copy(pick); h.was = false; h.trig = 1; bot.next = .2; } else if (!rig.grounded && V.y < -5) hands[1].A = true;
 }
@@ -135,6 +138,7 @@ scene.add(panel); const tmp = new V3(), clock = new THREE.Timer(); let left = 0,
 function update(dt) {
   timeU.value += dt; if (!renderer.xr.isPresenting) camera.rotation.set(mouse.pitch, mouse.yaw, 0, 'YXZ'); camera.updateMatrix(); readHead(); world.gather(rig.C, 62); readHands(dt);
   left += dt; let n = 0; while (left >= 1 / 120 && n++ < 7) { left -= 1 / 120; if (S.state === 'run') rig.step(1 / 120); else { rig.V.y -= 9.8 / 120; rig.C.addScaledVector(rig.V, 1 / 120); } } if (left > .05) left = 0;
+  if (S.state === 'run' && rig.grounded && REGIONS[level.biome(rig.C.x) % REGIONS.length].rock[3].w > .5 && rig.caveAround(rig.C)) { rig.V.y = 11; rig.V.x += 4; rig.grounded = false; rig.gas = Math.max(0, rig.gas - 8); rig.pulse(2, 1); sound.burn(); }          // lava floor: too hot to stand on
   // WEIGHT. rig.load is how hard the rope pulls, in g. Your body sinks a little under it, like knees giving way, and the hand on the rope shakes.
   { const want = -clamp((rig.load - 1) * .009, -.006, .038); S.dipV = (S.dipV || 0) + ((want - (S.dip || 0)) * 90 - (S.dipV || 0) * 13) * dt; S.dip = (S.dip || 0) + S.dipV * dt; S.shake = (S.shake || 0) - dt;
     if (S.shake <= 0) { S.shake = .045; const k = clamp((rig.load - 1.15) / 4.2, 0, 1); if (k > .03) for (const h of hands) { const on = rig.hooks[h.i].on && rig.lead === h.i, a = (on ? .15 + .85 * k : .35 * k * k); if (a > .04) h.src?.gamepad?.hapticActuators?.[0]?.pulse?.(a, 60); } } }
@@ -145,9 +149,10 @@ function update(dt) {
 }
 function frame(t) {
   clock.update(t); const raw = clock.getDelta(), dt = Math.min(.05, raw); frames++; fpsT += raw; if (fpsT > 1) { S.fps = Math.round(frames / fpsT); frames = fpsT = 0; if (decor && renderer.xr.isPresenting && !window.__xr) { const aim = renderer.xr.getSession()?.frameRate || 72; if (S.fps < aim - 4) { if (S.fov < 1) { S.fov = Math.min(1, S.fov + .25); renderer.xr.setFoveation(S.fov); } else decor.quality = Math.max(.3, decor.quality - .15); } else if (S.fps > aim - 2) decor.quality = Math.min(1, decor.quality + .03); } } if (!level) return; update(dt);
-  // a new region every 500 m. It changes while you are inside the long cave if there is one there, and fades in over a few seconds
-  { const want = Math.floor((S.dist + 30) / 500) % REGIONS.length; if (S.region === undefined || S.dist < 3) { S.region = 0; if (S.runSeen !== runs) { S.runSeen = runs; blendRegion(REGIONS[0], 1); } } if (want !== S.region) { const c = rig.caveAround(rig.C); if (c || S.dist > (Math.floor((S.dist + 30) / 500) * 500 + 90)) { S.region = want; decor.falls = want === 1 ? .6 : .28; } }
-    const n = blendRegion(REGIONS[Q.has('region') ? +Q.get('region') : S.region], Math.min(1, dt * (Q.has('region') ? 99 : .9))); sunLight.intensity = n.light; hemi.intensity = n.amb; decor.steel.envMapIntensity = n.env; if (decor.armM) decor.armM.envMapIntensity = n.env * .9; }
+  // BIOMES: the stone changes exactly at the border (the middle of a long cave); light and air change little by little as you fly through it
+  { const B = level.borders, x = rig.C.x, N = REGIONS.length, R = i => REGIONS[(level.first + i) % N]; let i = 0; while (i < B.length && B[i] < x - 130) i++; setBorder(R(i), R(i + 1), B[i] ?? 1e6);
+    let j = 0; while (j < B.length && B[j] + 42 < x) j++; let k = B[j] === undefined ? 0 : clamp((x - B[j] + 42) / 84, 0, 1); k = k * k * (3 - 2 * k); const n = setAir(R(j), R(j + 1), k), me = k > .5 ? j + 1 : j; S.region = (level.first + me) % N; decor.air(S.region, Math.abs(2 * k - 1)); sound.place(regionU.uHeat.value, regionU.uSea.value.y);
+    sunLight.intensity = n.light; hemi.intensity = n.amb; decor.steel.envMapIntensity = n.env; if (decor.armM) decor.armM.envMapIntensity = n.env * .9; sunLight.color.setRGB(...regionU.uLit.value.toArray().map(v => Math.min(1.2, v))); hemi.groundColor.copy(hemiG).lerp(lavaG, regionU.uSea.value.y); }
   const sp = rig.V.length(), v = veil.material.uniforms, want = renderer.xr.isPresenting ? clamp((sp - 18) / 34, 0, .7) : 0; v.amount.value += (want - v.amount.value) * Math.min(1, dt * 5); v.fade.value = S.fade; veil.visible = v.amount.value > .03 || S.fade > .005;
   for (const h of hands) drawHand(h, dt); sound.air(sp, S.boosting, rig.load); panelT -= dt; if (panelT <= 0) { panelT = .2; panel.redraw({ gas: rig.gas, dist: S.dist, speed: sp, best: S.best, fps: S.fps, region: REGIONS[S.region || 0].name }); if (!renderer.xr.isPresenting) $('hud').textContent = playing || AUTO ? `${fmt(S.dist)} m   ${Math.round(sp * 3.6)} km/h   gas ${Math.round(rig.gas)}%` : ''; }
   if (!renderer.xr.isPresenting) for (const h of hands) { if (!h.gear) continue; if (h.gear.parent !== camera) { camera.add(h.gear); } const k = h.i ? 1 : -1; h.gear.position.set(k * .34, -.34, -.45); h.gear.rotation.set(.75, k * .22, 0); }
@@ -182,6 +187,7 @@ async function enter() {
   newRun(); renderer.setAnimationLoop(frame); $('load').remove(); const b = $('go'); b.hidden = false;
   if (ok) { b.textContent = 'Enter VR'; b.onclick = enter; say('Put both controllers in your hands first.'); }
   else { b.textContent = 'Play with a mouse'; b.onclick = () => { playing = true; sound.start(); mouse.yaw = mouse.pitch = 0; document.body.classList.add('in'); runs = 0; newRun(); }; say('To play in VR, open this same page in the Browser app on your Quest.'); }
+  document.querySelectorAll('#pick button').forEach((e, i) => { e.textContent = REGIONS[i].name.replace('The ', ''); const on = () => document.querySelectorAll('#pick button').forEach((x, j) => x.setAttribute('aria-pressed', j === S.first)); on(); e.onclick = () => { S.first = i; on(); runs = 0; newRun(); }; }); $('pick').hidden = false;
   window.GR = { S, get rig() { return rig; }, get level() { return level; }, get world() { return world; }, renderer, hands, newRun, scene, mouse, camera, dolly, decor, ready: true, draw: () => frame(performance.now()),
     // play a stretch without drawing it: proof that it can be crossed, and how long the thinking takes
     sim(secs, draw) { const out = { runs: [], gas: [], worst: 0, slow: 0 }; let x = 0, airT = 0, hooks = 0, was = 0, top = 0, sum = 0; const n = secs * 72; for (let i = 0; i < n; i++) { const a = performance.now(); camera.rotation.set(mouse.pitch, mouse.yaw, 0, 'YXZ'); update(1 / 72); const ms = performance.now() - a; sum += ms; out.worst = Math.max(out.worst, ms); if (ms > 4) out.slow++; top = Math.max(top, rig.V.length()); const on = rig.hooks.some(h => h.on); if (on && !was) hooks++; was = on; if (S.state === 'over' && x >= 0) { out.runs.push(Math.round(S.dist) + 'm@' + Math.round(i / 72) + 's ' + [rig.C.x, rig.C.y, rig.C.z].map(Math.round)); x = -1; } if (S.state === 'run') x = S.dist; if (i % 720 === 0) out.gas.push(Math.round(rig.gas)); } out.now = Math.round(S.dist); out.hooks = hooks; out.top = Math.round(top); out.mean = +(sum / n).toFixed(2); out.worst = Math.round(out.worst); return out; } };
