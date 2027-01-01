@@ -78,7 +78,7 @@ Tick each one off here. One at a time, photos first, judged outdoors, honest abo
 - [x] 5s. **Reading spider** (floors 3 and 5): `Art/Creatures/ReadingSpider/reading_spider.py`. Walks, taps the ground with its feelers, carries a cut leaf; burrow and laid leaves included. 48-frame loop. Waiting for Grey. The leaf pattern is invented: it does not copy any real reading or its signs
 - [ ] 5t. Next: light Reading spider; then Drowned ahuehuete (floor 4)
 - Known faults: a few grass blades poke through the kettle's flat stone and bark page. No reference photo was opened for the bell or the timber (the photo site was limiting me); the ring, plate rust and pot were built from photos
-- [ ] 6. Copy everything to the PC, morning summary
+- [x] 6. Everything copied to the PC and checked against the repo and art bible, 02:20 on 1 Jan; summary sent
 
 ## 31 Dec: animals, ground plants and the first enemy, all WAITING FOR GREY except the hog. Not in Unreal
 - **Porridge-pot hog** (walk, dig): "Looks good so far" (Grey).
