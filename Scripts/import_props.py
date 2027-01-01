@@ -178,4 +178,13 @@ JP = "/Game/GrappleRunner/Animals/JadeParrotfish"; s = SRC + "Jade_parrotfish/";
 if c and n and k: out(c, "RGB", P.MP_BASE_COLOR); out(n, "RGB", P.MP_NORMAL); out(k, "R", P.MP_ROUGHNESS)
 [jm.set_editor_property(w, True) for w in ("used_with_skeletal_mesh", "used_with_morph_targets", "two_sided")]; finish(jm); moving(s + "SK_Jade_parrotfish.fbx", JP, "SK_Jade_parrotfish", jm)
 gm = fresh(JP, "M_Jade_grain"); out(node(gm, "VertexColor", -400, 0), "", P.MP_BASE_COLOR); out(node(gm, "Constant", -400, 200, r=.45), "", P.MP_ROUGHNESS); [gm.set_editor_property(w, True) for w in ("used_with_niagara_mesh_particles",)]; finish(gm); still(s + "SM_Jade_sand_puff.fbx", JP, "SM_Jade_sand_puff", gm)
-[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX, BS, FG, JP)]; log("finished")
+# the Loomstalk: a still clump, one stalk that can be snapped (blend Snap1, Snap2, Snap3 in turn) and its silk with the same shapes
+LM = "/Game/GrappleRunner/Plants/Loomstalk"; s = SRC + "Loomstalk/"; LMM = {}
+for nm in ("Loomstalk_clump", "Loomstalk_snap"):
+    m = fresh(LM, "M_" + nm); c, n, k = (picture(m, s, LM, nm + "_" + w, w, y) for w, y in (("Color", 0), ("Normal", 300), ("Mask", 600)))
+    if c and n and k: out(c, "RGB", P.MP_BASE_COLOR); out(n, "RGB", P.MP_NORMAL); out(k, "R", P.MP_ROUGHNESS)
+    m.set_editor_property("two_sided", True)
+    if nm.endswith("snap"): [m.set_editor_property(w, True) for w in ("used_with_skeletal_mesh", "used_with_morph_targets")]
+    LMM[nm] = finish(m)
+ls = corner_colour(LM, "M_LoomSilk"); ls.set_editor_property("used_with_morph_targets", True); finish(ls); still(s + "SM_Loomstalk_clump.fbx", LM, "SM_Loomstalk_clump", LMM["Loomstalk_clump"]); still(s + "SM_Loomstalk_hank.fbx", LM, "SM_Loomstalk_hank", ls); moving(s + "SK_Loomstalk_snap.fbx", LM, "SK_Loomstalk_snap", LMM["Loomstalk_snap"]); moving(s + "SK_Loomstalk_silk.fbx", LM, "SK_Loomstalk_silk", ls)
+[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX, BS, FG, JP, LM)]; log("finished")
