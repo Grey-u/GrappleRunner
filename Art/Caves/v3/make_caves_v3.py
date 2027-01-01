@@ -1,6 +1,6 @@
 # =====================================================================================
 #  make_caves_v3.py  -  the five caves again, as weathered natural rock
-#  Run:  python3 make_caves_v3.py [SBend Fork Cavern Arch Twist]
+#  Run:  python3 make_caves_v3.py [SBend Fork Cavern Arch Twist Hall]
 # =====================================================================================
 #  WHY: version 2 was built from cut blocks melted together, and it looked like cut blocks:
 #  flat facets, straight edges. Real cave rock is worn. So version 3 keeps the same routes and
@@ -180,6 +180,12 @@ CAVES = {
     sockets={"Mouth": [(-9, 0, 0)], "Exit": [(9, 0, 0)], "Fall": [(0, 9, 9)], "Vine": [(-3, 0, 7.5), (3, 2, 7.5)], "Water": []}),
  "Twist": dict(seed=25, inner=5.5, outer=10.0, size=(76, 48, 50), paths=[[(-26, 0, -3), (-14, -4, -1), (-3, 3, 2), (8, -3, 4), (18, 3, 5), (26, 0, 6)]], tubes=[((-3, 3, 2), (-3, 18, 3), 2.8)],
     sockets={"Mouth": [(-26, 0, -3)], "Exit": [(26, 0, 6)], "Fall": [], "Vine": [(-14, -4, 4), (-3, 3, 7), (8, -3, 9), (18, 3, 10)], "Water": []}),
+ # THE GIANTS' HALL (1 Jan 2027, Grey's idea: two or three trolls to swing round). Twice as wide as the Cavern. In the game it is about
+ # 120 m across and 85 m high, and you fly in level with the giants' heads. "columns" = thick dripstone from roof and floor: something to hook.
+ "Hall": dict(seed=31, inner=8.0, outer=12.5, size=(136, 116, 100), paths=[[(-50, 0, 2), (-26, 0, 2), (26, 0, 2), (50, 0, 2)]], masses=[((0, 0, 4), 43.0)],
+    balls=[((0, 0, 6), 30.0), ((-9, 5, 2), 24.0), ((10, -5, 2), 24.0)], tubes=[((-12, -10, 20), (-15, -15, 80), 5.0), ((13, 8, 20), (16, 13, 80), 5.6), ((2, -2, 22), (0, 1, 80), 3.4)],
+    columns=[(18 * math.cos(a), 15 * math.sin(a), u) for a, u in zip(np.radians((28, 88, 152, 208, 268, 332)), (1, .7, .9, 1, .75, .9))],
+    sockets={"Mouth": [(-50, 0, 2)], "Exit": [(50, 0, 2)], "Fall": [(-12.5, -11, 24), (13.5, 9, 24)], "Water": [], "Vine": [(-14, 4, 22), (-5, 10, 24), (6, -9, 24), (15, -3, 22), (0, 1, 26)], "Giant": [(8, 6, -14), (10, -9, -14), (-6, 0, -14)]}),
 }
 
 def extend(p, by):
@@ -200,8 +206,8 @@ def build(name, step=.21):
     # find roofs to hang stalactites from: shoot up from the route until we meet rock
     D = []
     for p in c["paths"]:
-        for _ in range(170 if name == "Cavern" else 70):
-            i = r.integers(len(p) - 1); u = r.random(); q = np.array(p[i]) * (1 - u) + np.array(p[i + 1]) * u; far = 15 if name == "Cavern" else c["inner"]
+        for _ in range(170 if name in ("Cavern", "Hall") else 70):
+            i = r.integers(len(p) - 1); u = r.random(); q = np.array(p[i]) * (1 - u) + np.array(p[i + 1]) * u; far = 24 if name == "Hall" else 15 if name == "Cavern" else c["inner"]
             q = q + np.array([r.normal() * far * .55, r.normal() * far * .55, 0])
             zs = np.arange(q[2], q[2] + 24, .3); L = np.c_[np.full(len(zs), q[0]), np.full(len(zs), q[1]), zs]; F = at_points(L, *args, none, s)
             if F[0] < 1.2: continue                                   # started inside rock
@@ -210,6 +216,11 @@ def build(name, step=.21):
             roof = zs[hit[0]]; clear = roof - q[2]; ln = min(clear * .42, abs(r.normal()) * 2.0 + .8); D.append((q[0], q[1], roof + .5, ln + .5, ln * .13 + .16))
             zd = np.arange(q[2], q[2] - 24, -.3); L[:, 2] = zd[:len(L)]; F = at_points(L, *args, none, s); low = np.where(F < 0)[0]
             if len(low) and r.random() < .45: D.append((q[0], q[1], zd[low[0]] - .4, -(ln * .45 + .4), ln * .16 + .22))      # a stub below it
+    for x, y, u in c.get("columns", []):                               # the thick ones: one from the roof, one from the floor below it
+        zs = np.arange(4, 46, .3); L = np.c_[np.full(len(zs), x), np.full(len(zs), y), zs]; F = at_points(L, *args, none, s); hit = np.where(F < 0)[0]
+        if len(hit): D.append((x, y, zs[hit[0]] + 2, 31, 4.4 * u))
+        zd = np.arange(4, -38, -.3); L[:, 2] = zd[:len(L)]; F = at_points(L, *args, none, s); low = np.where(F < 0)[0]
+        if len(low): D.append((x + .5, y - .4, zd[low[0]] - 2, -29, 5.4 * u))
     D = np.array(D, float).reshape(-1, 5)
     ax = [np.arange(-k / 2 - 3, k / 2 + 3, step) for k in c["size"][:2]] + [np.arange(-c["size"][2] / 2 - 14, c["size"][2] / 2 + 3, step)]
     F = fill(*ax, *args, D, s); F = ndimage.gaussian_filter(F, .45)
@@ -230,4 +241,4 @@ def build(name, step=.21):
     np.savez("/tmp/cave_%s.npz" % name, v=v.astype(np.float32), f=tri.astype(np.int32), w=W.astype(np.float32)); return v, tri, W
 
 if __name__ == "__main__":
-    for k in (sys.argv[1:] or CAVES): build(k, .34 if os.environ.get("QUICK") else .21)
+    for k in (sys.argv[1:] or CAVES): build(k, float(os.environ.get("STEP", 0)) or (.34 if os.environ.get("QUICK") else .21))

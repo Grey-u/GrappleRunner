@@ -5,7 +5,10 @@ Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grap
 ## 1 Jan: what Grey wants next (her words: realism, orbs, biomes, enemies, loot, achievements)
 Order: 1. gas plants instead of orbs, 2. regions (the change happens in a cave, every 500 m) and no more flat white sky, 3. enemies, 4. loot you keep, 5. achievements. Pictures after each.
 - **Birds that fly at you, like Beat Saber (Grey's idea):** `GRRushers.h/.cpp`. WRITTEN, NOT COMPILED, NOT RUN. Needs `Scripts/import_plants_enemies.py` first (the Shard model).
-- **Cave boss (Grey's idea):** timed, backs away down the tunnel, three quick critical hits. Guards the cave between two regions. Not written: Grey picks the creature.
+- **The giants' hall (Grey's idea, replaces the spider boss):** 2 or 3 giant trolls in a huge cave. Swing round them, cut a heel so one drops to its knees, then the back of the neck. Timed.
+  - Hall model MADE: `Art/Caves/v3/SM_GR_Cave_Hall.fbx` (scale 2 in the game: about 120 m across, markers Giant_0 to Giant_2 on the floor, pillars to hook). NOT in Unreal.
+  - For the code: don't tag it GRCave. That tag makes the rope carry you straight along the tunnel, and here you must be free to circle. It needs its own, longer gap in the spawner.
+  - The Warden (`SK_GR_Warden`, glowing split on the neck) stands in until Grey has a troll she likes. Fight code not written yet.
 - **KEEP ParagonProps in Content.** The Bright Wall region is planned with those white and gold towers. It was on the "unused" list: do NOT delete it. The rest of the approved list (about 8.6 GB) may go, except ParagonKwang.
 
 ## 1 Jan, afternoon: one whole body. WORKS ON THE MONITOR, NOT TRIED IN VR
