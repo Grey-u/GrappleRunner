@@ -88,7 +88,7 @@ Tick each one off here. One at a time, photos first, judged outdoors, honest abo
 - [x] 5za. **Axolotl regent** (floor 4, healing): `Art/Creatures/AxolotlRegent/axolotl_regent.py`. Swims (WaveA, WaveB), gills change through three moods over 240 frames. Waiting for Grey. The mood as a real lake signal and the healing are ideas, not coded
 - [x] 5zb. Light Axolotl regent: `Art/light_axolotl.py`, 35,508 triangles, WaveA/WaveB, "MoodColour". Checked by re-importing into Blender. Unreal import written, not run
 - [x] 5zc. **Cenote bell-shrimp** (floor 4, guide): `Art/Creatures/BellShrimp/bell_shrimp.py`, light version `Art/light_bellshrimp.py` (19,456 triangles, WaveA/WaveB, thumb bone, EchoAt/EchoSide). Waiting for Grey. Finding the way out is an idea, not coded. Unreal import written, not run
-- [ ] 5zd. Next: another floor 4 species from the list
+- [ ] 5zd. Next: Feather-gill serpentfish (floor 4, ambient; ribbon eel + sea pen with quetzal-bright plumes along its back that breathe for it in dead water)
 - Known faults: a few grass blades poke through the kettle's flat stone and bark page. No reference photo was opened for the bell or the timber (the photo site was limiting me); the ring, plate rust and pot were built from photos
 - [x] 6. Everything copied to the PC and checked against the repo and art bible, 02:20 on 1 Jan; summary sent
 
