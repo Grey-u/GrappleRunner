@@ -267,4 +267,17 @@ for nm in ("Dragon_kite", "Dragon_kite_wings"):
 m = fresh(DK, "M_Dragon_kite_silk"); c = picture(m, s, DK, "Dragon_kite_silk_Color", "Color", 0); m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT); [m.set_editor_property(w, True) for w in ("used_with_skeletal_mesh", "two_sided")]
 if c: out(c, "RGB", P.MP_BASE_COLOR); out(c, "A", P.MP_OPACITY); out(node(m, "Constant", -250, 500, r=.35), "", P.MP_ROUGHNESS); flutter(m, 7.3, 15., unreal.LinearColor(2., 2., 4.5, 1))
 DKM["silk"] = finish(m); moving(s + "SK_Dragon_kite.fbx", DK, "SK_Dragon_kite", DKM["Dragon_kite"], {"DragonKiteWings": DKM["Dragon_kite_wings"], "DragonKiteSilk": DKM["silk"]})
-[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX, BS, FG, JP, LM, BM, TC, CN, KD, GS, TO, CK, DK)]; log("finished")
+# the Swing-chain bat: ONE bat, already hanging. The game hangs each next one on the "grip" bone (chain.json). The shape Open spreads its wings. SM_Hook_bloom goes on the lowest one, with the hook point
+SB = "/Game/GrappleRunner/Creatures/SwingChainBat"; s = SRC + "Swing_bat/"; SBM = {}
+for nm in ("Swing_bat", "Swing_bat_wings"):
+    m = fresh(SB, "M_" + nm); c, n, k = (picture(m, s, SB, nm + "_" + w, w, y) for w, y in (("Color", 0), ("Normal", 300), ("Mask", 600)))
+    if c and n and k:
+        out(c, "RGB", P.MP_BASE_COLOR); out(n, "RGB", P.MP_NORMAL); out(k, "R", P.MP_ROUGHNESS)
+        if nm == "Swing_bat_wings": m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE); t_, t2, tc_ = node(m, "Multiply", -250, 900), node(m, "Multiply", -100, 900), node(m, "Constant3Vector", -250, 1050, constant=unreal.LinearColor(1.15, 1.25, 2.1, 1)); wire(c, "RGB", t_, "A"); wire(k, "G", t_, "B"); wire(t_, "", t2, "A"); wire(tc_, "", t2, "B"); out(t2, "", P.MP_SUBSURFACE_COLOR)
+    [m.set_editor_property(w, True) for w in ("used_with_skeletal_mesh", "used_with_morph_targets", "two_sided")]; SBM[nm] = finish(m)
+m = fresh(SB, "M_Swing_bat_fur"); c = picture(m, s, SB, "Swing_bat_fur_Color", "Color", 0); m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED); [m.set_editor_property(w, True) for w in ("two_sided", "used_with_skeletal_mesh")]
+if c: vc, x1, x2, k_ = node(m, "VertexColor", -700, 300), node(m, "Multiply", -450, 200), node(m, "Multiply", -250, 200), node(m, "Constant", -450, 400, r=2.2); wire(c, "RGB", x1, "A"); wire(vc, "", x1, "B"); wire(x1, "", x2, "A"); wire(k_, "", x2, "B"); out(x2, "", P.MP_BASE_COLOR); out(c, "A", P.MP_OPACITY_MASK); out(node(m, "Constant", -250, 500, r=.7), "", P.MP_ROUGHNESS)
+SBM["fur"] = finish(m); pt = fresh(SB, "M_Swing_bat_petals"); out(node(pt, "VertexColor", -400, 0), "", P.MP_BASE_COLOR); out(node(pt, "Constant", -400, 200, r=.45), "", P.MP_ROUGHNESS); [pt.set_editor_property(w, True) for w in ("two_sided", "used_with_skeletal_mesh")]; finish(pt)
+hg = fresh(SB, "M_Hook_glow"); vc, x1, k_ = node(hg, "VertexColor", -600, 0), node(hg, "Multiply", -350, 100), node(hg, "Constant", -600, 200, r=4.); wire(vc, "", x1, "A"); wire(k_, "", x1, "B"); out(vc, "", P.MP_BASE_COLOR); out(x1, "", P.MP_EMISSIVE_COLOR); hg.set_editor_property("two_sided", True); finish(hg)
+moving(s + "SK_Swing_bat.fbx", SB, "SK_Swing_bat", SBM["Swing_bat"], {"SwingBatWings": SBM["Swing_bat_wings"], "SwingBatFur": SBM["fur"], "SwingBatPetals": pt}, keep_normals=True); still(s + "SM_Hook_bloom.fbx", SB, "SM_Hook_bloom", pt, {"HookGlow": hg}, lighter=False)
+[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX, BS, FG, JP, LM, BM, TC, CN, KD, GS, TO, CK, DK, SB)]; log("finished")
