@@ -146,4 +146,14 @@ if c and n and k:
     out(c, "RGB", P.MP_BASE_COLOR); out(n, "RGB", P.MP_NORMAL); out(k, "R", P.MP_ROUGHNESS)
     red, hb, m1, m2 = node(bm, "Constant3Vector", -700, 900, constant=unreal.LinearColor(1., .035, .03, 1)), node(bm, "ScalarParameter", -700, 1050, parameter_name="HeartBeat", default_value=.8), node(bm, "Multiply", -450, 800), node(bm, "Multiply", -250, 900); wire(k, "B", m1, "A"); wire(hb, "", m1, "B"); wire(m1, "", m2, "A"); wire(red, "", m2, "B"); out(m2, "", P.MP_EMISSIVE_COLOR)
 [bm.set_editor_property(q, True) for q in ("used_with_skeletal_mesh", "used_with_morph_targets", "two_sided")]; finish(bm); moving(s + "SK_Cenote_blindray.fbx", BR, "SK_Cenote_blindray", bm)
-[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR)]; log("finished")
+# the Axolotl regent: shapes WaveA and WaveB swim like the blindray's, and a material colour called "MoodColour" (violet = calm, blue = something moves, rose = something is hurt)
+AX = "/Game/GrappleRunner/Animals/AxolotlRegent"; s = SRC + "Axolotl_regent/"; am = fresh(AX, "M_Axolotl_regent"); c, n, k = (picture(am, s, AX, "Axolotl_regent_" + w, w, y) for w, y in (("Color", 0), ("Normal", 300), ("Mask", 600)))
+if c and n and k:
+    out(n, "RGB", P.MP_NORMAL); out(k, "R", P.MP_ROUGHNESS)
+    md = node(am, "VectorParameter", -700, 900, parameter_name="MoodColour", default_value=unreal.LinearColor(.26, .07, .52, 1)); up = node(am, "Constant", -700, 1100, r=2.1); sh = node(am, "Constant", -700, 1200, r=.07)
+    t1, t2, mix_, g1, g2 = node(am, "Multiply", -480, 0), node(am, "Multiply", -330, 0), node(am, "LinearInterpolate", -180, 0), node(am, "Multiply", -480, 900), node(am, "Multiply", -330, 900)
+    wire(c, "RGB", t1, "A"); wire(up, "", t1, "B"); wire(t1, "", t2, "A"); wire(md, "", t2, "B")                                   # skin x 2.1 x mood
+    wire(c, "RGB", mix_, "A"); wire(t2, "", mix_, "B"); wire(k, "B", mix_, "Alpha"); out(mix_, "", P.MP_BASE_COLOR)                   # only where the mask's blue says so
+    wire(md, "", g1, "A"); wire(sh, "", g1, "B"); wire(g1, "", g2, "A"); wire(k, "B", g2, "B"); out(g2, "", P.MP_EMISSIVE_COLOR)      # and a very small glow
+[am.set_editor_property(q, True) for q in ("used_with_skeletal_mesh", "used_with_morph_targets", "two_sided")]; finish(am); moving(s + "SK_Axolotl_regent.fbx", AX, "SK_Axolotl_regent", am)
+[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX)]; log("finished")
