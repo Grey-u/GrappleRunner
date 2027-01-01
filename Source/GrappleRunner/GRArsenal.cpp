@@ -21,6 +21,7 @@
 // =====================================================================================
 #include "GRArsenal.h"
 #include "GRPlayerBody.h"      // your own body: its hands hold the blades
+#include "GRChaser.h"
 #include "GRRushers.h"
 #include "GRSunlance.h"         // the birds that fly at you
 #include "GRGasPod.h"   // gas canisters the blades can slice
@@ -2262,6 +2263,11 @@ void AGRArsenal::CutWithBlades(float Dt)
 			{
 				const FVector Hit = FMath::Lerp(A, B, 0.6);
 				for (int32 k = 0; k < 10; ++k) ShowEffect(Hit, Hit + (FMath::VRand() + R->GetVelocity().GetSafeNormal()).GetSafeNormal() * FMath::FRandRange(20.f, 60.f), 3.f, 0.25f, FLinearColor(1.f, 0.85f, 0.6f));
+			}
+			// Halfsong: one good cut on the part that is coming at you, in time, and he falls back.
+			if (AGRChaser::TryHit(GetWorld(), A, B) || AGRChaser::TryHit(GetWorld(), BladePrev[Side][1], B))
+			{
+				for (int32 k = 0; k < 16; ++k) ShowEffect(B, B + (FMath::VRand() + FVector(0.0, 0.0, 0.4)).GetSafeNormal() * FMath::FRandRange(40.f, 110.f), 4.f, 0.35f, FLinearColor(1.f, 0.9f, 0.7f));
 			}
 			TArray<FGRCutResult> Hits;
 			C->BladePass(BladePrev[Side][0], BladePrev[Side][1], A, B, bHeavy && !bVR ? 1.5f : 1.f, SwingIds[Side], Hits);

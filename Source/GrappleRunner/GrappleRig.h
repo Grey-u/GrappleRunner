@@ -365,6 +365,8 @@ public:
 	void Buzz(int32 Index, float Strength) { Pulse(Index, Strength); }   // for other actors: vibrate a controller
 	void PosePerson(const struct FGRGrip& LeftHand, const struct FGRGrip& RightHand, bool bShowArms, float Dt);   // the weapons call this once they know where the handles are
 	void SetLook(float Yaw, float Pitch);              // for tests: look this way
+	void EndRun() { Respawn(); }                       // something caught you: back to the start (the spawner sees it and builds a fresh run)
+	bool bLookAt = false; FVector LookAt = FVector::ZeroVector;      // for tests: while the autopilot flies, keep your eyes on this point
 	float LookExtra = 0.f;                             // for tests: the autopilot looks this much further up (+) or down (-)
 	float GetGas() const { return Gas; }               // gas left in the tank (the menu's gas bar)
 	float GetGasMax() const { return GasMax; }

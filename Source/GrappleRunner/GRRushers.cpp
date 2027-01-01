@@ -10,6 +10,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GRChaser.h"
 #include "GRLootOrb.h"
 #include "GrappleRig.h"
 
@@ -189,7 +190,7 @@ void AGRRushWaves::Tick(float DeltaSeconds)
 		if (Flying > 0) return;
 		Quiet += DeltaSeconds;
 		const bool bFar = bHurry || Eyes.X - StartX > FirstWaveAt, bSwinging = !Rig->IsGrounded() && Going.Size() > 600.0;
-		if (bFar && bSwinging && Quiet > (bHurry ? 1.5f : RestSeconds))
+		if (bFar && bSwinging && !AGRChaser::IsBusy(GetWorld()) && Quiet > (bHurry ? 1.5f : RestSeconds))
 		{
 			// Only with open air ahead. In a cave, or behind a rock, you wouldn't see them coming.
 			FHitResult Hit;

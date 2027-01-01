@@ -19,6 +19,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GRArsenal.h"
 #include "GRRushers.h"
+#include "GRChaser.h"
 #include "Engine/StaticMesh.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Containers/Ticker.h"         // "do this in 20 seconds"
@@ -160,6 +161,19 @@ static FAutoConsoleCommand GRVrTestCmd(TEXT("gr.VrTest"), TEXT("gr.VrTest 1: two
 	{
 		using namespace GRSelfTest;
 		GRVrLook::Set(A.Num() == 0 || FCString::Atoi(*A[0]) != 0);
+		if (A.Num() > 1 && A[1] == TEXT("2"))      // "gr.VrTest 1 2": with the dragon beside you nearly all the time, the heaviest moment in the game
+		{
+			FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([T = 0.f](float Dt) mutable
+			{
+				T += Dt;
+				if (UWorld* W = Level(); W && T > 9.f) for (TActorIterator<AGRChaser> It(W); It; ++It)
+				{
+					It->bTestSafe = true;
+					if (!It->IsAsked() && (It->GetState() == EGRChase::Waiting || It->GetState() == EGRChase::Hunting)) It->TestAttack(FMath::RandRange(0, AGRChaser::CountAttacks() - 1));
+				}
+				return true;
+			}));
+		}
 		After(5.f, []() { Say(TEXT("r.GPUCsvStatsEnabled 1")); if (Level() && !Level()->GetMapName().Contains(TEXT("Hub"))) Fly(); });
 		After(20.f, []() { Say(TEXT("csvprofile frames=1500")); });
 		After(50.f, []() { FScreenshotRequest::RequestScreenshot(false); });       // a picture after the measuring is done, so somebody can check how it looks
@@ -177,6 +191,7 @@ static FAutoConsoleCommand GRSoakCmd(TEXT("gr.Soak"), TEXT("gr.Soak 20: play by 
 		// Every frame: add up the time. Every 30 seconds: write a line, and wake the autopilot if the level restarted.
 		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float Dt)
 		{
+			if (UWorld* W = Level()) for (TActorIterator<AGRChaser> It(W); It; ++It) It->bTestSafe = true;      // the autopilot can't fight, so the dragon always loses here
 			++SoakFrames; SoakTime += Dt; SoakWorst = FMath::Max(SoakWorst, Dt);
 			if (SoakTime >= 30.f)
 			{
@@ -189,6 +204,7 @@ static FAutoConsoleCommand GRSoakCmd(TEXT("gr.Soak"), TEXT("gr.Soak 20: play by 
 				}
 				UE_LOG(LogTemp, Display, TEXT("SOAK %.1f ms a frame, worst %.0f ms, memory %.0f MB, actors %d, distance %.0f m, falls %d, rescues %d"), 1000.f * SoakTime / SoakFrames, 1000.f * SoakWorst,
 					FPlatformMemory::GetStats().UsedPhysical / 1048576.0, Actors, X, Falls, Rescues);
+				if (UWorld* W = Level()) for (TActorIterator<AGRChaser> It(W); It; ++It) UE_LOG(LogTemp, Display, TEXT("SOAK dragon %.0f m behind, beaten %d, nearest ever %.0f cm"), It->GetGap() / 100.f, It->Beaten, It->NearestEver);
 				SoakFrames = 0; SoakTime = 0.f; SoakWorst = 0.f;
 				if (FPlatformTime::Seconds() > SoakEnd) { Finish(); return false; }
 			}
@@ -301,6 +317,66 @@ static FAutoConsoleCommand GRBirdTestCmd(TEXT("gr.BirdTest"), TEXT("gr.BirdTest:
 				if (GBirdClock > 75.f) { UE_LOG(LogTemp, Display, TEXT("BIRD TEST: %d broken, %d got past, best streak %d"), It->BrokenThisRun, It->MissedThisRun, It->BestStreak); NoteLoaded(); Finish(); return false; }
 			}
 			if (GBirdClock > 90.f) { UE_LOG(LogTemp, Display, TEXT("BIRD TEST: no birds in this level")); Finish(); return false; }
+			return true;
+		}));
+	}));
+
+// The dragon: every attack twice. The first time it takes two pictures (the wind-up and the strike) and doesn't defend; the second time it
+// really slashes at the part that is coming, so we know each attack can be beaten with the blades. Last, it does nothing at all: he must win.
+static int32 GChaseStep = 0, GChasePics = 0;
+static float GChaseClock = 0.f;
+static FAutoConsoleCommand GRChaseTestCmd(TEXT("gr.ChaseTest"), TEXT("gr.ChaseTest: goes through all of Halfsong's attacks, then quits"),
+	FConsoleCommandDelegate::CreateLambda([]()
+	{
+		using namespace GRSelfTest;
+		After(6.f, []() { Fly(); });
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float Dt)
+		{
+			GChaseClock += Dt;
+			UWorld* W = Level();
+			if (!W || GChaseClock < 12.f) return true;
+			TActorIterator<AGRChaser> It(W);
+			if (!It) { UE_LOG(LogTemp, Display, TEXT("CHASE TEST: no dragon in this level")); Finish(); return false; }
+			AGRChaser* C = *It;
+			const int32 N = AGRChaser::CountAttacks();
+			static EGRChase Was = EGRChase::Waiting;
+			static int32 BeatenBefore = 0, Mine = 0;
+			const EGRChase Now = C->GetState();
+			if (Was == EGRChase::Attacking && Now != EGRChase::Attacking)
+			{
+				if (GChaseStep > N && GChaseStep <= 2 * N) { Mine += C->Beaten > BeatenBefore ? 1 : 0; UE_LOG(LogTemp, Display, TEXT("CHASE TEST: slashing at %s: %s"), *C->GetAttackName(), C->Beaten > BeatenBefore ? TEXT("beaten") : TEXT("NOT beaten")); }
+				BeatenBefore = C->Beaten;
+			}
+			if (!C->IsAsked() && ((Now == EGRChase::Hunting && Was != EGRChase::Attacking) || Now == EGRChase::Waiting))      // free: ask for the next one
+			{
+				if (GChaseStep > 2 * N || GChaseClock > 480.f)
+				{
+					UE_LOG(LogTemp, Display, TEXT("CHASE TEST: %d of %d beaten with the blades, caught %d times, nearest he ever came %.0f cm"), Mine, N, C->Caught, C->NearestEver);
+					NoteLoaded(); Finish(); return false;
+				}
+				C->bTestSafe = GChaseStep < N;
+				C->TestAttack(GChaseStep % N);
+				++GChaseStep;
+				GChasePics = 0;
+			}
+			for (TActorIterator<AGrappleRig> R(W); R; ++R)
+			{
+				FVector P;
+				R->bLookAt = AGRChaser::GetTarget(W, P);
+				if (R->bLookAt) R->LookAt = P;
+			}
+			const float Left = C->UntilHit();
+			if (GChaseStep <= N)
+			{
+				if (Left < 0.62f && GChasePics == 0) { GChasePics = 1; FScreenshotRequest::RequestScreenshot(false); }
+				if (Left < 0.08f && GChasePics == 1) { GChasePics = 2; FScreenshotRequest::RequestScreenshot(false); }
+			}
+			else if (GChaseStep <= 2 * N && Left < 0.25f && GChasePics == 0)
+			{
+				GChasePics = 1;
+				for (TActorIterator<AGRArsenal> A(W); A; ++A) A->TestSlash(true);
+			}
+			Was = C->GetState();
 			return true;
 		}));
 	}));

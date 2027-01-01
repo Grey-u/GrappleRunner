@@ -35,6 +35,7 @@
 
 #include "GrappleRig.h"
 #include "GRPlayerBody.h"      // the body you see
+#include "GRChaser.h"          // the dragon behind you
 #include "GRRushers.h"         // the birds that fly at you in the endless run
 #include "GRVine.h"                               // hanging vines that snap
 #include "GRDayNight.h"                           // the match clock: dawn to night
@@ -224,6 +225,11 @@ void AGrappleRig::BeginPlay()
 	if (!bKeepLevelLook && !TActorIterator<AGRRushWaves>(GetWorld()) && LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/GrappleRunner/Enemies/Shards/SK_Shard.SK_Shard"), nullptr, LOAD_NoWarn | LOAD_Quiet))
 	{
 		GetWorld()->SpawnActor<AGRRushWaves>();
+	}
+	// Halfsong, who hunts you through the endless run. Only where islands keep coming, and only once his attacks are in the project.
+	if (!bKeepLevelLook && TActorIterator<AGREndlessSpawner>(GetWorld()) && !TActorIterator<AGRChaser>(GetWorld()) && LoadObject<UAnimSequence>(nullptr, TEXT("/Game/GrappleRunner/Halfsong/Animations/A_Halfsong_SideBite.A_Halfsong_SideBite"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		GetWorld()->SpawnActor<AGRChaser>();
 	}
 	// The living air: pollen and dust by day, glowing spores at night.
 	if (!bKeepLevelLook && !TActorIterator<AGRAmbientLife>(GetWorld()))
@@ -442,6 +448,12 @@ void AGrappleRig::ReadInput(float DeltaSeconds)
 		// nobody at the keyboard: see below
 		if (bTestPlayer) TestPlayer(DeltaSeconds, bHookDown);
 		else AutoPilot(DeltaSeconds, bHookDown);
+		if (bLookAt && Pawn.IsValid() && Camera.IsValid())      // a test wants to see something: turn the head to it, but leave the flying alone
+		{
+			const FRotator To = (LookAt - Camera->GetComponentLocation()).Rotation();
+			Pawn->SetActorRotation(FRotator(0.f, To.Yaw, 0.f));
+			Camera->SetRelativeRotation(FRotator(FMath::Clamp(To.Pitch, -80.0, 80.0), 0.0, 0.0));
+		}
 	}
 	else
 	{

@@ -13,6 +13,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GRGasPod.h"
+#include "GRChaser.h"
 #include "GRRushers.h"
 #include "GRVine.h"
 #include "GrappleRig.h"
@@ -106,9 +107,12 @@ void AGRSunOrb::Tick(float DeltaSeconds)
 		if (To.SizeSquared() > FMath::Square(6000.0)) continue;
 		if (const double Cos = FVector::DotProduct(To.GetSafeNormal(), Way); Cos > BestCos) { BestCos = Cos; Best = *It; }
 	}
-	if (Best)
+	FVector Lean = Best ? Best->GetActorLocation() : FVector::ZeroVector;
+	bool bLean = Best != nullptr;
+	if (FVector Dragon; AGRChaser::GetTarget(GetWorld(), Dragon) && FVector::DotProduct((Dragon - Me).GetSafeNormal(), Way) > FMath::Cos(FMath::DegreesToRadians(20.0))) { Lean = Dragon; bLean = true; }      // the same help when you aim at Halfsong
+	if (bLean)
 	{
-		Speed = FMath::VInterpNormalRotationTo(Way, (Best->GetActorLocation() - Me).GetSafeNormal(), DeltaSeconds, 160.f) * Speed.Size();
+		Speed = FMath::VInterpNormalRotationTo(Way, (Lean - Me).GetSafeNormal(), DeltaSeconds, 160.f) * Speed.Size();
 		SetActorRotation(Speed.Rotation());
 	}
 	const FVector Next = Me + Speed * DeltaSeconds;
@@ -120,6 +124,7 @@ void AGRSunOrb::Tick(float DeltaSeconds)
 	{
 		if (It->TrySlice(Me, Next, Me, Next)) { bStop = true; break; }
 	}
+	if (!bStop && AGRChaser::TryHit(GetWorld(), Me, Next)) bStop = true;      // Halfsong: the part that is coming at you
 	for (TActorIterator<AGRGasPod> It(GetWorld()); It && !bStop; ++It)
 	{
 		if (It->TrySlice(Me, Next, Rig.Get())) bStop = true;

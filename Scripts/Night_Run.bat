@@ -69,7 +69,9 @@ start /wait "" %GAME% L_Hub -nohmd -windowed -resx=1920 -resy=1080 -novsync -una
 echo !TIME! GAME body>> %LOG%
 start /wait "" %GAME% L_EndlessRun -nohmd -windowed -resx=1600 -resy=900 -unattended -log=Body.log -ExecCmds="gr.BodyShots"
 echo !TIME! GAME birds>> %LOG%
-start /wait "" %GAME% L_EndlessRun -nohmd -windowed -resx=1600 -resy=900 -unattended -log=Birds.log -ExecCmds="gr.BirdTest"
+start /wait "" %GAME% L_EndlessRun -nohmd -windowed -resx=1600 -resy=900 -unattended -log=Birds.log -ExecCmds="gr.BirdTest 1"
+echo !TIME! GAME dragon>> %LOG%
+start /wait "" %GAME% L_EndlessRun -nohmd -windowed -resx=1600 -resy=900 -unattended -log=Chase.log -ExecCmds="gr.ChaseTest"
 echo !TIME! GAME soak>> %LOG%
 start /wait "" %GAME% L_EndlessRun -nohmd -windowed -resx=1920 -resy=1080 -novsync -unattended -log=GameSoak.log -ExecCmds="gr.VrLook 1, gr.Soak 5"
 echo !TIME! ALL DONE>> %LOG%
