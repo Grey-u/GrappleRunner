@@ -198,4 +198,15 @@ lv = fresh(BM, "M_Mangrove_leaf"); c = picture(lv, s, BM, "Mangrove_leaf_Color",
 if c: out(c, "RGB", P.MP_BASE_COLOR); out(node(lv, "Constant", -400, 300, r=.3), "", P.MP_ROUGHNESS)
 finish(lv); moving(s + "SK_Breath_mangrove.fbx", BM, "SK_Breath_mangrove", bm_mat("Breath_mangrove", True)); still(s + "SM_Mangrove_crown.fbx", BM, "SM_Mangrove_crown", bm_mat("Mangrove_limbs"), {"MangroveLeaves": lv})
 [still(s + "SM_%s.fbx" % nm, BM, "SM_" + nm, bm_mat(nm), lighter=False) for nm in ["Wrack_frond_%d" % k for k in range(3)] + ["Pencil_root_%d" % k for k in range(4)]]
-[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX, BS, FG, JP, LM, BM)]; log("finished")
+# the Teacliff camellia: the living root (shapes Finger1 to Finger5 and Sway), the bush that hangs on it, one pickable shoot, and the piece of cliff under the root
+TC = "/Game/GrappleRunner/Plants/TeacliffCamellia"; s = SRC + "Teacliff_camellia/"
+def tc_mat(nm, skel=False):
+    m = fresh(TC, "M_" + nm); c, n, k = (picture(m, s, TC, nm + "_" + w, kd, y) for w, kd, y in (("Color", "Color", 0), ("Normal", "Normal", 300), ("Rough", "Mask", 600)))
+    if c and n and k: out(c, "RGB", P.MP_BASE_COLOR); out(n, "RGB", P.MP_NORMAL); out(k, "R", P.MP_ROUGHNESS)
+    if skel: [m.set_editor_property(w, True) for w in ("used_with_skeletal_mesh", "used_with_morph_targets")]
+    m.set_editor_property("two_sided", nm.startswith("Tea_flower")); return finish(m)
+tl = fresh(TC, "M_Tea_leaves"); c = picture(tl, s, TC, "Tea_leaves_Color", "Color", 0); tl.set_editor_property("two_sided", True)
+if c: out(c, "RGB", P.MP_BASE_COLOR); out(node(tl, "Constant", -400, 300, r=.3), "", P.MP_ROUGHNESS)
+finish(tl); moving(s + "SK_Teacliff_root.fbx", TC, "SK_Teacliff_root", tc_mat("Teacliff_root", True)); still(s + "SM_Teacliff_bush.fbx", TC, "SM_Teacliff_bush", tc_mat("Teacliff_limbs"), {"TeaLeaves": tl, "TeaFlower0": tc_mat("Tea_flower_0"), "TeaFlower1": tc_mat("Tea_flower_1")})
+still(s + "SM_Teacliff_rock.fbx", TC, "SM_Teacliff_rock", tc_mat("Teacliff_rock")); still(s + "SM_Tea_flush.fbx", TC, "SM_Tea_flush", tl, lighter=False)
+[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX, BS, FG, JP, LM, BM, TC)]; log("finished")
