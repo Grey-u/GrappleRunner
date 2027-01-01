@@ -74,7 +74,8 @@ Tick each one off here. One at a time, photos first, judged outdoors, honest abo
 - [x] 5o. **Copal ant queen** (floors 4 and 6) and her hanging workers: `Art/Creatures/CopalAnt/copal_ant.py`. 48-frame walk, feelers and jaws move, the jars sway. Waiting for Grey. No light version yet. Clear resin is expensive in VR: the light version should fake it with a painted picture, not real see-through glass
 - [x] 5p. Light Copal ant (`Art/light_copal.py`): queen 15,400 triangles, 21 bones, baked walk; hanging worker 5,300. The resin is a painted picture of what is inside plus a shiny coat, not real glass. Checked by importing back into Blender. Import added to `Scripts/import_props.py`: written, NOT run
 - [x] 5q. **Strangling vanilla** (floor 3, "Vanilla noose" in the species list): `Art/Plants/Ground/vanilla.py`. Squeezes and lets go over 150 frames (shape "Squeeze"). Waiting for Grey. I modelled it as coils only, with no hanging loop, and used a different name in the art bible because a noose is a grim picture to put in a game. The species list is unchanged: Grey decides the name
-- [ ] 5r. Next: light vanilla; then Reading spider (floors 3 and 5) or Drowned ahuehuete (floor 4)
+- [x] 5r. Light Strangling vanilla (`Art/light_vanilla.py`): about 56,000 triangles, one 4096 picture set, "Squeeze" shape kept. Heavy for one plant: use one or two per area, not a forest. Checked by importing back into Blender. Import added to `Scripts/import_props.py`: written, NOT run
+- [ ] 5s. Next: Reading spider (floors 3 and 5), then Drowned ahuehuete (floor 4)
 - Known faults: a few grass blades poke through the kettle's flat stone and bark page. No reference photo was opened for the bell or the timber (the photo site was limiting me); the ring, plate rust and pot were built from photos
 - [ ] 6. Copy everything to the PC, morning summary
 

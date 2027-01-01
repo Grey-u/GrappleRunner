@@ -625,3 +625,4 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Small lesson:** colour inside glass only works if the shape is closed. The thin crust on her back was an open sheet, so it reflected the sky like ice until it got an ordinary amber surface.
 - **Strangling vanilla:** a tree made only of the vines that killed it. Every vine is drawn on the surface of a trunk that isn't there, so squeezing the plant is just making that invisible trunk thinner, and leaves, flowers and pods all follow.
 - **Fake amber for VR:** real see-through glass is too slow, so a line is sent inwards from every point of the ant's body and whatever it meets first (leaf, insect, gold) is painted on the outside.
+- **Light vanilla:** every point of the light plant is picked from the fine plant's own points, so the squeezed shape is copied exactly instead of guessed. Stems keep a ring only where they bend, which is how 4.8 million triangles became about 56,000.

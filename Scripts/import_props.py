@@ -121,4 +121,6 @@ AN = "/Game/GrappleRunner/Animals/Drumbeetle"; s = SRC + "Drumbeetle/"; dm = pai
 KB = "/Game/GrappleRunner/Animals/Knifeback"; s = SRC + "Knifeback_armadillo/"; km = painted(s, KB, "Knifeback"); km.set_editor_property("used_with_skeletal_mesh", True); km.set_editor_property("two_sided", True); finish(km); moving(s + "SK_Knifeback.fbx", KB, "SK_Knifeback", km, {"Obsidian": plain(KB, "M_KnifebackGlass", (.010, .010, .011), .08)})
 # the Copal ant queen (walk loop) and one hanging worker, whose zero point is where its feet hold the roof
 CA = "/Game/GrappleRunner/Animals/CopalAnt"; s = SRC + "Copal_ant/"; qm = painted(s, CA, "Copal_queen"); qm.set_editor_property("used_with_skeletal_mesh", True); finish(qm); moving(s + "SK_Copal_queen.fbx", CA, "SK_Copal_queen", qm); still(s + "SM_Copal_worker.fbx", CA, "SM_Copal_worker", painted(s, CA, "Copal_worker"))
-[eal.save_directory(d) for d in (PR, HF, AN, KB, CA)]; log("finished")
+# the Strangling vanilla: one bone that never moves, and the shape "Squeeze" (0 = slack, 1 = tight) that the game can push up slowly
+SV = "/Game/GrappleRunner/Plants/Strangling_vanilla"; s = SRC + "Strangling_vanilla/"; vm = painted(s, SV, "Strangling_vanilla"); [vm.set_editor_property(k, True) for k in ("used_with_skeletal_mesh", "used_with_morph_targets", "two_sided")]; finish(vm); moving(s + "SK_Strangling_vanilla.fbx", SV, "SK_Strangling_vanilla", vm)
+[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV)]; log("finished")
