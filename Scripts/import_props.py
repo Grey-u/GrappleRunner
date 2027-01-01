@@ -280,4 +280,13 @@ if c: vc, x1, x2, k_ = node(m, "VertexColor", -700, 300), node(m, "Multiply", -4
 SBM["fur"] = finish(m); pt = fresh(SB, "M_Swing_bat_petals"); out(node(pt, "VertexColor", -400, 0), "", P.MP_BASE_COLOR); out(node(pt, "Constant", -400, 200, r=.45), "", P.MP_ROUGHNESS); [pt.set_editor_property(w, True) for w in ("two_sided", "used_with_skeletal_mesh")]; finish(pt)
 hg = fresh(SB, "M_Hook_glow"); vc, x1, k_ = node(hg, "VertexColor", -600, 0), node(hg, "Multiply", -350, 100), node(hg, "Constant", -600, 200, r=4.); wire(vc, "", x1, "A"); wire(k_, "", x1, "B"); out(vc, "", P.MP_BASE_COLOR); out(x1, "", P.MP_EMISSIVE_COLOR); hg.set_editor_property("two_sided", True); finish(hg)
 moving(s + "SK_Swing_bat.fbx", SB, "SK_Swing_bat", SBM["Swing_bat"], {"SwingBatWings": SBM["Swing_bat_wings"], "SwingBatFur": SBM["fur"], "SwingBatPetals": pt}, keep_normals=True); still(s + "SM_Hook_bloom.fbx", SB, "SM_Hook_bloom", pt, {"HookGlow": hg}, lighter=False)
-[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX, BS, FG, JP, LM, BM, TC, CN, KD, GS, TO, CK, DK, SB)]; log("finished")
+# the Steelpan beetle: 13 bones and two actions, Sit and Fly. notes.json says where its eleven bumps are and which note each one plays
+SP = "/Game/GrappleRunner/Creatures/SteelpanBeetle"; s = SRC + "Steelpan_beetle/"; spm = fresh(SP, "M_Steelpan_beetle"); c, n, k = (picture(spm, s, SP, "Steelpan_beetle_" + w, w, y) for w, y in (("Color", 0), ("Normal", 300), ("Mask", 600)))
+if c and n and k: out(c, "RGB", P.MP_BASE_COLOR); out(n, "RGB", P.MP_NORMAL); out(k, "R", P.MP_ROUGHNESS); out(k, "G", P.MP_METALLIC)
+[spm.set_editor_property(w, True) for w in ("used_with_skeletal_mesh", "two_sided")]; finish(spm); spx = {}
+for nm, mode in (("softwing", unreal.BlendMode.BLEND_TRANSLUCENT), ("brush", unreal.BlendMode.BLEND_MASKED)):
+    m = fresh(SP, "M_Steelpan_" + nm); c = picture(m, s, SP, "Steelpan_%s_Color" % nm, "Color", 0); m.set_editor_property("blend_mode", mode); [m.set_editor_property(w, True) for w in ("used_with_skeletal_mesh", "two_sided")]
+    if c: out(c, "RGB", P.MP_BASE_COLOR); out(c, "A", P.MP_OPACITY if nm == "softwing" else P.MP_OPACITY_MASK); out(node(m, "Constant", -250, 500, r=.3 if nm == "softwing" else .7), "", P.MP_ROUGHNESS)
+    spx[nm] = finish(m)
+moving(s + "SK_Steelpan_beetle.fbx", SP, "SK_Steelpan_beetle", spm, {"SteelpanSoftWing": spx["softwing"], "SteelpanBrush": spx["brush"]})
+[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX, BS, FG, JP, LM, BM, TC, CN, KD, GS, TO, CK, DK, SB, SP)]; log("finished")
