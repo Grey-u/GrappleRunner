@@ -2,6 +2,14 @@
 
 Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grapple-runner-design-bible.md`. Full state: Claude Doc "Grapple Runner: what's in the game so far".
 
+## 1 Jan, evening: you can play it in the headset with no PC. ONLINE, NOT YET TRIED ON A REAL QUEST
+- **https://grey-u.github.io/GrappleRunner/** in the Quest's Browser app, then Enter VR. Code and notes: `Web/`. Branch `gh-pages` is only the finished page.
+- Checked with a pretend Quest 2: enters VR, both triggers hook, swings, lets go, boosts. The computer played 12 different routes for 4 minutes each: one fall, never stuck.
+- **Waiting for Grey:** does it open, how does the swing feel, and the fps number on the left wrist panel (72 is the goal).
+- Gentler than the Unreal game on purpose: hooks and the rope use less gas, and gas comes back while you stand.
+- **BUG TO CHECK IN UNREAL (same rule in `GrappleRig.cpp`):** after you pass the hook, the rope lets go only when you rise AND move away from it. If you end up circling level with the hook, neither comes true, so it whirls you round for ever and drains the gas. Fix in `Web/src/rig.js`: after 1.1 s of that, let go as soon as you head where you look.
+- **Second one:** pressed against rock inside a cave, the rope held on for ever. It now lets go after 0.7 s of standing still.
+
 ## 1 Jan: what Grey wants next (her words: realism, orbs, biomes, enemies, loot, achievements)
 Order: 1. gas plants instead of orbs, 2. regions (the change happens in a cave, every 500 m) and no more flat white sky, 3. enemies, 4. loot you keep, 5. achievements. Pictures after each.
 - **Birds that fly at you, like Beat Saber (Grey's idea):** `GRRushers.h/.cpp`. WORKS in the standalone game on the monitor, not tried in VR. `gr.BirdTest` fights them by itself: 30 broken, 15 got past in 75 seconds.

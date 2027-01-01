@@ -1,0 +1,4 @@
+import { p, b, srv, errs } from './test.mjs';
+const info0 = 0; const ts = (process.argv[3] || '4,7,12,20').split(',').map(Number); let t = 0; const hide = await p.addStyleTag({ content: '#ui{display:none!important}' });
+for (const x of ts) { const info = await p.evaluate(async d => { if (GR.S.held !== 1) { GR.loop = null; GR.renderer.setAnimationLoop(null); GR.S.held = 1; } GR.sim(d); GR.draw(); GR.decor.again = 0; GR.draw(); return { c: GR.rig.C.toArray().map(Math.round), v: Math.round(GR.rig.V.length()), hooks: GR.rig.hooks.map(h => h.on), tris: GR.S.tris, calls: GR.renderer.info.render.calls, all: GR.renderer.info.render.triangles }; }, x - t); t = x; console.log(x, JSON.stringify(info)); await p.screenshot({ path: `/tmp/s${ts.indexOf(x)}.png` }); }
+console.log(errs.filter(e => !/404|ReadPixels/.test(e)).slice(0, 5)); await b.close(); srv.close();

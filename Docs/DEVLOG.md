@@ -701,3 +701,12 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **A flash that was too bright:** the first blast turned the whole picture white. In a headset that is unpleasant and can be dangerous for some people, so its light is now about 15 times weaker.
 - **Both hands hold it** with the body's own fingers, checked from outside.
 - Tested in the finished standalone game: 45 birds broken and 6 got past. With the blades it was 30 and 15.
+
+## 1 Jan 2027, evening: the endless runner in a web page, playable in the headset
+- **Asked for:** to play it herself, away from the PC, with only a Quest 2 and a phone. Videos were not helping: "it won't be good until I can play it myself".
+- **Built:** the endless run as a web page (`Web/`). The Quest's browser can run VR by itself (WebXR), so there is nothing to install. The rope rules are copied from `GrappleRig.cpp`, number by number.
+- **Why it can look good on a small headset:** nothing works out light while you play. Sun, shade and moss are painted into the rock pictures beforehand. Far rocks and trees swap to copies with about a fifth of the triangles.
+- **Sky:** first I tried to cut the sky out of the 360 film, but rocks and blades were in the way and the clouds came out flat. So the clouds are now worked out from scratch: lumps of noise, with sunlight followed through them, and a whole sea of clouds below instead of flat white.
+- **Letting the computer play found three things looking at pictures never would:** the rope could whirl you round a hook for ever, it could pin you against a cave wall for ever, and the computer itself did not know how to use a cave. After the fixes it played 48 minutes over 12 routes with one fall.
+- **Fooled for a moment:** the page sat on "Loading" in one online browser. That browser simply has no 3D. The page now says in plain words what stopped it.
+- **Not proven yet:** how it feels and how fast it runs on a real Quest 2.

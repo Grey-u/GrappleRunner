@@ -1,0 +1,182 @@
+// main.js - puts it all together: loads the rocks, reads your controllers, runs the rope rules, draws the world
+//
+// HOW TO READ IT (beginner notes)
+// - load()      fetches the models and pictures.      newRun()  starts again from the first island.
+// - readHands() turns triggers and sticks into "fire", "let go", "boost", "walk" and "turn".
+// - update()    is one moment of the game.            frame()   does an update, then draws it. The headset asks for 72 of these a second.
+// - drawRocks() sends the headset only what is in front of you, and light copies of anything far away. That keeps it smooth.
+// - autopilot() is the computer playing. It runs behind the title page, and it is how we test that a route can be crossed.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { World, Kind, along, pointOn } from './world.js';
+import { Rig, T } from './rig.js';
+import { Level } from './level.js';
+import { rockMaterial, skyMaterial, ropeMesh, veilMesh, sign, mistU, timeU, detailU, SUN } from './look.js';
+import { Sound } from './sound.js';
+import { Decor } from './decor.js';
+
+const V3 = THREE.Vector3, Q = new URLSearchParams(location.search), AUTO = Q.has('auto'), $ = id => document.getElementById(id), clamp = THREE.MathUtils.clamp;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: Q.has('auto'), powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight); renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor'); renderer.xr.setFramebufferScaleFactor(+(Q.get('res') || 1)); renderer.setClearColor(0xd5d8df);
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, .05, 900), dolly = new THREE.Group(); dolly.add(camera); scene.add(dolly); dolly.rotation.y = -Math.PI / 2; camera.position.y = 1.6;
+addEventListener('resize', () => { if (renderer.xr.isPresenting) return; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+/* ------------------------------------------------ loading */
+const NAMES = ['cragA0', 'cragB0', 'cragA1', 'cragB1', 'hangA0', 'hangB0', 'hangB1', 'hangC0', 'arch0', 'twist0'];
+// the middle line of each tunnel, in the cave's own metres (from make_caves_v2.py; left-right is mirrored for the web's axes)
+const LINES = { arch0: [[-9, 0, 0], [9, 0, 0]], twist0: [[-26, 0, -3], [-14, -4, -1], [-3, 3, 2], [8, -3, 4], [18, 3, 5], [26, 0, 6]] };
+const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), kinds = {}, drawn = {}; let level, world, rig, decor, skyTex; const sound = new Sound();
+const tex = (url, o = {}) => new Promise(ok => tl.load(url, t => { t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.anisotropy = 4; Object.assign(t, o); ok(t); }, undefined, () => ok(null)));
+let doneBits = 0; const bit = p => p.then(r => { doneBits++; $('bar').style.width = Math.min(100, doneBits / 26 * 100) + '%'; return r; });
+const MAX = 72, plain = new THREE.DataTexture(new Uint8Array([104, 90, 70, 255]), 1, 1); plain.needsUpdate = true;
+async function load() {
+  await Promise.all([...NAMES.map(async n => {
+    const [g, t] = await Promise.all([bit(gl.loadAsync(`a/${n}.glb`)), bit(tex(`a/${n}.jpg`))]); g.scene.updateMatrixWorld(true); let vis, col;
+    g.scene.traverse(o => { if (!o.isMesh) return; const ge = o.geometry.clone().applyMatrix4(o.matrixWorld); if (o.name.includes('_col') || o.parent?.name.includes('_col')) col = ge; else vis = ge; });
+    for (const k of Object.keys(col.attributes)) if (k !== 'position') col.deleteAttribute(k); vis.deleteAttribute('normal');
+    kinds[n] = new Kind(n, col, LINES[n]?.map(([x, y, z]) => new V3(x, z, -y)));
+    const m = new THREE.InstancedMesh(vis, rockMaterial(t || plain, n.length > 5 && n !== 'hangA0' && LINES[n] ? 22 : 9), LINES[n] ? 6 : MAX); m.frustumCulled = false; m.count = 0; scene.add(m); drawn[n] = { mesh: m, list: [], tris: vis.index.count / 3, map: m.material };
+  }), bit(tex('a/sky.jpg', { wrapS: THREE.RepeatWrapping, flipY: true })).then(t => { if (!t) return; skyTex = t; const s = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), skyMaterial(t)); s.frustumCulled = false; s.renderOrder = 50; scene.add(s); }),
+  bit(tex('a/grain.jpg', { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping })).then(t => { if (t) detailU.value = t; }), sound.load('a/wind.mp3')]);
+  decor = new Decor(scene, gl, tex); await bit(decor.load());
+  for (const [k, g] of Object.entries(decor.far)) { const d = drawn[k.replace('_far', '')]; g.deleteAttribute('normal'); g.deleteAttribute('color'); d.far = new THREE.InstancedMesh(g, d.map, MAX); d.far.frustumCulled = false; d.far.count = 0; scene.add(d.far); d.farTris = g.index.count / 3; }
+}
+
+/* ------------------------------------------------ things you carry */
+const env = new THREE.Scene(); scene.environmentIntensity = 1.1;
+const sunLight = new THREE.DirectionalLight(0xfff0dc, 2.6); sunLight.position.copy(SUN).multiplyScalar(50); scene.add(sunLight, new THREE.HemisphereLight(0xbcd2ff, 0xd8d2c8, 1.2));
+const hands = [0, 1].map(i => ({ i, ray: new THREE.Group(), grip: new THREE.Group(), src: null, trig: 0, was: false, tried: 0, grab: false, A: false, B: false, x: 0, y: 0, rope: ropeMesh(), from: new V3(), dir: new V3(1, 0, 0), target: null, tip: 1 }));
+const dotGeo = new THREE.RingGeometry(.55, 1, 28), dotIn = new THREE.CircleGeometry(.28, 16);
+for (const h of hands) {
+  scene.add(h.rope); const mk = g => new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: h.i ? 0xffa21f : 0x35d6ff, transparent: true, opacity: .95, depthTest: false, toneMapped: false })); h.dot = new THREE.Group(); h.dot.add(mk(dotGeo), mk(dotIn)); h.dot.visible = false; h.dot.renderOrder = 60; scene.add(h.dot);
+  h.claw = new THREE.Mesh(new THREE.ConeGeometry(.07, .26, 6), new THREE.MeshStandardMaterial({ color: 0x8b9098, metalness: .9, roughness: .35 })); h.claw.visible = false; scene.add(h.claw); dolly.add(h.grip);
+}
+for (const n of [0, 1]) {                               // the headset tells us which controller is the left and which the right
+  const ray = renderer.xr.getController(n), grip = renderer.xr.getControllerGrip(n); dolly.add(ray, grip);
+  ray.addEventListener('connected', e => { const s = e.data; if (!s.gamepad || s.hand) return; const h = hands[s.handedness === 'left' ? 0 : 1]; h.src = s; h.ray = ray; if (h.gear) grip.add(h.gear); h.xr = grip; });
+  ray.addEventListener('disconnected', e => { for (const h of hands) if (h.src === e.data) { h.src = null; h.trig = 0; rig?.release(h.i); } });
+}
+const fmt = n => Math.round(n).toLocaleString('en-GB');
+const panel = sign(512, 224, .17, (x, w, h, d) => {     // the wrist panel: same look as in the game
+  x.fillStyle = 'rgba(6,9,14,.86)'; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 26); x.fill(); x.strokeStyle = 'rgba(255,255,255,.14)'; x.lineWidth = 3; x.stroke(); x.fillStyle = '#9fb0c4'; x.font = '600 26px system-ui'; x.fillText('GAS', 30, 48); x.textAlign = 'right'; x.fillText(Math.round(d.gas) + '%', w - 30, 48); x.textAlign = 'left';
+  x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(30, 62, w - 60, 20); x.fillStyle = d.gas < 25 ? '#ff5a3c' : '#ffa21f'; x.fillRect(30, 62, (w - 60) * d.gas / 100, 20); x.fillStyle = '#fff'; x.font = '700 64px system-ui'; x.fillText(fmt(d.dist) + ' m', 30, 152); x.textAlign = 'right'; x.font = '600 34px system-ui'; x.fillText(Math.round(d.speed * 3.6) + ' km/h', w - 30, 148); x.textAlign = 'left'; x.fillStyle = '#9fb0c4'; x.font = '600 24px system-ui'; x.fillText('BEST ' + fmt(d.best) + ' m', 30, 196); x.textAlign = 'right'; x.fillText(d.fps + ' fps', w - 30, 196); x.textAlign = 'left';
+});
+const help = sign(1024, 640, 2.3, (x, w, h, d) => {
+  x.fillStyle = 'rgba(6,9,14,.84)'; x.beginPath(); x.roundRect(6, 6, w - 12, h - 12, 44); x.fill(); x.fillStyle = '#ffa21f'; x.font = '800 54px system-ui'; x.fillText(d.title, 60, 96); x.fillStyle = '#fff'; x.font = '600 38px system-ui';
+  d.lines.forEach((l, i) => { const y = 176 + i * 74; if (Array.isArray(l)) { x.fillStyle = '#35d6ff'; x.fillText(l[0], 60, y); x.fillStyle = '#fff'; x.fillText(l[1], 330, y); } else { x.fillStyle = '#c9d4e2'; x.fillText(l, 60, y); } });
+}); scene.add(help); help.visible = false;
+const HOW = [['Trigger', 'point at a rock and hold: rope'], ['Let go', 'on the way up, to fling'], ['A or X', 'gas boost where you look'], ['Grip', 'rope stops pulling, just swing'], ['Sticks', 'left walks, right turns'], 'Hook the next rock before you drop.'];
+const veil = veilMesh(); camera.add(veil);
+
+/* ------------------------------------------------ the run */
+const S = { best: 0, dist: 0, state: 'ready', fade: 0, fps: 0, startX: 0 }; try { S.best = +localStorage.getItem('gr_best') || 0; } catch (e) { /* private window: no saved best */ }
+const head = new V3(), headQ = new THREE.Quaternion(), look = new V3(), lastHead = new V3(); let headKnown = false, runs = 0;
+function newRun() {
+  for (const d of Object.values(drawn)) d.list.length = 0; decor.clear(); world = new World(); rig = new Rig(world);
+  rig.pulse = (i, s) => { for (const h of hands) if (i === 2 || h.i === i) h.src?.gamepad?.hapticActuators?.[0]?.pulse?.(s, s > .5 ? 70 : 35); }; rig.event = onEvent;
+  level = new Level(world, kinds, Q.get('seed') ? +Q.get('seed') : 7 + runs); runs++; level.onAdd = r => { drawn[r.name].list.push(r); decor.dress(r, world); }; level.onRemove = r => { const l = drawn[r.name].list; l.splice(l.indexOf(r), 1); decor.undress(r); }; level.onCan = c => decor.can(c); level.onCanGone = c => decor.canGone(c);
+  for (const r of world.rocks) level.onAdd(r); level.grow(330);
+  const g = world.ray(new V3(1.5, 30, 0), new V3(0, -1, 0), 60); rig.C.set(1.5, g.point.y + .9, 0); rig.safe.copy(rig.C); S.startX = 1.5; S.dist = 0; S.state = 'run'; S.fade = 1; S.ending = 0; bot.next = 1.2; bot.held = [0, 0];
+  help.redraw({ title: runs > 1 ? `${fmt(S.last)} m   ·   best ${fmt(S.best)} m` : 'HOOK, SWING, LET GO', lines: HOW }); help.visible = true; help.position.set(4.6, rig.C.y + .75, -2.7); help.rotation.y = -Math.PI / 2 + .5; for (const h of hands) { h.rope.visible = h.claw.visible = false; h.was = false; }
+  place();
+}
+function onEvent(e, i) { const h = hands[i]; if (e === 'hook') { h.tip = 0; h.shot = h.from.clone(); sound.fire(); setTimeout(() => sound.bite(), 60); } else if (e === 'miss') sound.miss(); else if (e === 'fling') sound.fling(); else if (e === 'land') sound.thud(.5); else if (e === 'bump') sound.thud(.8); }
+// Your body is where your head is; the play space moves with it
+function readHead() {
+  const c = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera; camera.updateMatrixWorld(); const m = renderer.xr.isPresenting ? camera.matrix : camera.matrix; head.setFromMatrixPosition(m).applyAxisAngle(new V3(0, 1, 0), dolly.rotation.y); headQ.setFromRotationMatrix(m).premultiply(dolly.quaternion); look.set(0, 0, -1).applyQuaternion(headQ);
+  if (headKnown) { rig.C.x += clamp(head.x - lastHead.x, -.3, .3); rig.C.z += clamp(head.z - lastHead.z, -.3, .3); } lastHead.copy(head); headKnown = true;
+}
+function place() { dolly.position.set(rig.C.x - lastHead.x, rig.C.y - .85, rig.C.z - lastHead.z); dolly.updateMatrixWorld(true); }
+function turn(a) { dolly.rotation.y += a; readHeadOnly(); place(); }
+function readHeadOnly() { head.setFromMatrixPosition(camera.matrix).applyAxisAngle(new V3(0, 1, 0), dolly.rotation.y); lastHead.copy(head); }
+
+/* ------------------------------------------------ input: controllers, or a mouse for testing, or nobody (the computer plays) */
+const mouse = { yaw: 0, pitch: 0, keys: {}, b: [0, 0] }, bot = { next: 1, held: [0, 0], hand: 0 }; let playing = false;
+renderer.domElement.addEventListener('mousedown', e => { if (!playing) return; if (document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock?.(); mouse.b[e.button === 2 ? 1 : 0] = 1; }); addEventListener('mouseup', e => mouse.b[e.button === 2 ? 1 : 0] = 0); addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('mousemove', e => { if (document.pointerLockElement) { mouse.yaw -= e.movementX * .0022; mouse.pitch = clamp(mouse.pitch - e.movementY * .0022, -1.4, 1.4); } }); addEventListener('keydown', e => mouse.keys[e.code] = 1); addEventListener('keyup', e => mouse.keys[e.code] = 0);
+function readHands(dt) {
+  const xr = renderer.xr.isPresenting; rig.look.copy(look); rig.move.set(0, 0, 0); let boost = false; const wasA = hands.some(h => h.A);
+  if (xr && !AUTO) for (const h of hands) {
+    const g = h.src?.gamepad; if (!g) { h.trig = 0; continue; } h.ray.updateMatrixWorld(); h.from.setFromMatrixPosition(h.ray.matrixWorld); h.dir.set(0, 0, -1).transformDirection(h.ray.matrixWorld);
+    h.trig = g.buttons[0]?.value || 0; h.grab = !!g.buttons[1]?.pressed; h.A = !!g.buttons[4]?.pressed; const B = !!g.buttons[5]?.pressed; if (B && !h.B && h.i === 1 && S.state === 'run' && S.dist > 5) end(); h.B = B; h.x = g.axes[2] || 0; h.y = g.axes[3] || 0;
+  } else for (const h of hands) {                       // no headset: both hands point where you look
+    const s = h.i ? 1 : -1, side = new V3(-look.z, 0, look.x).normalize(); h.from.copy(rig.C).addScaledVector(side, s * .25).add(new V3(0, .35, 0)).addScaledVector(look, .3); const p = rig.C.clone().add(new V3(0, .75, 0)).addScaledVector(look, 40); h.dir.copy(p).sub(h.from).normalize();
+    h.trig = mouse.b[h.i]; h.grab = !!mouse.keys.ControlLeft; h.A = h.i === 1 && !!mouse.keys.Space; h.x = h.y = 0; if (h.i === 0) { h.x = (mouse.keys.KeyD || 0) - (mouse.keys.KeyA || 0); h.y = (mouse.keys.KeyS || 0) - (mouse.keys.KeyW || 0); }
+  }
+  if (AUTO || !playing) autopilot(dt);
+  const L = hands[0], f = new V3(look.x, 0, look.z).normalize(); if (Math.hypot(L.x, L.y) > .18) rig.move.addScaledVector(f, -L.y).addScaledVector(new V3(-f.z, 0, f.x), L.x); if (rig.move.length() > 1) rig.move.normalize();
+  const R = hands[1]; if (Math.abs(R.x) > .7 && !R.turned) { R.turned = true; turn(-Math.sign(R.x) * Math.PI / 6); } else if (Math.abs(R.x) < .3) R.turned = false;
+  for (const h of hands) {
+    boost ||= h.A; rig.reel[h.i] = !h.grab; const on = h.was ? h.trig > .35 : h.trig > .6;
+    if (on && !h.was) h.tried = .35; if (on && h.tried > 0 && !rig.hooks[h.i].on) { h.tried -= dt; h.target = rig.aim(h.from, h.dir); if (h.target) { rig.fire(h.i, h.from, h.dir); h.tried = 0; } else if (h.tried <= 0) { rig.pulse(h.i, .15); sound.miss(); } }
+    if (!on && h.was) { h.tried = 0; rig.letGo(h.i); } h.was = on;
+  }
+  if (boost && !wasA && rig.grounded) { rig.V.y = T.jump; rig.grounded = false; sound.fling(); } rig.boost = boost && !(rig.grounded); S.boosting = boost && rig.gas > 0 && !rig.grounded;
+}
+// The computer plays: used on the title page, and to test that every stretch can be crossed
+function autopilot(dt) {
+  const C = rig.C, V = rig.V, ahead = level.path(C.x + 30), to = ahead.sub(C).normalize(); if (!renderer.xr.isPresenting) { const yaw = Math.atan2(-to.x, -to.z) + Math.PI / 2, p = Math.asin(clamp(to.y * .5 + .06, -1, 1)); mouse.yaw += (yaw - mouse.yaw) * Math.min(1, dt * 1.5); mouse.pitch += (p - mouse.pitch) * Math.min(1, dt * 1.5); }
+  for (const h of hands) { h.trig = 0; h.A = false; } hands[0].y = rig.grounded ? -1 : 0; bot.next -= dt; const held = rig.hooks.findIndex(h => h.on); const lowP = level.path(C.x).y - 8;
+  if (held >= 0) { hands[held].trig = 1; return; } if (C.y < lowP && V.y < -6) hands[1].A = true;
+  if (bot.next > 0) return; bot.next = .06; if (!rig.grounded && V.y > 1.5 && C.y > lowP) return;
+  let best = -1e9, pick = null; const fw = new V3(to.x, 0, to.z).normalize(), sd = new V3(-fw.z, 0, fw.x), P = new V3(); const inCave = rig.caveAround(C);
+  if (inCave) { const a = along(inCave.line, C); if (a.long - a.at > 8) for (const up of [.55, .35, .8, .15, 1.2]) for (const s of [22, 14, 30]) { const q = pointOn(inCave.line, Math.min(a.at + s, a.long)).sub(C).normalize(); q.y += up; q.normalize(); const g = world.ray(C, q, T.range); if (!g || g.point.distanceTo(C) < 5) continue; const score = -Math.abs(g.dist - 20) / 20 - Math.abs(up - .5) + (g.point.clone().sub(C).dot(fw) > 4 ? 1 : -2); if (score > best) { best = score; pick = q.clone(); } } }
+  if (!pick)
+  for (const r of world.rocks) { const d = r.centre.distanceTo(C) - r.radius; if (d > 50 || r.centre.x + r.radius * .5 < C.x + 8 || r === level.home) continue;
+    for (const [k, u] of [[0, 0], [0, .5], [.5, .2], [-.5, .2], [0, -.4], [0, .9]]) { P.copy(r.centre).addScaledVector(sd, k * r.radius * .6).addScaledVector(fw, -r.radius * .2); P.y += u * r.radius * .6; const q = P.sub(C).normalize(); if (q.dot(fw) < .25) continue; const g = world.ray(C, q, T.range); if (!g) continue;
+      const gx = g.point.x - C.x, hi = g.point.y - C.y, want = level.path(g.point.x).y + 10; let s = -Math.abs(gx - 30) / 20 - Math.abs(g.point.y - want) / 14 - Math.abs(g.point.z - level.path(g.point.x).z) / 20; if (hi < 1) s -= 2.5; if (gx < 9) s -= 3; if (r.line) s += 1.2; if (s > best) { best = s; pick = q.clone(); } } }
+  if (pick) { bot.hand ^= 1; const h = hands[bot.hand]; h.from.copy(C); h.dir.copy(pick); h.was = false; h.trig = 1; bot.next = .2; } else if (!rig.grounded && V.y < -5) hands[1].A = true;
+}
+function end() { if (S.state !== 'run') return; S.state = 'over'; S.last = S.dist; if (S.dist > S.best && !AUTO && playing) { S.best = S.dist; try { localStorage.setItem('gr_best', Math.round(S.best)); } catch (e) { /* fine */ } } S.ending = .7; rig.release(0); rig.release(1); }
+
+/* ------------------------------------------------ every frame */
+scene.add(panel); const tmp = new V3(), clock = new THREE.Timer(); let left = 0, panelT = 0, frames = 0, fpsT = 0; const fr = new THREE.Frustum(), pm = new THREE.Matrix4(), sph = new THREE.Sphere(), mat = new THREE.Matrix4(), one = new THREE.Quaternion(), sc = new V3(), eye = new V3(), hip = new V3();
+function update(dt) {
+  timeU.value += dt; if (!renderer.xr.isPresenting) camera.rotation.set(mouse.pitch, mouse.yaw, 0, 'YXZ'); camera.updateMatrix(); readHead(); world.gather(rig.C, 62); readHands(dt);
+  left += dt; let n = 0; while (left >= 1 / 120 && n++ < 7) { left -= 1 / 120; if (S.state === 'run') rig.step(1 / 120); else { rig.V.y -= 9.8 / 120; rig.C.addScaledVector(rig.V, 1 / 120); } } if (left > .05) left = 0;
+  place(); S.dist = Math.max(S.dist, rig.C.x - S.startX); level.grow(rig.C.x + 330); level.trim(rig.C.x);
+  for (const c of level.cans) if (!c.got && c.pos.distanceTo(rig.C) < 2.6) { c.got = true; rig.gas = Math.min(100, rig.gas + 40); rig.pulse(2, .6); sound.can(); decor.canTaken(c); }
+  if (S.state === 'run' && rig.C.y < level.path(rig.C.x).y - 62) end(); if (S.state === 'over') { S.ending -= dt; S.fade = Math.min(1, S.fade + dt * 2.2); if (S.ending <= 0 && S.fade >= 1) newRun(); } else S.fade = Math.max(0, S.fade - dt * 1.4);
+  if (help.visible && rig.C.distanceTo(help.position) > 45) help.visible = false;
+}
+function frame(t) {
+  clock.update(t); const raw = clock.getDelta(), dt = Math.min(.05, raw); frames++; fpsT += raw; if (fpsT > 1) { S.fps = Math.round(frames / fpsT); frames = fpsT = 0; if (decor && renderer.xr.isPresenting && !window.__xr) { const aim = renderer.xr.getSession()?.frameRate || 72; decor.quality = clamp(decor.quality + (S.fps < aim - 5 ? -.15 : S.fps > aim - 2 ? .03 : 0), .3, 1); } } if (!level) return; update(dt);
+  const sp = rig.V.length(), v = veil.material.uniforms, want = renderer.xr.isPresenting ? clamp((sp - 13) / 26, 0, .8) : 0; v.amount.value += (want - v.amount.value) * Math.min(1, dt * 5); v.fade.value = S.fade; veil.visible = v.amount.value > .03 || S.fade > .005;
+  for (const h of hands) drawHand(h, dt); sound.air(sp, S.boosting); panelT -= dt; if (panelT <= 0) { panelT = .2; panel.redraw({ gas: rig.gas, dist: S.dist, speed: sp, best: S.best, fps: S.fps }); if (!renderer.xr.isPresenting) $('hud').textContent = playing || AUTO ? `${fmt(S.dist)} m   ${Math.round(sp * 3.6)} km/h   gas ${Math.round(rig.gas)}%` : ''; }
+  if (!renderer.xr.isPresenting) for (const h of hands) { if (!h.gear) continue; if (h.gear.parent !== camera) { camera.add(h.gear); } const k = h.i ? 1 : -1; h.gear.position.set(k * .34, -.34, -.45); h.gear.rotation.set(.75, k * .22, 0); }
+  else for (const h of hands) if (h.gear && h.xr && h.gear.parent !== h.xr) { h.xr.add(h.gear); h.gear.position.set(0, 0, 0); h.gear.rotation.set(0, 0, 0); }
+  { const h = hands[0]; h.gear.updateWorldMatrix(true, false); tmp.setFromMatrixPosition(h.gear.matrixWorld); panel.position.copy(tmp); tmp.sub(eye).normalize(); panel.position.addScaledVector(tmp, -.07); panel.position.y -= .10; panel.lookAt(eye); panel.visible = renderer.xr.isPresenting; }
+  drawRocks(); decor.frame(dt, fr, eye, rig, look); S.all = S.tris + (decor.tris || 0); renderer.render(scene, camera);
+}
+function drawHand(h, dt) {
+  const H = rig.hooks[h.i], aimOn = !H.on && S.state === 'run' && (playing || AUTO); h.aimT = (h.aimT || 0) - dt; if (aimOn && h.aimT <= 0) { h.aimT = .04; h.target = rig.aim(h.from, h.dir); }
+  h.dot.visible = aimOn && !!h.target && playing; if (h.dot.visible) { const d = h.target.point.distanceTo(eye); h.dot.position.copy(h.target.point).addScaledVector(h.target.normal, .05); h.dot.quaternion.copy(headQ); h.dot.scale.setScalar(d * .014 + .03); }
+  if (H.on) { h.tip = Math.min(1, h.tip + dt * 150 / Math.max(5, H.anchor.distanceTo(rig.C))); const f = new V3(look.x, 0, look.z).normalize(); hip.copy(rig.C).addScaledVector(new V3(-f.z, 0, f.x), h.i ? .2 : -.2); hip.y += .08; const u = h.rope.material.uniforms; u.a.value.copy(hip); u.b.value.copy(hip).lerp(H.anchor, h.tip); const slack = Math.max(0, H.len - H.anchor.distanceTo(rig.C)); u.sag.value = h.tip < 1 ? .3 : Math.min(5, .12 + Math.sqrt(slack) * .8) * (rig.lead === h.i ? .35 : 1); u.hum.value = h.tip < 1 ? .02 : Math.min(.006, rig.tension[h.i] * .004); h.rope.visible = true; h.claw.visible = true; h.claw.position.copy(u.b.value); h.claw.quaternion.setFromUnitVectors(new V3(0, 1, 0), H.anchor.clone().sub(hip).normalize()); }
+  else if (h.rope.visible) { h.tip -= dt * 5; if (h.tip <= 0) { h.rope.visible = h.claw.visible = false; } else { const u = h.rope.material.uniforms; u.a.value.copy(rig.C); u.b.value.lerp(rig.C, Math.min(1, dt * 14)); u.sag.value = 1.2; h.claw.position.copy(u.b.value); } }
+}
+function drawRocks() {                                  // only send the headset what is in front of you, nearest first
+  const c = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera; camera.updateMatrixWorld(true); eye.setFromMatrixPosition(camera.matrixWorld); const P = renderer.xr.isPresenting && c.projectionMatrix.elements[0] ? c.projectionMatrix : camera.projectionMatrix; pm.copy(camera.matrixWorld).invert().premultiply(P); fr.setFromProjectionMatrix(pm); S.tris = 0;
+  for (const [n, d] of Object.entries(drawn)) { const k = kinds[n]; let i = 0; for (const r of d.list) { const s = r.scale; if (!r.c) r.c = k.centre.clone().multiplyScalar(s).add(r.pos); sph.set(r.c, k.radius * s * 1.1 + 1.5); r.d = r.c.distanceTo(eye); r.v = fr.intersectsSphere(sph) && r.d < 420; } d.list.sort((a, b) => a.d - b.d); let j = 0; for (const r of d.list) { if (!r.v) continue; sc.setScalar(r.scale); const light = d.far && r.d - k.radius * r.scale > 48; if (light && j < MAX) d.far.setMatrixAt(j++, mat.compose(r.pos, one, sc)); else if (i < d.mesh.instanceMatrix.count) d.mesh.setMatrixAt(i++, mat.compose(r.pos, one, sc)); } d.mesh.count = i; d.mesh.visible = i > 0; d.mesh.instanceMatrix.needsUpdate = true; if (d.far) { d.far.count = j; d.far.visible = j > 0; d.far.instanceMatrix.needsUpdate = true; S.tris += j * d.farTris; } S.tris += i * d.tris; }
+}
+
+/* ------------------------------------------------ start */
+const say = t => $('say').textContent = t;
+async function enter() {
+  try {
+    sound.start(); const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['bounded-floor'] }); mouse.yaw = mouse.pitch = 0; playing = true; await renderer.xr.setSession(s); renderer.xr.setFoveation(1); try { const r = s.supportedFrameRates; if (r && s.updateTargetFrameRate) await s.updateTargetFrameRate([...r].includes(72) ? 72 : r[0]); } catch (e) { /* keep the headset's own rate */ }
+    document.body.classList.add('in'); headKnown = false; runs = 0; newRun(); s.addEventListener('end', () => { playing = false; headKnown = false; camera.position.set(0, 1.6, 0); document.body.classList.remove('in'); newRun(); });
+  } catch (e) { say('The headset said no: ' + e.message); }
+}
+(async () => {
+  const ok = navigator.xr && await navigator.xr.isSessionSupported('immersive-vr').catch(() => false);
+  try { await load(); } catch (e) { say('Something did not load: ' + e.message); throw e; }
+  if (skyTex) decor.reflect(renderer, skyTex);
+  hands.forEach(h => { h.gear = decor.gear(h.i); if (h.xr) h.xr.add(h.gear); });
+  newRun(); renderer.setAnimationLoop(frame); $('load').remove(); const b = $('go'); b.hidden = false;
+  if (ok) { b.textContent = 'Enter VR'; b.onclick = enter; say('Put both controllers in your hands first.'); }
+  else { b.textContent = 'Play with a mouse'; b.onclick = () => { playing = true; sound.start(); mouse.yaw = mouse.pitch = 0; document.body.classList.add('in'); runs = 0; newRun(); }; say('To play in VR, open this same page in the Browser app on your Quest.'); }
+  window.GR = { S, get rig() { return rig; }, get level() { return level; }, get world() { return world; }, renderer, hands, newRun, scene, mouse, camera, dolly, decor, ready: true, draw: () => frame(performance.now()),
+    // play a stretch without drawing it: proof that it can be crossed, and how long the thinking takes
+    sim(secs, draw) { const out = { runs: [], gas: [], worst: 0, slow: 0 }; let x = 0, airT = 0, hooks = 0, was = 0, top = 0, sum = 0; const n = secs * 72; for (let i = 0; i < n; i++) { const a = performance.now(); camera.rotation.set(mouse.pitch, mouse.yaw, 0, 'YXZ'); update(1 / 72); const ms = performance.now() - a; sum += ms; out.worst = Math.max(out.worst, ms); if (ms > 4) out.slow++; top = Math.max(top, rig.V.length()); const on = rig.hooks.some(h => h.on); if (on && !was) hooks++; was = on; if (S.state === 'over' && x >= 0) { out.runs.push(Math.round(S.dist) + 'm@' + Math.round(i / 72) + 's ' + [rig.C.x, rig.C.y, rig.C.z].map(Math.round)); x = -1; } if (S.state === 'run') x = S.dist; if (i % 720 === 0) out.gas.push(Math.round(rig.gas)); } out.now = Math.round(S.dist); out.hooks = hooks; out.top = Math.round(top); out.mean = +(sum / n).toFixed(2); out.worst = Math.round(out.worst); return out; } };
+})();
