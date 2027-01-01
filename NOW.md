@@ -72,7 +72,9 @@ Tick each one off here. One at a time, photos first, judged outdoors, honest abo
 - [x] 5m. **Knife-back armadillo** (floors 4 and 8): `Art/Creatures/KnifebackArmadillo/knifeback.py`. Trots (frames 1-48), snaps into a ball (49-64), rolls two turns (65-128). Waiting for Grey. No light version yet
 - [x] 5n. Light Knife-back (`Art/light_knifeback.py`): 23,400 triangles, 29 bones, three moves (Walk, Curl, Roll). Checked by importing back into Blender. Import added to `Scripts/import_props.py`: written, NOT run
 - [x] 5o. **Copal ant queen** (floors 4 and 6) and her hanging workers: `Art/Creatures/CopalAnt/copal_ant.py`. 48-frame walk, feelers and jaws move, the jars sway. Waiting for Grey. No light version yet. Clear resin is expensive in VR: the light version should fake it with a painted picture, not real see-through glass
-- [ ] 5p. Next: light Copal ant; then Reading spider or Vanilla noose (floor 3)
+- [x] 5p. Light Copal ant (`Art/light_copal.py`): queen 15,400 triangles, 21 bones, baked walk; hanging worker 5,300. The resin is a painted picture of what is inside plus a shiny coat, not real glass. Checked by importing back into Blender. Import added to `Scripts/import_props.py`: written, NOT run
+- [x] 5q. **Strangling vanilla** (floor 3, "Vanilla noose" in the species list): `Art/Plants/Ground/vanilla.py`. Squeezes and lets go over 150 frames (shape "Squeeze"). Waiting for Grey. I modelled it as coils only, with no hanging loop, and used a different name in the art bible because a noose is a grim picture to put in a game. The species list is unchanged: Grey decides the name
+- [ ] 5r. Next: light vanilla; then Reading spider (floors 3 and 5) or Drowned ahuehuete (floor 4)
 - Known faults: a few grass blades poke through the kettle's flat stone and bark page. No reference photo was opened for the bell or the timber (the photo site was limiting me); the ring, plate rust and pot were built from photos
 - [ ] 6. Copy everything to the PC, morning summary
 

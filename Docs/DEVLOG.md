@@ -623,3 +623,5 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Light Drumbeetle:** its legs were moved by helpers that find the ground, and Unreal can't read those, so the walk is now written down bone by bone for each frame.
 - **Copal ant queen:** a honeypot ant whose body is full of tree resin, with leaves and insects caught in it. Getting the resin right took three goes: first it was clean glass, then it was so cloudy it looked like a pearl. Real copal is mostly clear with milky clouds drifting through it.
 - **Small lesson:** colour inside glass only works if the shape is closed. The thin crust on her back was an open sheet, so it reflected the sky like ice until it got an ordinary amber surface.
+- **Strangling vanilla:** a tree made only of the vines that killed it. Every vine is drawn on the surface of a trunk that isn't there, so squeezing the plant is just making that invisible trunk thinner, and leaves, flowers and pods all follow.
+- **Fake amber for VR:** real see-through glass is too slow, so a line is sent inwards from every point of the ant's body and whatever it meets first (leaf, insect, gold) is painted on the outside.

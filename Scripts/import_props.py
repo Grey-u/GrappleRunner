@@ -119,4 +119,6 @@ s = SRC + "Honeyguard_fig/"; still(s + "SM_Honeyguard_fig.fbx", HF, "SM_Honeygua
 AN = "/Game/GrappleRunner/Animals/Drumbeetle"; s = SRC + "Drumbeetle/"; dm = painted(s, AN, "Drumbeetle"); dm.set_editor_property("used_with_skeletal_mesh", True); dm.set_editor_property("used_with_morph_targets", True); dm.set_editor_property("two_sided", True); finish(dm); moving(s + "SK_Drumbeetle.fbx", AN, "SK_Drumbeetle", dm, {"Bristle": plain(AN, "M_Bristle", (.46, .26, .075), .5)})
 # the Knife-back armadillo: three moves, Walk (loop), Curl, Roll (loop, turns on the spot: the game moves it 2.37 m forward for each turn)
 KB = "/Game/GrappleRunner/Animals/Knifeback"; s = SRC + "Knifeback_armadillo/"; km = painted(s, KB, "Knifeback"); km.set_editor_property("used_with_skeletal_mesh", True); km.set_editor_property("two_sided", True); finish(km); moving(s + "SK_Knifeback.fbx", KB, "SK_Knifeback", km, {"Obsidian": plain(KB, "M_KnifebackGlass", (.010, .010, .011), .08)})
-[eal.save_directory(d) for d in (PR, HF, AN, KB)]; log("finished")
+# the Copal ant queen (walk loop) and one hanging worker, whose zero point is where its feet hold the roof
+CA = "/Game/GrappleRunner/Animals/CopalAnt"; s = SRC + "Copal_ant/"; qm = painted(s, CA, "Copal_queen"); qm.set_editor_property("used_with_skeletal_mesh", True); finish(qm); moving(s + "SK_Copal_queen.fbx", CA, "SK_Copal_queen", qm); still(s + "SM_Copal_worker.fbx", CA, "SM_Copal_worker", painted(s, CA, "Copal_worker"))
+[eal.save_directory(d) for d in (PR, HF, AN, KB, CA)]; log("finished")
