@@ -140,4 +140,10 @@ hm = painted(s, DA, "Hyacinth"); hm.set_editor_property("two_sided", True); fini
 CD = "/Game/GrappleRunner/Plants/Cacao_of_the_deep"; s = SRC + "Cacao_of_the_deep/"; rm, lm2 = painted(s, CD, "Cacao_ropes"), painted(s, CD, "Cacao_leaves")
 for m in (rm, lm2): [m.set_editor_property(k, True) for k in ("used_with_skeletal_mesh", "used_with_morph_targets")]; m.set_editor_property("two_sided", m == lm2); finish(m)
 moving(s + "SK_Cacao_ropes.fbx", CD, "SK_Cacao_ropes", rm, {"CacaoLeaves": lm2}); pm = painted(s, CD, "Cacao_pod"); pm.set_editor_property("two_sided", True); finish(pm); [still(s + "SM_Cacao_pod_%s.fbx" % k, CD, "SM_Cacao_pod_" + k, pm) for k in ("Unripe", "Half", "Ripe", "Open")]; still(s + "SM_Sinkhole_wall.fbx", CD, "SM_Sinkhole_wall", painted(s, CD, "Sinkhole_wall"), solid=True)
-[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD)]; log("finished")
+# the Cenote blindray: shapes WaveA and WaveB (set them to cos(t) and -sin(t) and it swims), and a material number called "HeartBeat" (0 = dark, about 1.5 = the top of a beat) so the game can make its heart follow the player's
+BR = "/Game/GrappleRunner/Animals/CenoteBlindray"; s = SRC + "Cenote_blindray/"; bm = fresh(BR, "M_Cenote_blindray"); c, n, k = (picture(bm, s, BR, "Cenote_blindray_" + w, w, y) for w, y in (("Color", 0), ("Normal", 300), ("Mask", 600)))
+if c and n and k:
+    out(c, "RGB", P.MP_BASE_COLOR); out(n, "RGB", P.MP_NORMAL); out(k, "R", P.MP_ROUGHNESS)
+    red, hb, m1, m2 = node(bm, "Constant3Vector", -700, 900, constant=unreal.LinearColor(1., .035, .03, 1)), node(bm, "ScalarParameter", -700, 1050, parameter_name="HeartBeat", default_value=.8), node(bm, "Multiply", -450, 800), node(bm, "Multiply", -250, 900); wire(k, "B", m1, "A"); wire(hb, "", m1, "B"); wire(m1, "", m2, "A"); wire(red, "", m2, "B"); out(m2, "", P.MP_EMISSIVE_COLOR)
+[bm.set_editor_property(q, True) for q in ("used_with_skeletal_mesh", "used_with_morph_targets", "two_sided")]; finish(bm); moving(s + "SK_Cenote_blindray.fbx", BR, "SK_Cenote_blindray", bm)
+[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR)]; log("finished")
