@@ -18,14 +18,18 @@ Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grap
 - **BUGS TO CHECK IN UNREAL (same rules in `GrappleRig.cpp`):** 1. level with the hook, the rope can whirl you round for ever. 2. pressed against rock in a cave it never lets go. 3. flying up on to a ledge can get blocked by rock in between and hang there. Fixes are in `Web/src/rig.js` (look for "whirling", "pressed against" and "nothing is in the way").
 - Not in yet: body and legs (sleeves end at the shoulder), birds to fight, enemies, music.
 
-## 1 Jan, late: Halfsong chases you (`GRChaser`). IN THE STANDALONE GAME, TESTED BY ITSELF, NOT TRIED IN VR
-- Grey chose him, and "one chance to fight it off", and asked for 12 attacks so it isn't repetitive.
-- He turns up after 300 m. His steady speed (17.5 m/s, 23.5 by 3 km) against yours sets the gap. At 0 he comes alongside and attacks: cut or shoot the part that glows (red = coming, white = now). Beat him and he falls back 90 m and you get gas. Miss and the run ends with a fade.
-- **12 attacks** (`Art/Creatures/Halfsong/attacks.py`, numbers in `attacks.json`), drawn from a shuffled pack: all 12 before any repeat. Import: `Scripts/import_attacks.py`, test: `Tools/0l_Chase.bat` (`gr.ChaseTest`).
-- **Tested in the standalone game:** 12 of 12 beaten by really slashing; doing nothing loses; nearest joint to your eyes 1.8 m (`KeepAway`); 5 km without a fall or crash. Two eyes with him beside you: 96 fps (monitor, not headset).
-- **Weak spots:** Coil trap mostly fills the view with his side, the weakest of the twelve. In tight caves he can pass through rock. The autopilot meets him about every 20 s, maybe too often: tune `HisSpeed` / `GapAfterFight` after Grey plays. gr.BirdTest's totals are no longer reliable because he now ends that run: set `bTestSafe` there.
-- **Going public is Grey's call, and Grey will say when.** Don't raise it or anything that only matters then. The game itself comes first.
-- Halfsong is also the floor 10 boss in the design doc, so the story needs a reason he hunts you earlier.
+## 1 Jan, night: Halfsong HUNTS you (`GRChaser`, `GRDragonAnim`). In the standalone game, tested by itself, NOT tried in VR
+- **Grey's wishes:** he gains and closes in like the Temple Run monsters, but real (full size, breath, stomps), he attacks too, and he never follows in a straight line: he goes from rock to rock or flies, like an animal.
+- **The hunt:** he bursts out behind you as you leave the first island. A stumble (hit a rock, stand about, too slow) brings him to your shoulder. A second one while he is there = attack. 7 s of clean swinging shakes him off. He also attacks unprovoked after 600 m, then more and more often.
+- **His brain:** FLY (steers round rock), LEAP (picks a rock and jumps to it), RUN (gallops along it, walls too, then kicks off). He picks a spot behind, beside or above you every few seconds, so you see him.
+- **His body:** back and tail follow the path his shoulders took, the neck turns to watch you, movements melt into each other.
+- **Feel:** full size (46 m), breath that rolls past your head, footfalls heard and felt when his feet really land, dust, falling stones, wingbeats. Every sound comes from where he is. Sounds: `Art/Creatures/Halfsong/chase_sounds.py`.
+- **12 attacks** (`attacks.py`), from a shuffled pack, one chance to cut or shoot the glowing part (red = coming, white = now).
+- **Numbers to tune (editor):** CloseGap, FastGap, CalmSeconds, PounceEvery, RestAfterFight, RunSeconds, Strength.
+- **Tests:** `Tools/0l_Chase.bat` (every attack), `Tools/0a_Stalk_Film.bat` (films him for 80 s). Results are in the dev log.
+- **Weak spots:** a second stumble inside a cave can put an attack half inside the rock. Two eyes with him attacking: 90 a second with nothing to spare, so add nothing heavy before making something else cheaper.
+- **Going public is Grey's call, and Grey will say when.** Don't raise it or anything that only matters then.
+- He is also the floor 10 boss in the design doc, so the story needs a reason he hunts you earlier.
 - **For every import:** Unreal turns the dot in a joint's name into a _ (hand.L becomes hand_L).
 
 ## 1 Jan, night: EVERY CHAT, look at what the others have made BEFORE making anything (Grey's rule)

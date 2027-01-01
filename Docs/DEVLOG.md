@@ -6,6 +6,12 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 
 
 
+## 1 Jan 2027, night: he hunts like an animal now
+The first chase worked, but the dragon hung behind the player on an invisible stick, flew in a straight line and made no sound. I studied how Temple Run does it: the monster is there from the first step, every stumble brings it to your shoulder, a second one gets you caught, and clean running shakes it off. Then I rebuilt him.
+**His brain** has three moods: fly, leap, run. He feels for rock with invisible rays, picks a landing spot, jumps along a smooth curve, gallops over the rock and kicks off again. **His body** follows the path his shoulders took, like a train on rails, and his neck turns to watch you. **His feet** make a sound at the moment they really land. All sounds are made from noise and sine waves (`chase_sounds.py`).
+**Tested by an automatic player in the standalone game:** 4.8 km without a fall or crash; all 12 attacks can be beaten and doing nothing loses. In an 80 second test he spent 41% flying, 36% leaping and 22% running on rock, and his neck was inside a rock 1.5% of the time. Two eyes: 98 pictures a second while he hunts, 90 while he attacks, on a monitor.
+**Mistake:** his breath was invisible at first. The mist stopped in the air while the player flew on at 16 m a second. Now it travels along with the player.
+
 ## 1 Jan 2027, late: something is behind you
 The endless run had no reason to hurry. Now Halfsong hunts you through it. He has his own steady speed, so swinging well leaves him behind and hanging about lets him catch up. You hear his half song getting louder, and your controllers beat like a heart.
 When he catches you, he attacks with one of twelve movements: three bites, a claw rake, a double claw slam, horns, tail, bell, wing, a roar, a coil and a corkscrew. They are made in code by bending the line his body lies along, so he can never stretch. Each has a wind-up, and a light shows which part is coming.
