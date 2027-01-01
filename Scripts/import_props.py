@@ -209,4 +209,10 @@ tl = fresh(TC, "M_Tea_leaves"); c = picture(tl, s, TC, "Tea_leaves_Color", "Colo
 if c: out(c, "RGB", P.MP_BASE_COLOR); out(node(tl, "Constant", -400, 300, r=.3), "", P.MP_ROUGHNESS)
 finish(tl); moving(s + "SK_Teacliff_root.fbx", TC, "SK_Teacliff_root", tc_mat("Teacliff_root", True)); still(s + "SM_Teacliff_bush.fbx", TC, "SM_Teacliff_bush", tc_mat("Teacliff_limbs"), {"TeaLeaves": tl, "TeaFlower0": tc_mat("Tea_flower_0"), "TeaFlower1": tc_mat("Tea_flower_1")})
 still(s + "SM_Teacliff_rock.fbx", TC, "SM_Teacliff_rock", tc_mat("Teacliff_rock")); still(s + "SM_Tea_flush.fbx", TC, "SM_Tea_flush", tl, lighter=False)
-[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX, BS, FG, JP, LM, BM, TC)]; log("finished")
+# the Candle anole: shapes Fan, Bob, Cases and Breath; the Mask's blue times the number Pulse makes it flash. flashes.json has the two patterns, the caller's and the answer
+CN = "/Game/GrappleRunner/Creatures/CandleAnole"; s = SRC + "Candle_anole/"; m = fresh(CN, "M_Candle_anole"); c, n, k = (picture(m, s, CN, "Candle_anole_" + w, w, y) for w, y in (("Color", 0), ("Normal", 300), ("Mask", 600)))
+if c and n and k:
+    out(c, "RGB", P.MP_BASE_COLOR); out(n, "RGB", P.MP_NORMAL); out(k, "R", P.MP_ROUGHNESS); m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED); m.set_editor_property("dithered_lod_transition", False); out(k, "G", P.MP_OPACITY_MASK)
+    tint = node(m, "VectorParameter", -500, 900, parameter_name="Glow", default_value=unreal.LinearColor(.42, 1., .20, 1)); pu = node(m, "ScalarParameter", -500, 1100, parameter_name="Pulse", default_value=1.); a1, a2, a3 = (node(m, "Multiply", x, 950) for x in (-250, -120, 0)); wire(k, "B", a1, "A"); wire(pu, "", a1, "B"); wire(a1, "", a2, "A"); wire(tint, "", a2, "B"); wire(a2, "", a3, "A"); wire(c, "RGB", a3, "B"); out(a3, "", P.MP_EMISSIVE_COLOR)
+[m.set_editor_property(w, True) for w in ("used_with_skeletal_mesh", "used_with_morph_targets", "two_sided")]; moving(s + "SK_Candle_anole.fbx", CN, "SK_Candle_anole", finish(m))
+[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX, BS, FG, JP, LM, BM, TC, CN)]; log("finished")
