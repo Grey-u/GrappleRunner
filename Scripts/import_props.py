@@ -252,4 +252,19 @@ if c and n and k: out(c, "RGB", P.MP_BASE_COLOR); out(n, "RGB", P.MP_NORMAL); ou
 if c: vc, x1, x2, k_ = node(fm_, "VertexColor", -700, 300), node(fm_, "Multiply", -450, 200), node(fm_, "Multiply", -250, 200), node(fm_, "Constant", -450, 400, r=2.4); wire(c, "RGB", x1, "A"); wire(vc, "", x1, "B"); wire(x1, "", x2, "A"); wire(k_, "", x2, "B"); out(x2, "", P.MP_BASE_COLOR); out(c, "A", P.MP_OPACITY_MASK); out(node(fm_, "Constant", -250, 500, r=.5), "", P.MP_ROUGHNESS)
 finish(fm_); wm_ = fresh(CK, "M_Kite_water"); wm_.set_editor_property("used_with_skeletal_mesh", True); out(node(wm_, "Constant3Vector", -400, 0, constant=unreal.LinearColor(.05, .09, .07, 1)), "", P.MP_BASE_COLOR); out(node(wm_, "Constant", -400, 200, r=.03), "", P.MP_ROUGHNESS); finish(wm_)
 moving(s + "SK_Cloud_forest_kite.fbx", CK, "SK_Cloud_forest_kite", bm_, {"KiteFeathers": fm_, "KiteWater": wm_}, keep_normals=True)
-[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX, BS, FG, JP, LM, BM, TC, CN, KD, GS, TO, CK)]; log("finished")
+# the Dragon-kite lizard: 11 bones and one action, Hang. The game draws the line (flight.json has the place on the lips and the path). Silk and wings ripple here, in the material
+DK = "/Game/GrappleRunner/Creatures/DragonKite"; s = SRC + "Dragon_kite/"; DKM = {}
+def flutter(m, speed, waves, size):
+    """A wave that runs along the cloth. Only points with a red corner colour move; time and the place along the strip (V) decide where in the wave each point is."""
+    t, uv, v = node(m, "Time", -1500, 1200), node(m, "TextureCoordinate", -1500, 1400), node(m, "ComponentMask", -1300, 1400, r=False, g=True); wire(uv, "", v, ""); sp, wv, x, y, ad = node(m, "Constant", -1300, 1100, r=speed), node(m, "Constant", -1300, 1550, r=-waves), node(m, "Multiply", -1100, 1150), node(m, "Multiply", -1100, 1400), node(m, "Add", -900, 1250); wire(t, "", x, "A"); wire(sp, "", x, "B"); wire(v, "", y, "A"); wire(wv, "", y, "B"); wire(x, "", ad, "A"); wire(y, "", ad, "B")
+    si, vc, am, a, b = node(m, "Sine", -700, 1250, period=6.283), node(m, "VertexColor", -700, 1400), node(m, "Constant3Vector", -700, 1600, constant=size), node(m, "Multiply", -500, 1300), node(m, "Multiply", -300, 1350); wire(ad, "", si, ""); wire(si, "", a, "A"); wire(vc, "R", a, "B"); wire(a, "", b, "A"); wire(am, "", b, "B"); out(b, "", P.MP_WORLD_POSITION_OFFSET)
+for nm in ("Dragon_kite", "Dragon_kite_wings"):
+    m = fresh(DK, "M_" + nm); c, n, k = (picture(m, s, DK, nm + "_" + w, w, y) for w, y in (("Color", 0), ("Normal", 300), ("Mask", 600)))
+    if c and n and k:
+        out(c, "RGB", P.MP_BASE_COLOR); out(n, "RGB", P.MP_NORMAL); out(k, "R", P.MP_ROUGHNESS)
+        if nm == "Dragon_kite_wings": m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE); t_ = node(m, "Multiply", -250, 900); wire(c, "RGB", t_, "A"); wire(k, "G", t_, "B"); out(t_, "", P.MP_SUBSURFACE_COLOR); flutter(m, 12., 9., unreal.LinearColor(0, 0, .8, 1))
+    [m.set_editor_property(w, True) for w in ("used_with_skeletal_mesh", "two_sided")]; DKM[nm] = finish(m)
+m = fresh(DK, "M_Dragon_kite_silk"); c = picture(m, s, DK, "Dragon_kite_silk_Color", "Color", 0); m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT); [m.set_editor_property(w, True) for w in ("used_with_skeletal_mesh", "two_sided")]
+if c: out(c, "RGB", P.MP_BASE_COLOR); out(c, "A", P.MP_OPACITY); out(node(m, "Constant", -250, 500, r=.35), "", P.MP_ROUGHNESS); flutter(m, 7.3, 15., unreal.LinearColor(2., 2., 4.5, 1))
+DKM["silk"] = finish(m); moving(s + "SK_Dragon_kite.fbx", DK, "SK_Dragon_kite", DKM["Dragon_kite"], {"DragonKiteWings": DKM["Dragon_kite_wings"], "DragonKiteSilk": DKM["silk"]})
+[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX, BS, FG, JP, LM, BM, TC, CN, KD, GS, TO, CK, DK)]; log("finished")
