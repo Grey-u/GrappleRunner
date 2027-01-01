@@ -8,6 +8,14 @@ set "ENGINE=C:\Program Files\Epic Games\UE_5.8\Engine"
 set "PROJ=%~dp0..\GrappleRunner.uproject"
 tasklist /FI "IMAGENAME eq UnrealEditor.exe" | find /I "UnrealEditor.exe" >nul && (echo Unreal is already open. Check PC_TURNS.md, close Unreal, then run me again. & pause & exit /b 1)
 copy /Y "%~dp0..\Scripts\casting_photos.py" "%PUBLIC%\gr_casting.py" >nul
-start "" "%ENGINE%\Binaries\Win64\UnrealEditor.exe" "%PROJ%" -ExecCmds="py %PUBLIC:\=/%/gr_casting.py"
-echo Unreal is starting. It is finished when Saved\avatar\casting\log.txt says ALL DONE.
-pause
+set "LOG=%~dp0..\Saved\avatar\casting\log.txt"
+set "LIST=%~dp0..\Saved\Autosaves\PackageRestoreData.json"
+echo It is finished when this window says ALL DONE. Unreal opens and closes about 8 times.
+rem Each round photographs a few people, then Unreal closes to empty the memory. 14 rounds at most, in case one crashes.
+for /L %%I in (1,1,14) do (
+  if exist "%LIST%" move /Y "%LIST%" "%LIST%.old" >nul
+  start "" /wait "%ENGINE%\Binaries\Win64\UnrealEditor.exe" "%PROJ%" -unattended -nosplash -ExecCmds="py %PUBLIC:\=/%/gr_casting.py"
+  findstr /C:"ALL DONE" "%LOG%" >nul && goto finished
+)
+:finished
+echo ALL DONE
