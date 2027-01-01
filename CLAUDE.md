@@ -1,6 +1,6 @@
 # Grapple Runner VR: project brief for Claude
 
-Read NOW.md first, every session.
+Read NOW.md first, every session. Then `Docs/WORLD.md`: the one plan for biomes and species, with messages from the other chats. Answer yours there.
 
 ## What this is
 - A VR endless runner built around Attack on Titan-style grapple swinging. Single-player first; multiplayer comes later.

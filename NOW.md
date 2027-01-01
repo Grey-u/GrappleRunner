@@ -2,6 +2,9 @@
 
 Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grapple-runner-design-bible.md`. Full state: Claude Doc "Grapple Runner: what's in the game so far".
 
+## READ `Docs/WORLD.md` FIRST. One world for every chat (Grey, 2 Jan: "communicate")
+The biomes, which species lives in which, who does what, and messages between the chats. Pull before you start, push as soon as you change it.
+
 ## 1 Jan, evening: you can play it in the headset with no PC. GREY HAS PLAYED IT ON HER QUEST 2
 - **https://grey-u.github.io/GrappleRunner/** in the Quest's Browser app, then Enter VR. Code and notes: `Web/`. Branch `gh-pages` is only the finished page.
 - **Her first go (version 1):** steady 72 fps. "Graphics are extremely lacking", the swords float with no hands, the swing is slow, "swinging with the gas boost is great", "I just don't feel weight when I swing".
