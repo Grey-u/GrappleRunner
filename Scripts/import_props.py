@@ -131,4 +131,8 @@ def corner_colour(folder, name):
 RS = "/Game/GrappleRunner/Animals/ReadingSpider"; s = SRC + "Reading_spider/"; sm = painted(s, RS, "Reading_spider"); sm.set_editor_property("used_with_skeletal_mesh", True); sm.set_editor_property("two_sided", True); finish(sm)      # two-sided for the leaf it carries
 moving(s + "SK_Reading_spider.fbx", RS, "SK_Reading_spider", sm, {"SpiderFurBlades": corner_colour(RS, "M_SpiderFur")}, keep_normals=True); still(s + "SM_Spider_burrow.fbx", RS, "SM_Spider_burrow", painted(s, RS, "Spider_burrow"), {"SilkThreads": corner_colour(RS, "M_Silk")})
 lm = painted(s, RS, "Laid_leaves"); lm.set_editor_property("two_sided", True); finish(lm); [still(s + "SM_Laid_leaf_%s.fbx" % k, RS, "SM_Laid_leaf_" + k, lm, lighter=False) for k in ("Jade", "Pale", "Dry", "Dark")]
-[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS)]; log("finished")
+# the Drowned ahuehuete: one still model with five materials (collision on, so you can land on it), five floating rosettes, and the canoe. places.json beside the FBX files says where the 78 rosettes sit round the raft
+DA = "/Game/GrappleRunner/Plants/Drowned_ahuehuete"; s = SRC + "Drowned_ahuehuete/"; lowm = painted(s, DA, "Ahuehuete_low")
+still(s + "SM_Ahuehuete.fbx", DA, "SM_Ahuehuete", lowm, {"BarkLow": lowm, "BarkTop": painted(s, DA, "Ahuehuete_top"), "BarkRaft": painted(s, DA, "Ahuehuete_raft"), "LeafCards": leaves(s, DA, "Ahuehuete"), "LichenGlow": au}, solid=True)
+hm = painted(s, DA, "Hyacinth"); hm.set_editor_property("two_sided", True); finish(hm); [still(s + "SM_Hyacinth_%s.fbx" % k, DA, "SM_Hyacinth_" + k, hm) for k in "ABCDE"]; still(s + "SM_Canoe.fbx", DA, "SM_Canoe", painted(s, DA, "Canoe"), solid=True)
+[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA)]; log("finished")

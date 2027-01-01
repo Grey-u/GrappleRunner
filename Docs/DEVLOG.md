@@ -630,3 +630,4 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Fur in VR:** half a million hairs became a picture (each point of skin takes the colour of the closest hair) plus 18,700 single-triangle blades. Each blade borrows the facing of the skin under it, otherwise the fur sparkles as it moves.
 - **A bug worth remembering:** multiplying two big whole numbers ran past what 32 bits can hold and glued random points together, so the belly exploded into spikes. Fixed by using 64-bit numbers.
 - **Drowned ahuehuete:** the crown first ran out of memory with every leaf built separately. Now five hanging tufts are used 2,700 times, which looks the same and costs almost nothing. That trick (instancing) is what Unreal does for forests too.
+- **Light ahuehuete:** the trunk is so big that one picture would look blurry up close, so the lower 5 m (where you hook and land) gets a 4096 picture to itself and everything above shares another.
