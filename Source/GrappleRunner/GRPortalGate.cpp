@@ -32,7 +32,11 @@ void UGRPortalGate::OnWorldBeginPlay(UWorld& World)
 	// portal but no gear, add it: the same hooks, harness and blades as in the run.
 	if (bFound && !TActorIterator<AGrappleRig>(&World))
 	{
-		World.SpawnActor<AGrappleRig>(FVector::ZeroVector, FRotator::ZeroRotator);
+		if (AGrappleRig* Rig = World.SpawnActorDeferred<AGrappleRig>(AGrappleRig::StaticClass(), FTransform::Identity))
+		{
+			Rig->bKeepLevelLook = true;      // just the gear: this level already looks the way it should
+			Rig->FinishSpawning(FTransform::Identity);
+		}
 		UE_LOG(LogTemp, Display, TEXT("PORTAL level had no grapple gear: added it"));
 	}
 }

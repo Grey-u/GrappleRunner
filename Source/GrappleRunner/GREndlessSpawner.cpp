@@ -962,6 +962,30 @@ void AGREndlessSpawner::BuildCave(UStaticMesh* Mesh, const FVector& From, const 
 	Into.Actors.Add(A);
 	const FTransform T = A->GetActorTransform();
 
+	// KEEP THE WAY THROUGH OPEN (1 Jan). The tunnels bend, so a way out can point straight at a hook rock. Roll a 4 m wide
+	// ball along every way through, from before the mouth to past the exit, and take away any loose rock it meets.
+	TArray<TArray<FVector>> Ways;
+	AGrappleRig::CavePaths(A, Ways);
+	int32 Cleared = 0;
+	for (const TArray<FVector>& Way : Ways)
+	{
+		for (int32 k = 0; k + 1 < Way.Num(); ++k)
+		{
+			FCollisionQueryParams Skip(SCENE_QUERY_STAT(GRCaveWay), false, A);
+			TArray<FHitResult> Found;
+			GetWorld()->SweepMultiByObjectType(Found, Way[k], Way[k + 1], FQuat::Identity, FCollisionObjectQueryParams(FCollisionObjectQueryParams::AllObjects), FCollisionShape::MakeSphere(200.f), Skip);
+			for (const FHitResult& H : Found)
+			{
+				// Only rocks this level made itself while running: never the island, another cave, or anything placed by hand.
+				AStaticMeshActor* Loose = Cast<AStaticMeshActor>(H.GetActor());
+				if (!Loose || Loose->IsNetStartupActor() || !Loose->ActorHasTag(FName(TEXT("GrappleAnchor"))) || Loose->ActorHasTag(FName(TEXT("GRCave"))) || Loose->IsActorBeingDestroyed()) continue;
+				Loose->Destroy();
+				++Cleared;
+			}
+		}
+	}
+	UE_LOG(LogTemp, Display, TEXT("CAVE %s at %.0f m, size %.2f: %d rock(s) moved out of the way"), *Mesh->GetName(), Mid.X / 100, Scale, Cleared);
+
 	// gather the markers by kind
 	TMap<FString, TArray<FVector>> Marks;
 	for (const UStaticMeshSocket* S : Mesh->Sockets)

@@ -418,6 +418,16 @@ private:
 	float ClearFor(const FVector& From, const FVector& To, float Radius) const;    // 0..1: how much of this way is open air
 	void DodgeRock(const FVector& C, float Dt);                       // leans you round rock in your way
 	static bool CaveDoors(const AActor* Cave, FVector& OutIn, FVector& OutOut);   // a cave's mouth and main exit
+public:
+	static void CavePaths(const AActor* Cave, TArray<TArray<FVector>>& Out);   // every way through a cave, as points in the world (the level uses it to keep them open)
+	// Only the gear: no day/night clock, planets, extra grass, trees or pollen. For levels that are already finished, like the
+	// load-in area (1 Jan: without this it planted 703,000 clumps of grass in there and halved the speed).
+	UPROPERTY(EditAnywhere, Category = "Grapple") bool bKeepLevelLook = false;
+	int32 GetRescues() const { return Rescues; }                      // how often the autopilot had to be lifted out of a corner (the long test writes it down)
+private:
+	int32 Rescues = 0;
+	float WedgeClock = 0.f;                                           // see Wedged
+	bool Wedged(const FVector& C, float Dt, float Limit);             // true if the autopilot has hardly moved for this many seconds
 	bool CaveLine(const AActor* Cave, const FVector& C, TArray<FVector>& Out) const;   // the middle of a cave's tunnel, as points in the world
 	const AActor* CaveAround(const FVector& C) const;                 // the cave you are inside right now (or nothing)
 	static float AlongLine(const TArray<FVector>& Line, const FVector& P, float& OutAway);   // how far along the line you are, and how far off it

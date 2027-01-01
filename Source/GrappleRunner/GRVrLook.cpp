@@ -6,6 +6,7 @@
 //  To change the look in VR, change a number here and rebuild.
 // =====================================================================================
 #include "GRVrLook.h"
+#include "UnrealClient.h"   // taking pictures
 
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -92,7 +93,8 @@ namespace GRSelfTest
 	}
 	static UWorld* Level() { return GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr; }
 	static void Say(const TCHAR* Command) { if (UWorld* W = Level()) GEngine->Exec(W, Command); }
-	static void Fly() { if (UWorld* W = Level()) for (TActorIterator<AGrappleRig> It(W); It; ++It) It->SetAutoPilot(true); }
+	static bool bClumsy = false;      // who plays the long test: the autopilot, or the clumsy pretend player (aims badly, lets go at random)
+	static void Fly() { if (UWorld* W = Level()) for (TActorIterator<AGrappleRig> It(W); It; ++It) { if (bClumsy) It->SetTestPlayer(); else It->SetAutoPilot(true); } }
 
 	// Write down everything from Content that is loaded right now (for the standalone game's list, GRCookList.h).
 	static void NoteLoaded()
@@ -125,15 +127,17 @@ static FAutoConsoleCommand GRVrTestCmd(TEXT("gr.VrTest"), TEXT("gr.VrTest 1: two
 		GRVrLook::Set(A.Num() == 0 || FCString::Atoi(*A[0]) != 0);
 		After(5.f, []() { Say(TEXT("r.GPUCsvStatsEnabled 1")); if (Level() && !Level()->GetMapName().Contains(TEXT("Hub"))) Fly(); });
 		After(20.f, []() { Say(TEXT("csvprofile frames=1500")); });
+		After(50.f, []() { FScreenshotRequest::RequestScreenshot(false); });       // a picture after the measuring is done, so somebody can check how it looks
 		After(68.f, []() { NoteLoaded(); });
 		After(72.f, []() { Finish(); });
 	}));
 
-static FAutoConsoleCommand GRSoakCmd(TEXT("gr.Soak"), TEXT("gr.Soak 20: play by itself for 20 minutes, writing down how it goes, then quit"),
+static FAutoConsoleCommand GRSoakCmd(TEXT("gr.Soak"), TEXT("gr.Soak 20: play by itself for 20 minutes, writing down how it goes, then quit. gr.Soak 20 2: the same with the clumsy pretend player"),
 	FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& A)
 	{
 		using namespace GRSelfTest;
 		SoakEnd = FPlatformTime::Seconds() + 60.0 * (A.Num() ? FCString::Atof(*A[0]) : 20.0);
+		bClumsy = A.Num() > 1 && A[1] == TEXT("2");
 		After(6.f, []() { Fly(); });
 		// Every frame: add up the time. Every 30 seconds: write a line, and wake the autopilot if the level restarted.
 		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float Dt)
@@ -141,15 +145,15 @@ static FAutoConsoleCommand GRSoakCmd(TEXT("gr.Soak"), TEXT("gr.Soak 20: play by 
 			++SoakFrames; SoakTime += Dt; SoakWorst = FMath::Max(SoakWorst, Dt);
 			if (SoakTime >= 30.f)
 			{
-				float X = 0.f; int32 Falls = 0, Actors = 0;
+				float X = 0.f; int32 Falls = 0, Actors = 0, Rescues = 0;
 				if (UWorld* W = Level())
 				{
 					Actors = W->GetActorCount();
-					for (TActorIterator<AGrappleRig> It(W); It; ++It) Falls = It->GetFalls();
+					for (TActorIterator<AGrappleRig> It(W); It; ++It) { Falls = It->GetFalls(); Rescues = It->GetRescues(); }
 					if (const APlayerCameraManager* Head = UGameplayStatics::GetPlayerCameraManager(W, 0)) X = static_cast<float>(Head->GetCameraLocation().X / 100.0);
 				}
-				UE_LOG(LogTemp, Display, TEXT("SOAK %.1f ms a frame, worst %.0f ms, memory %.0f MB, actors %d, distance %.0f m, falls %d"), 1000.f * SoakTime / SoakFrames, 1000.f * SoakWorst,
-					FPlatformMemory::GetStats().UsedPhysical / 1048576.0, Actors, X, Falls);
+				UE_LOG(LogTemp, Display, TEXT("SOAK %.1f ms a frame, worst %.0f ms, memory %.0f MB, actors %d, distance %.0f m, falls %d, rescues %d"), 1000.f * SoakTime / SoakFrames, 1000.f * SoakWorst,
+					FPlatformMemory::GetStats().UsedPhysical / 1048576.0, Actors, X, Falls, Rescues);
 				SoakFrames = 0; SoakTime = 0.f; SoakWorst = 0.f;
 				if (FPlatformTime::Seconds() > SoakEnd) { Finish(); return false; }
 			}
@@ -161,6 +165,8 @@ static FAutoConsoleCommand GRPortalTestCmd(TEXT("gr.PortalTest"), TEXT("gr.Porta
 	FConsoleCommandDelegate::CreateLambda([]()
 	{
 		using namespace GRSelfTest;
+		After(6.f, []() { FScreenshotRequest::RequestScreenshot(false); });        // pictures: the load-in area, and the run on the other side
+		After(22.f, []() { FScreenshotRequest::RequestScreenshot(false); });
 		After(8.f, []()
 		{
 			UWorld* W = Level();

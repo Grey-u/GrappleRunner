@@ -174,11 +174,11 @@ void AGrappleRig::BeginPlay()
 
 	// The day/night clock and the endless spawner. If the level doesn't have them, make them
 	// now (each decides for itself what to do from the mode the menu picked).
-	if (!TActorIterator<AGRDayNight>(GetWorld()))
+	if (!bKeepLevelLook && !TActorIterator<AGRDayNight>(GetWorld()))
 	{
 		GetWorld()->SpawnActor<AGRDayNight>();
 	}
-	if (!TActorIterator<AGREndlessSpawner>(GetWorld()))
+	if (!bKeepLevelLook && !TActorIterator<AGREndlessSpawner>(GetWorld()))
 	{
 		GetWorld()->SpawnActor<AGREndlessSpawner>();
 	}
@@ -188,7 +188,7 @@ void AGrappleRig::BeginPlay()
 		GetWorld()->SpawnActor<AGRArsenal>();
 	}
 	// Planets in the sky (they follow the day/night clock).
-	if (!TActorIterator<AGRPlanets>(GetWorld()))
+	if (!bKeepLevelLook && !TActorIterator<AGRPlanets>(GetWorld()))
 	{
 		GetWorld()->SpawnActor<AGRPlanets>();
 	}
@@ -198,7 +198,7 @@ void AGrappleRig::BeginPlay()
 		GetWorld()->SpawnActor<AGRHandFeel>();
 	}
 	// The cutter: lets the blades slice plants, props and (with several hacks) trees.
-	if (!TActorIterator<AGRCutter>(GetWorld()))
+	if (!bKeepLevelLook && !TActorIterator<AGRCutter>(GetWorld()))
 	{
 		GetWorld()->SpawnActor<AGRCutter>();
 	}
@@ -213,12 +213,12 @@ void AGrappleRig::BeginPlay()
 		GetWorld()->SpawnActor<AGRMenu>();
 	}
 	// The anime-style world: grass and flower meadows, a sea of clouds, birds, butterflies.
-	if (!TActorIterator<AGRStylizedNature>(GetWorld()))
+	if (!bKeepLevelLook && !TActorIterator<AGRStylizedNature>(GetWorld()))
 	{
 		GetWorld()->SpawnActor<AGRStylizedNature>();
 	}
 	// The living air: pollen and dust by day, glowing spores at night.
-	if (!TActorIterator<AGRAmbientLife>(GetWorld()))
+	if (!bKeepLevelLook && !TActorIterator<AGRAmbientLife>(GetWorld()))
 	{
 		GetWorld()->SpawnActor<AGRAmbientLife>();
 	}
@@ -770,17 +770,14 @@ FVector AGrappleRig::PointOn(const TArray<FVector>& Line, float Along)
 	return Line.Num() ? Line.Last() : FVector::ZeroVector;
 }
 
-// Puts the right row into the world: same place, turn, size and mirroring as the cave itself.
-// If there are two ways out, you get the one you are in, or the one you are looking towards.
-bool AGrappleRig::CaveLine(const AActor* Cave, const FVector& C, TArray<FVector>& Out) const
+// Puts the rows into the world: same place, turn, size and mirroring as the cave itself. One row per way out.
+void AGrappleRig::CavePaths(const AActor* Cave, TArray<TArray<FVector>>& Out)
 {
 	Out.Reset();
-	if (!Cave || !Cave->ActorHasTag(FName(TEXT("GRCave")))) return false;
+	if (!Cave || !Cave->ActorHasTag(FName(TEXT("GRCave")))) return;
 	const UStaticMeshComponent* Rock = Cave->FindComponentByClass<UStaticMeshComponent>();
-	if (!Rock || !Rock->GetStaticMesh()) return false;
+	if (!Rock || !Rock->GetStaticMesh()) return;
 	const FString Name = Rock->GetStaticMesh()->GetName();
-	const FVector Eyes = Camera.IsValid() ? Camera->GetForwardVector() : Velocity.GetSafeNormal();
-	float Best = 1e9f;
 	for (const FCaveRow& Row : CaveRows())
 	{
 		if (!Name.EndsWith(Row.Mesh)) continue;
@@ -794,6 +791,20 @@ bool AGrappleRig::CaveLine(const AActor* Cave, const FVector& C, TArray<FVector>
 		const double More = 900.0 * Cave->GetActorScale3D().X;
 		World.Insert(World[0] + (World[0] - World[1]).GetSafeNormal() * More, 0);
 		World.Add(World.Last() + (World.Last() - World[World.Num() - 2]).GetSafeNormal() * More);
+		Out.Add(MoveTemp(World));
+	}
+}
+
+// Which way through? If there are two ways out, you get the one you are in, or the one you are looking towards.
+bool AGrappleRig::CaveLine(const AActor* Cave, const FVector& C, TArray<FVector>& Out) const
+{
+	Out.Reset();
+	TArray<TArray<FVector>> Ways;
+	CavePaths(Cave, Ways);
+	const FVector Eyes = Camera.IsValid() ? Camera->GetForwardVector() : Velocity.GetSafeNormal();
+	float Best = 1e9f;
+	for (const TArray<FVector>& World : Ways)
+	{
 		float Away = 0.f;
 		const float At = AlongLine(World, C, Away);
 		const float Score = Away - 400.f * static_cast<float>(FVector::DotProduct(Eyes, (PointOn(World, At + 3000.f) - C).GetSafeNormal()));
@@ -824,7 +835,10 @@ bool AGrappleRig::AimThroughCave(FGrappleHook& H, const FVector& C) const
 {
 	float Away = 0.f;
 	const float At = AlongLine(H.Line, C, Away), Long = AlongLine(H.Line, H.Line.Last(), Away);
-	for (float S = FMath::Min(At + 1800.f, Long); S >= FMath::Max(At - 2500.f, 0.f); S -= 250.f)
+	// Nearly out (the last quarter)? Then only ever forwards. (1 Jan: a rock hung just outside an exit, so the nearest open
+	// spot was BEHIND you. The rope took you back in, then out again, for 18 minutes.)
+	const bool bNearlyOut = At > 0.75f * Long;
+	for (float S = FMath::Min(At + 1800.f, Long); S >= FMath::Max(bNearlyOut ? At + 150.f : At - 2500.f, 0.f); S -= 250.f)
 	{
 		const FVector P = PointOn(H.Line, S);
 		if (ClearFor(C, P, 110.f) > 0.97f) { H.Pass = P; H.bDetour = false; return true; }
@@ -834,13 +848,16 @@ bool AGrappleRig::AimThroughCave(FGrappleHook& H, const FVector& C) const
 	const bool bBeside = At > 0.3f * Long;
 	const FVector End = H.Line.Last();
 	float Best = 1e9f;
-	for (const float Far : { 1000.f, 2000.f, 3200.f })
+	const double ToEnd = FVector::Dist(C, End);
+	for (const float Far : { 500.f, 1000.f, 2000.f, 3200.f })
 	{
+		if (Far < 600.f && !bNearlyOut) continue;                              // the short step is only for squeezing round something at the way out
 		for (int32 Turn = 0; Turn < 12; ++Turn)
 		{
 			for (const float Up : { -50.f, -20.f, 10.f, 40.f, 75.f })
 			{
 				const FVector Stone = C + FRotator(Up, Turn * 30.f, 0.f).Vector() * Far;
+				if (bNearlyOut && FVector::Dist(Stone, End) > ToEnd + 200.0) continue;                            // not back into the tunnel
 				if (ClearFor(C, Stone, 110.f) < 0.97f) continue;
 				const float TooLow = 3.f * FMath::Max(0.f, static_cast<float>(H.Line[0].Z - 2500.0 - Stone.Z));   // sinking away underneath is no good
 				float Cost = (bBeside ? 0.f : 30000.f) + Far * 0.35f + static_cast<float>(FVector::Dist(Stone, End)) + TooLow;
@@ -2328,6 +2345,20 @@ bool AGrappleRig::FindAutoTarget(FVector& Out) const
 	return Best < TNumericLimits<float>::Max();
 }
 
+// Has it hardly moved lately? Looks twice a second at how far it got. (1 Jan: this used to compare one frame with the next.
+// At 190 frames a second the body doesn't move on every frame, so it "rescued" a player who was flying along happily.)
+bool AGrappleRig::Wedged(const FVector& C, float Dt, float Limit)
+{
+	WedgeClock += Dt;
+	if (WedgeClock >= 0.5f)
+	{
+		AutoStuck = FVector::Dist(C, AutoWas) < 150.0 ? AutoStuck + WedgeClock : 0.f;
+		AutoWas = C;
+		WedgeClock = 0.f;
+	}
+	return AutoStuck >= Limit;
+}
+
 void AGrappleRig::AutoPilot(float Dt, bool (&bHookDown)[2])
 {
 	const FVector C = BodyCenter();
@@ -2367,6 +2398,15 @@ void AGrappleRig::AutoPilot(float Dt, bool (&bHookDown)[2])
 				AutoWait = 0.15f;
 				AutoHold = 0.f;
 			}
+		}
+		// Wedged in here for 3 seconds? Hop 8 m further along the tunnel, and count it: the long test reports these, so a bad cave can't hide.
+		if (Wedged(C, Dt, 3.f))
+		{
+			float Off = 0.f;
+			const FVector Hop = PointOn(Row, AlongLine(Row, C, Off) + 800.f);
+			++Rescues;
+			UE_LOG(LogTemp, Display, TEXT("RESCUE %d: stuck in %s at (%.0f, %.0f, %.0f) m, %.0f m off the line"), Rescues, *A.Actor->FindComponentByClass<UStaticMeshComponent>()->GetStaticMesh()->GetName(), C.X / 100, C.Y / 100, C.Z / 100, Off / 100);
+			BodyPos += Hop - C; Velocity = (Hop - C).GetSafeNormal() * 1000.0; AutoStuck = 0.f; ReleaseHook(0); ReleaseHook(1);
 		}
 		const FRotator See = ((Next - C).GetSafeNormal() * 0.7 + Velocity.GetSafeNormal() * 0.3).Rotation();
 		DesktopYaw += FMath::FindDeltaAngleDegrees(DesktopYaw, FMath::Clamp(static_cast<float>(See.Yaw), -70.f, 70.f)) * FMath::Clamp(1.7f * Dt, 0.f, 1.f);
@@ -2442,9 +2482,7 @@ void AGrappleRig::AutoPilot(float Dt, bool (&bHookDown)[2])
 	// Stay up among the islands, just above their middles, so there is plenty to see.
 	if (C.Z < Ahead.Z + 250.0 && Velocity.Z < 900.0) Velocity.Z += FMath::Clamp((Ahead.Z + 250.0 - C.Z) * 2.0, 0.0, 1900.0) * Dt;   // the gas jets lift us back
 	// Wedged in a corner for more than a second? Hop back up onto the route and carry on.
-	AutoStuck = FVector::Dist(C, AutoWas) < 250.0 * Dt ? AutoStuck + Dt : FMath::Max(0.f, AutoStuck - Dt * 2.f);
-	AutoWas = C;
-	if (AutoStuck > 1.f) { BodyPos = FVector(C.X + 600.0, Ahead.Y, Ahead.Z + 2600.0); Velocity = FVector(1000.0, 0.0, 300.0); AutoStuck = 0.f; ReleaseHook(0); ReleaseHook(1); }
+	if (Wedged(C, Dt, 1.5f)) { ++Rescues; UE_LOG(LogTemp, Display, TEXT("RESCUE %d: stuck outside at (%.0f, %.0f, %.0f) m"), Rescues, C.X / 100, C.Y / 100, C.Z / 100); BodyPos = FVector(C.X + 600.0, Ahead.Y, Ahead.Z + 2600.0); Velocity = FVector(1000.0, 0.0, 300.0); AutoStuck = 0.f; ReleaseHook(0); ReleaseHook(1); }
 	Velocity.X = FMath::Max(Velocity.X, FMath::Min(Velocity.X + 500.0 * Dt, 1300.0));         // and keep us moving down the route
 
 	// The view: look where we are going, slowly, the way a calm person would.
