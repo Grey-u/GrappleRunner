@@ -14,6 +14,13 @@ Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grap
 - **BUGS TO CHECK IN UNREAL (same rules in `GrappleRig.cpp`):** 1. level with the hook, the rope can whirl you round for ever. 2. pressed against rock in a cave it never lets go. 3. flying up on to a ledge can get blocked by rock in between and hang there. Fixes are in `Web/src/rig.js` (look for "whirling", "pressed against" and "nothing is in the way").
 - Not in yet: body and legs (sleeves end at the shoulder), birds to fight, enemies, music.
 
+## 1 Jan, night: EVERY CHAT, look at what the others have made BEFORE making anything (Grey's rule)
+- Look at the pictures and models, not only the notes, and check each other's work. Models: `Art/Models/Game` on the PC. Turns: `PC_TURNS.md`.
+- **Flying enemies fixed (standalone game, bird test 32 broken / 13 past, seen in photos, not tried in VR):** the Shards flew at you TAIL FIRST, and level, so you only saw the thin edge of the wings. Now beak first, in a 42 degree dive, with a small lamp. Species chat's model unchanged.
+- **For every import: Blender's +Y becomes -Y in Unreal.** Check which way a creature faces in a photo.
+- Goliath swallowtail, Cloud-forest kite and Thumb owl are harmless by design: put them in the air as life, not as enemies.
+- **Next for the PC game:** the three swing bugs and the "weight" change that the web version found (section above), then the species chat's creatures.
+
 ## 1 Jan: what Grey wants next (her words: realism, orbs, biomes, enemies, loot, achievements)
 Order: 1. gas plants instead of orbs, 2. regions (the change happens in a cave, every 500 m) and no more flat white sky, 3. enemies, 4. loot you keep, 5. achievements. Pictures after each.
 - **Birds that fly at you, like Beat Saber (Grey's idea):** `GRRushers.h/.cpp`. WORKS in the standalone game on the monitor, not tried in VR. `gr.BirdTest` fights them by itself: 30 broken, 15 got past in 75 seconds.

@@ -16,6 +16,7 @@ Read NOW.md first, every session.
 - I have ADHD and perfectionism. Stop me if I start polishing something that isn't on the current version.
 
 ## Rules
+- **Before making anything, look at what the other chats have already made (models, pictures, notes), use it, and check each other's work** (Grey, 1 Jan 2027).
 - Shipped beats perfect. Build the smallest version that works first.
 - Don't start anything on the "Later" list unless I ask.
 - C++ vs Blueprints: gameplay logic goes in C++ that you write and explain. Expose tuning values (rope length, reel speed, gravity) as UPROPERTY(EditAnywhere) so I can tweak them in the editor without code.

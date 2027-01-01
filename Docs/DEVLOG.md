@@ -6,6 +6,11 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 
 
 
+## 1 Jan 2027, night: the birds were flying backwards
+The stone birds that attack you looked like bundles of sticks. I was about to replace them, but comparing them with the original model showed the model was fine and my code was wrong. Unreal flips one direction when it imports from Blender, so every bird had been flying at the player tail first. They were also level, so you only saw the thin edge of each stone wing.
+Now they come beak first in a shallow dive, with a small lamp so they stand out from the rock. In the automatic test 32 were cut and 13 got past. Not tried in a headset yet.
+**Lesson:** a passing test didn't notice. The blades could hit the birds perfectly well while they flew backwards. Look at the picture, and compare it with the original.
+
 ## 1 Jan 2027, afternoon: digital people, and a VR video that fell flat
 - **Asked for:** the swinging as a VR video for the headset, the full way round. Then: cheek designs for the peoples of Nyxos, in the stylised spirit of Parzival.
 - **Went wrong:** the first swinging video had one camera, so both eyes saw the same picture. Grey: "horribly flat", "the scale is awful". She was right. Without two eyes, the brain reads near things as huge and far away.

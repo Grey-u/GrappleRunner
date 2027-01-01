@@ -5,6 +5,7 @@
 
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
@@ -43,6 +44,13 @@ AGRRusher::AGRRusher()
 	Bird = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Bird"));
 	RootComponent = Bird;
 	Bird->SetCollisionEnabled(ECollisionEnabled::NoCollision);      // it can never knock you about
+	// A small lamp that flies just in front of it. Brown flint on brown rock is nearly invisible, and a cave is darker still.
+	Lamp = CreateDefaultSubobject<UPointLightComponent>(TEXT("Lamp"));
+	Lamp->SetupAttachment(Bird);
+	Lamp->SetUsingAbsoluteScale(true);      // the bird is scaled up a lot: the lamp must not be
+	Lamp->SetCastShadows(false);            // shadows from a moving lamp are expensive
+	Lamp->SetIntensityUnits(ELightUnits::Candelas);
+	Lamp->SetLightColor(FLinearColor(1.f, 0.86f, 0.62f));
 }
 
 void AGRRusher::Begin(AGrappleRig* InRig, AGRRushWaves* InWaves, const FVector& InLane, float SecondsAway)
@@ -68,6 +76,8 @@ void AGRRusher::Begin(AGrappleRig* InRig, AGRRushWaves* InWaves, const FVector& 
 	Bird->SetWorldScale3D(FVector(Fit));
 	static bool bSaid = false;
 	if (!bSaid) { bSaid = true; UE_LOG(LogTemp, Display, TEXT("BIRD SIZE: %d bones, %.3f cm between the furthest, file says %s, so scaled %.1f times"), Bird->GetNumBones(), Wide, Bird->GetSkeletalMeshAsset() ? *Bird->GetSkeletalMeshAsset()->GetBounds().BoxExtent.ToString() : TEXT("nothing"), Fit); }
+	Lamp->SetIntensity(LampBright);
+	Lamp->SetAttenuationRadius(LampReach);
 	Tick(0.f);      // stand in the right place before it is first drawn
 }
 
@@ -90,7 +100,15 @@ void AGRRusher::Tick(float DeltaSeconds)
 	const FVector Beside(Lane.X, Lane.Y * Settled, Lane.Z * Settled + FMath::Sin(Life * 5.f) * 6.f);
 	const FVector Place = Eyes + Course.RotateVector(Beside) + Ahead * (Away * ApproachSpeed);
 	SetActorLocation(Place);
-	SetActorRotation((-Ahead).Rotation() + FRotator(0.f, -90.f, 0.f));      // the model's beak points along +Y, Unreal's forward is +X
+	// WHICH WAY UP? The wings are flat stone blades. Flying level at you, you would only see their thin edge, and they looked like sticks.
+	// So it comes in a shallow dive, beak down and its back towards you, leaning to the side it will pass on: now you see the whole wing.
+	// The turns are read from right to left: lean, then dive, then turn the beak to Unreal's forward (+X), then face you.
+	// The beak points along -Y: it was +Y in Blender, and Unreal flips that direction on import. (Until 1 Jan they flew at you tail first!)
+	const FQuat FaceYou = (-Ahead).Rotation().Quaternion() * FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(90.0));
+	const FQuat Dive(FVector::XAxisVector, FMath::DegreesToRadians(DiveAngle));
+	const FQuat Lean(FVector::YAxisVector, FMath::DegreesToRadians(LeanAngle * FMath::Sign(Lane.Y) * Settled));
+	SetActorRotation(FaceYou * Dive * Lean);
+	Lamp->SetWorldLocation(Place - Ahead * 110.0 + FVector(0.0, 0.0, 60.0));      // between you and the bird, so it lights the side you see
 
 	if (Away * ApproachSpeed < -Lane.X - 60.f)                              // behind your head: it got past
 	{

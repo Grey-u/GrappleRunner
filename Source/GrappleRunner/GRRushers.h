@@ -25,6 +25,7 @@
 #include "GRRushers.generated.h"
 
 class AGrappleRig;
+class UPointLightComponent;
 class USkeletalMeshComponent;
 
 UCLASS()
@@ -44,9 +45,14 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Rusher") float ApproachSpeed = 2400.f;  // how fast the gap between you closes (cm/s)
 	UPROPERTY(EditAnywhere, Category = "Rusher") float HitSize = 55.f;          // generous on purpose: nearly hitting counts
 	UPROPERTY(EditAnywhere, Category = "Rusher") float Size = 2.2f;             // scale of the model
+	UPROPERTY(EditAnywhere, Category = "Rusher") float DiveAngle = 42.f;        // beak down this far (degrees), so you see the flat of the wings
+	UPROPERTY(EditAnywhere, Category = "Rusher") float LeanAngle = 18.f;        // and tipped this far towards the side it passes on
+	UPROPERTY(EditAnywhere, Category = "Rusher") float LampBright = 12.f;       // the little lamp that makes it stand out from the rock
+	UPROPERTY(EditAnywhere, Category = "Rusher") float LampReach = 260.f;       // how far that lamp shines (cm): just the bird, not the cave
 
 private:
 	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Bird;
+	UPROPERTY() TObjectPtr<UPointLightComponent> Lamp;
 	TWeakObjectPtr<AGrappleRig> Rig;
 	TWeakObjectPtr<AGRRushWaves> Waves;
 	FVector Lane = FVector::ZeroVector;    // where it will pass you: X ahead, Y right, Z up, from your eyes
