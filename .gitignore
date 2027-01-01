@@ -80,3 +80,6 @@ Art/Models/
 # Big cave models: made by Art/Caves/v3/make_caves_v3.py, too large for GitHub
 /Art/Caves/v3/*.fbx
 /Art/Overgrown/*.fbx
+
+# The title card has a photo of the suit on it: it stays on the PC, never on GitHub (1 Jan 2027)
+/Art/UI/T_TitleCard.png
