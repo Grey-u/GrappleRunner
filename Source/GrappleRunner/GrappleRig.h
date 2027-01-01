@@ -272,6 +272,9 @@ public:
 	// Size of the body (1 = as made). Kwang is very tall, so he's scaled down to match a
 	// 165 cm eye height; adjust if your shoulders show in front of the camera.
 	UPROPERTY(EditAnywhere, Category = "Grapple|Body") float BodyScale = 0.85f;
+	// One whole person, whose own hands hold the blades (1 Jan 2027). Off = the old way: legs only, with separate gloves.
+	bool bWholePerson = true;
+	float PersonScale = 0.97f;    // his size: at 1 he is 186 cm tall
 	// The grapple harness v2 (Art/Harness/make_harness.py): a real climbing harness with
 	// ODM gear on it, in three pieces so each follows the bone it's strapped to.
 	//   Waist piece -> hip bone: belt, buckle, belay loop, gas engine box, two cable launchers.
@@ -358,6 +361,10 @@ public:
 	USceneComponent* GetHand(int32 Index) const;
 	APlayerController* GetPlayerController() const;
 	bool IsUsingVR() const { return bVR; }
+	class UGRPlayerBody* GetPerson() const;
+	void PosePerson(const struct FGRGrip& LeftHand, const struct FGRGrip& RightHand, bool bShowArms, float Dt);   // the weapons call this once they know where the handles are
+	void SetLook(float Yaw, float Pitch);              // for tests: look this way
+	float LookExtra = 0.f;                             // for tests: the autopilot looks this much further up (+) or down (-)
 	float GetGas() const { return Gas; }               // gas left in the tank (the menu's gas bar)
 	float GetGasMax() const { return GasMax; }
 	void AddGas(float Amount) { Gas = FMath::Clamp(Gas + Amount, 0.f, GasMax); }   // a canister, or the partner sharing
@@ -457,7 +464,8 @@ private:
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> RopeMaterial;   // the orange colour
 	UPROPERTY() TObjectPtr<UStaticMesh> CylinderAsset;
 	UPROPERTY() TObjectPtr<class UAudioComponent> WindAudio;      // plays the wind sound (see UpdateWind)
-	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Body;          // your visible body (see UpdateBody)
+	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Body;          // plays the body's animations (see UpdateBody). Hidden when there is a Person
+	TWeakObjectPtr<class UGRPlayerBody> Person;           // the body you actually see: legs, chest, arms and hands in one (GRPlayerBody)
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Harness;         // the grapple gear on your hips
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Gear;            // the ODM gear (reels, blade boxes, tanks)
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> ThighHarnessL;   // leg loop + blade box on the left thigh
@@ -558,6 +566,7 @@ private:
 	void SimulateRopeShape(int32 Index, float DeltaSeconds); // works out the curve the rope is drawn along
 	void FeelRopeTension();                           // vibrate each controller by how hard its rope pulls
 	void UpdateWind(float DeltaSeconds);              // wind sound louder / higher the faster you move
+	void SetUpPerson();                               // swaps the plain animated body for the Person, gear included
 	void SetUpBody();                                 // create the visible body and harness (once)
 	void UpdateBody();                                // keep the body under your eyes and pick its animation
 	static bool IsHealthyMesh(const UStaticMesh* Mesh);   // false for a missing or damaged model (size "not a number")

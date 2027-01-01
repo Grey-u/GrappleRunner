@@ -6,6 +6,15 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 
 
 
+## 1 Jan 2027, afternoon: a whole person instead of two gloves
+- **Asked for:** "The hands in the game are shit, there should be legs and a body too."
+- **Found:** there were two half people. The arms came from a rifle pack, the legs from another character, and you only saw those when looking straight down.
+- **Built:** `GRPlayerBody`. One character from the collar to the boots. His own arms reach for the blade handles, his legs hang away from the rope and arrive a little late, because they have weight.
+- **The trick for the hands:** stop inventing a fist in code. Epic's animators had already posed this hand round a sword, so I measured that pose (15 joints) and used it. The handle line through his fingers is within 1 cm of where his own sword sits.
+- **Went wrong:** looking down showed the inside of his collar. A real head tips forward over the chest when you look down, so now this one does too. Also, running my build next to another Unreal used up the memory and crashed it. One big job at a time.
+- **New test:** `gr.BodyShots` photographs the body 29 times: standing, slashing, flying, from your eyes and from outside.
+- **Still open:** not tried in VR. The rifles still use the old separate arms.
+
 ## 1 Jan 2027, overnight: a game you can double-click
 - **Asked for:** Grey was away until the next day and wanted the work to carry on.
 - **Built:** a standalone version that runs without Unreal, a portal that takes you from the load-in area into the run, and a test that plays hours of the game in minutes.

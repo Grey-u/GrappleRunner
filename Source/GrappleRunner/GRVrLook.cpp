@@ -14,6 +14,10 @@
 #include "GrappleRig.h"
 #include "HAL/IConsoleManager.h"       // Unreal's settings, by name
 #include "Camera/PlayerCameraManager.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "GRArsenal.h"
 #include "Containers/Ticker.h"         // "do this in 20 seconds"
 #include "Engine/GameViewportClient.h"
 #include "GRPortalGate.h"
@@ -93,6 +97,9 @@ namespace GRSelfTest
 	}
 	static UWorld* Level() { return GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr; }
 	static void Say(const TCHAR* Command) { if (UWorld* W = Level()) GEngine->Exec(W, Command); }
+	static bool GOutside = false;                       // is the outside camera on (gr.BodyShots)
+	static FVector GOutsideAt = FVector::ZeroVector;    // where it floats, seen from you: ahead, right, up (cm)
+	static TWeakObjectPtr<ACameraActor> GOutsideCam;
 	static bool bClumsy = false;      // who plays the long test: the autopilot, or the clumsy pretend player (aims badly, lets go at random)
 	static void Fly() { if (UWorld* W = Level()) for (TActorIterator<AGrappleRig> It(W); It; ++It) { if (bClumsy) It->SetTestPlayer(); else It->SetAutoPilot(true); } }
 
@@ -159,6 +166,66 @@ static FAutoConsoleCommand GRSoakCmd(TEXT("gr.Soak"), TEXT("gr.Soak 20: play by 
 			}
 			return true;
 		}));
+	}));
+
+// Photographs the player's body: standing, looking down, slashing, flying, and from outside. Pictures go to Saved/Screenshots.
+static FAutoConsoleCommand GRBodyShotsCmd(TEXT("gr.BodyShots"), TEXT("gr.BodyShots: photographs the player's body, then quits"),
+	FConsoleCommandDelegate::CreateLambda([]()
+	{
+		using namespace GRSelfTest;
+		auto Look = [](float Pitch) { return [Pitch]() { if (UWorld* W = Level()) for (TActorIterator<AGrappleRig> It(W); It; ++It) { It->SetLook(0.f, Pitch); It->LookExtra = Pitch; } }; };
+		auto Photo = []() { FScreenshotRequest::RequestScreenshot(false); };
+		auto Slash = [](bool bBoth) { return [bBoth]() { if (UWorld* W = Level()) for (TActorIterator<AGRArsenal> It(W); It; ++It) It->TestSlash(bBoth); }; };
+		auto Outside = [](bool bOn, const FVector& Where) { return [bOn, Where]() { GOutside = bOn; GOutsideAt = Where; }; };
+		float T = 7.f;
+		for (const float Pitch : { -25.f, -50.f, -80.f }) { After(T, Look(Pitch)); After(T + 1.f, Photo); T += 1.5f; }      // pictures 1 to 3: standing
+		After(T, Look(0.f));
+		After(T + 0.5f, Slash(false)); After(T + 0.56f, Photo); After(T + 0.64f, Photo); After(T + 0.72f, Photo);                                                          // 4 to 6: one blade
+		After(T + 1.5f, Slash(true)); After(T + 1.66f, Photo); After(T + 1.8f, Photo); After(T + 1.9f, Photo);                                                           // 7 to 9: both blades
+		T += 2.5f;
+		for (const int32 Gun : { 1, 2, 0 })
+		{
+			After(T, [Gun]() { if (UWorld* W = Level()) for (TActorIterator<AGRArsenal> It(W); It; ++It) It->TestWeapon(Gun); });
+			if (Gun) { After(T + 1.8f, Photo); After(T + 3.8f, Photo); }                                                                            // 10 and 11: the rifles
+			T += 4.f;
+		}
+		// From outside: a camera beside you that moves along with you, every frame.
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float)
+		{
+			UWorld* W = Level();
+			APlayerController* PC = W ? W->GetFirstPlayerController() : nullptr;
+			if (!PC || !PC->GetPawn()) return true;
+			if (!GOutside) { if (PC->GetViewTarget() != PC->GetPawn()) PC->SetViewTarget(PC->GetPawn()); return true; }
+			if (!GOutsideCam.IsValid())
+			{
+				GOutsideCam = W->SpawnActor<ACameraActor>();
+				GOutsideCam->GetCameraComponent()->SetFieldOfView(60.f);
+				GOutsideCam->GetCameraComponent()->bConstrainAspectRatio = false;
+			}
+			for (TActorIterator<AGrappleRig> It(W); It; ++It)
+			{
+				const UCameraComponent* Eyes = It->GetEyes();
+				if (!Eyes) continue;
+				const FVector Chest = Eyes->GetComponentLocation() - FVector(0.0, 0.0, 65.0);
+				const FVector From = Chest + FRotator(0.f, Eyes->GetComponentRotation().Yaw, 0.f).RotateVector(GOutsideAt);
+				GOutsideCam->SetActorLocationAndRotation(From, (Chest - From).Rotation());
+			}
+			PC->SetViewTarget(GOutsideCam.Get());
+			return true;
+		}));
+		After(T, Outside(true, FVector(270.f, 110.f, 20.f))); After(T + 0.8f, Photo);                                   // 6: the front
+		After(T + 1.f, Outside(true, FVector(0.f, 320.f, 0.f))); After(T + 1.8f, Photo);                                // 7: the side
+		After(T + 2.f, Outside(false, FVector::ZeroVector));
+		T += 2.5f;
+		After(T, []() { Fly(); });
+		for (int32 k = 0; k < 8; ++k) { After(T + 2.f + k * 0.7f, Look(k % 2 ? -45.f : -8.f)); After(T + 2.35f + k * 0.7f, Photo); }   // 8 to 15: flying, level and looking down
+		T += 8.f;
+		After(T, Look(0.f));
+		After(T + 0.1f, Outside(true, FVector(0.f, 420.f, 30.f)));
+		for (int32 k = 0; k < 5; ++k) After(T + 0.6f + k * 0.5f, Photo);                                                // 16 to 20: flying, from the side
+		After(T + 3.2f, Outside(true, FVector(330.f, 120.f, -60.f)));
+		After(T + 3.8f, Photo); After(T + 4.4f, Photo);                                                                 // 21 and 22: flying, from the front
+		After(T + 5.2f, []() { Finish(); });
 	}));
 
 static FAutoConsoleCommand GRPortalTestCmd(TEXT("gr.PortalTest"), TEXT("gr.PortalTest: walks you through the portal"),

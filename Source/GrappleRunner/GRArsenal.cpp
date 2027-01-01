@@ -20,6 +20,7 @@
 //    touches is hit, and vines in the way are cut.
 // =====================================================================================
 #include "GRArsenal.h"
+#include "GRPlayerBody.h"      // your own body: its hands hold the blades
 #include "GRGasPod.h"   // gas canisters the blades can slice
 #include "GRGasPlants.h"   // ...and the plants that replace them
 #include "GREnemies.h"      // the Snapjaw and the Shards
@@ -306,8 +307,9 @@ void AGRArsenal::SetDefaultWeapons()
 	// across the middle of the view). Now: fists low at the sides, blades pointing forward,
 	// a little down and a little outwards, edge down, like the ready stance of a dual-wielder.
 	// (23 Dec: raised to 52 degrees. Lying flatter than that, the wrists had to bend too far.)
-	Blades.HipOffset = FVector(43.f, 19.f, -17.f);
-	Blades.HipTurn = FRotator(52.f, 4.f, 0.f);       // blades rise forward out of the top of each fist
+	// (1 Jan: lower and further apart, for the new body's own arms. Worked out so the wrists bend about 25 degrees at most.)
+	Blades.HipOffset = FVector(46.f, 25.f, -22.f);
+	Blades.HipTurn = FRotator(58.f, -10.f, 0.f);       // blades rise forward out of the top of each fist
 	Blades.Reach = 190.f;
 	Weapons.Add(Blades);                                                                        // key 1
 
@@ -1280,6 +1282,29 @@ void AGRArsenal::UpdateHands(float Dt)
 			}
 		}
 	}
+	// ---- One whole person (1 Jan 2027): tell the body where the two handles are, and its own hands close round them ----
+	if (R->GetPerson())
+	{
+		FGRGrip Grips[2];
+		for (int32 Side = 0; Side < 2 && bBlades; ++Side)
+		{
+			const UStaticMeshComponent* Blade = Side ? RightMesh.Get() : LeftMesh.Get();
+			if (!Blade || !Blade->IsVisible() || Blade->bHiddenInGame) continue;
+			const FQuat Frame = Blade->GetComponentQuat() * SwordFrame(Blade);
+			Grips[Side].bHold = true;
+			Grips[Side].Handle = FTransform(Frame, Blade->GetComponentLocation() + Frame.GetAxisX() * GripSlide);
+		}
+		R->PosePerson(Grips[0], Grips[1], bBlades, Dt);
+		if (bBlades)
+		{
+			for (USkinnedMeshComponent* Old : TArray<USkinnedMeshComponent*>{ HandR.Get(), HandL.Get(), HandLM.Get(), BladeArms.Get(), BladeGloves.Get() })
+			{
+				if (Old) { Old->SetHiddenInGame(true); }     // never two pairs of hands
+			}
+			if (HeldMag) { HeldMag->SetHiddenInGame(true); }
+			return;
+		}
+	}
 	if (bBlades && bRealArmsOnBlades && !R->IsUsingVR() && UpdateBladeArms())
 	{
 		// The real arms hold the blades: the template hands step aside.
@@ -1712,8 +1737,8 @@ void AGRArsenal::AnimateSwords(float Dt, const FVector& ExtraLoc, const FRotator
 	const TArray<FKey> Cross = {
 		Ready,
 		{ 0.30f, FVector(25.f, 27.f, 9.f),   FRotator(98.f, 12.f, 0.f) },     // both blades raised, tipped back over the shoulders
-		{ 0.55f, FVector(47.f, -3.f, -22.f), FRotator(-6.f, -18.f, 0.f) },    // driven down across each other
-		{ 0.70f, FVector(42.f, -6.f, -30.f), FRotator(-24.f, -26.f, 0.f) },   // the end of the X, low
+		{ 0.55f, FVector(50.f, 1.f, -27.f), FRotator(4.f, -18.f, 0.f) },    // driven down across each other
+		{ 0.70f, FVector(46.f, -2.f, -36.f), FRotator(-14.f, -26.f, 0.f) },   // the end of the X, low
 		{ 1.f, Ready.L, Ready.R } };
 
 	auto Pose = [](const TArray<FKey>& Keys, float P, FVector& OutL, FQuat& OutQ)

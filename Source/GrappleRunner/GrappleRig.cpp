@@ -34,6 +34,7 @@
 // =====================================================================================
 
 #include "GrappleRig.h"
+#include "GRPlayerBody.h"      // the body you see
 #include "GRVine.h"                               // hanging vines that snap
 #include "GRDayNight.h"                           // the match clock: dawn to night
 #include "GREndlessSpawner.h"                     // Endless Runner: islands keep coming
@@ -284,6 +285,7 @@ void AGrappleRig::BeginPlay()
 	}
 	// ---- 7. Visible body and hip harness ----
 	SetUpBody();
+	SetUpPerson();
 
 	// ---- 8. Wind sound (made by Tools/make_wind_sound.py, imported by Scripts/import_sfx.py) ----
 	if (USoundBase* Wind = LoadObject<USoundBase>(nullptr, TEXT("/Game/GrappleRunner/SFX/SFX_Wind.SFX_Wind")))
@@ -2022,6 +2024,79 @@ void AGrappleRig::SetUpBody()
 	}
 }
 
+// ONE PERSON (1 Jan 2027). Body keeps playing Epic's animations, but out of sight. What you see is the Person: the same
+// character, posed by GRPlayerBody, with his own arms. The belt, gear and leg loops move over to him, so they follow his hips.
+UGRPlayerBody* AGrappleRig::GetPerson() const { return Person.Get(); }
+
+void AGrappleRig::SetUpPerson()
+{
+	if (!bWholePerson || !Body || !Body->GetSkeletalMeshAsset()) return;
+	Body->SetWorldScale3D(FVector(PersonScale));
+	UGRPlayerBody* Me = NewObject<UGRPlayerBody>(this);
+	Person = Me;
+	Me->SetSkinnedAssetAndUpdate(Body->GetSkeletalMeshAsset());
+	Me->SetUsingAbsoluteLocation(true);
+	Me->SetUsingAbsoluteRotation(true);
+	Me->SetUsingAbsoluteScale(true);
+	Me->SetWorldScale3D(FVector(PersonScale));
+	Me->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Me->RegisterComponent();
+	Me->AttachToComponent(RootComponent, FAttachmentTransformRules::KeepWorldTransform);
+	Me->SetWorldTransform(Body->GetComponentTransform());
+	Me->SetBoundsScale(3.f);      // its box is measured in the rest pose. Made bigger, so Unreal never thinks he's out of view
+	AddInstanceComponent(Me);
+	for (UStaticMeshComponent* Part : { Harness.Get(), Gear.Get(), ThighHarnessL.Get(), ThighHarnessR.Get() })
+	{
+		if (!Part) continue;
+		const FName Bone = Part->GetAttachSocketName();
+		const FTransform Offset = Part->GetRelativeTransform();
+		Part->AttachToComponent(Me, FAttachmentTransformRules::KeepRelativeTransform, Bone);
+		Part->SetRelativeTransform(Offset);
+	}
+	Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;   // hidden, but it must keep moving
+	Body->SetHiddenInGame(true);
+}
+
+void AGrappleRig::PosePerson(const FGRGrip& LeftHand, const FGRGrip& RightHand, bool bShowArms, float Dt)
+{
+	if (!Person.IsValid() || !Body || !Camera.IsValid()) return;
+	// The VR template's own pieces: a model of a headset where your face is, and its spare hands, which lie at your feet when
+	// there is no headset. You have a real body now, so they go. (In VR without blades, those hands are still yours: they stay.)
+	if (Pawn.IsValid())
+	{
+		TInlineComponentArray<UMeshComponent*> Extras(Pawn.Get());
+		for (UMeshComponent* Piece : Extras)
+		{
+			const bool bHands = Piece->IsA<USkeletalMeshComponent>();
+			if (!Piece->bHiddenInGame && (bHands ? !bVR : Piece->IsAttachedTo(Camera.Get()))) Piece->SetHiddenInGame(true);
+		}
+	}
+	UGRPlayerBody::FNow Now;
+	Now.Eyes = Camera->GetComponentLocation();
+	Now.Yaw = Camera->GetComponentRotation().Yaw;
+	Now.Pitch = FRotator::NormalizeAxis(Camera->GetComponentRotation().Pitch);
+	Now.FeetZ = static_cast<float>(ShownPos.Z);
+	Now.bGrounded = bGrounded;
+	Now.Speed = Velocity;
+	for (const FGrappleHook& H : Hooks)
+	{
+		if (H.bAttached) Now.Pull += (H.Anchor - BodyCenter()).GetSafeNormal();
+	}
+	Now.Pull = Now.Pull.GetClampedToMaxSize(1.0);
+	Now.Grip[0] = LeftHand;
+	Now.Grip[1] = RightHand;
+	Now.bShowArms = bShowArms;
+	Person->Pose(Body, Now, Dt);
+}
+
+void AGrappleRig::SetLook(float Yaw, float Pitch)
+{
+	DesktopYaw = Yaw;
+	DesktopPitch = FMath::Clamp(Pitch, -85.f, 85.f);
+	if (Pawn.IsValid()) Pawn->SetActorRotation(FRotator(0.f, DesktopYaw, 0.f));
+	if (Camera.IsValid()) Camera->SetRelativeRotation(FRotator(DesktopPitch, 0.f, 0.f));
+}
+
 // Is this model safe to draw? A damaged import can have a size that is "not a number" (NaN),
 // and one such model poisons the renderer's maths every frame.
 bool AGrappleRig::IsHealthyMesh(const UStaticMesh* Mesh)
@@ -2412,7 +2487,7 @@ void AGrappleRig::AutoPilot(float Dt, bool (&bHookDown)[2])
 		DesktopYaw += FMath::FindDeltaAngleDegrees(DesktopYaw, FMath::Clamp(static_cast<float>(See.Yaw), -70.f, 70.f)) * FMath::Clamp(1.7f * Dt, 0.f, 1.f);
 		DesktopPitch += (FMath::Clamp(static_cast<float>(See.Pitch) * 0.6f, -15.f, 18.f) - DesktopPitch) * FMath::Clamp(1.7f * Dt, 0.f, 1.f);
 		Pawn->SetActorRotation(FRotator(0.f, DesktopYaw, 0.f));
-		if (Camera.IsValid()) Camera->SetRelativeRotation(FRotator(DesktopPitch, 0.f, 0.f));
+		if (Camera.IsValid()) Camera->SetRelativeRotation(FRotator(DesktopPitch + LookExtra, 0.f, 0.f));
 		return;
 	}
 	AutoCave.bDetour = false;
@@ -2491,7 +2566,7 @@ void AGrappleRig::AutoPilot(float Dt, bool (&bHookDown)[2])
 	DesktopYaw += FMath::FindDeltaAngleDegrees(DesktopYaw, WantYaw) * FMath::Clamp(1.7f * Dt, 0.f, 1.f);
 	DesktopPitch += (WantPitch - DesktopPitch) * FMath::Clamp(1.7f * Dt, 0.f, 1.f);
 	Pawn->SetActorRotation(FRotator(0.f, DesktopYaw, 0.f));
-	if (Camera.IsValid()) Camera->SetRelativeRotation(FRotator(DesktopPitch, 0.f, 0.f));
+	if (Camera.IsValid()) Camera->SetRelativeRotation(FRotator(DesktopPitch + LookExtra, 0.f, 0.f));
 }
 
 // =====================================================================================
@@ -2525,7 +2600,7 @@ void AGrappleRig::TestPlayer(float Dt, bool (&bHookDown)[2])
 	DesktopYaw += FMath::FindDeltaAngleDegrees(DesktopYaw, FMath::Clamp(static_cast<float>(Way.Yaw), -55.f, 55.f)) * FMath::Clamp(2.f * Dt, 0.f, 1.f);
 	DesktopPitch += (FMath::Clamp(static_cast<float>(Way.Pitch) * 0.6f, -12.f, 15.f) - DesktopPitch) * FMath::Clamp(2.f * Dt, 0.f, 1.f);
 	Pawn->SetActorRotation(FRotator(0.f, DesktopYaw, 0.f));
-	if (Camera.IsValid()) Camera->SetRelativeRotation(FRotator(DesktopPitch, 0.f, 0.f));
+	if (Camera.IsValid()) Camera->SetRelativeRotation(FRotator(DesktopPitch + LookExtra, 0.f, 0.f));
 	MoveInput = FRotator(0.f, DesktopYaw, 0.f).Vector();   // just holds W
 
 	bool bHanging = false;

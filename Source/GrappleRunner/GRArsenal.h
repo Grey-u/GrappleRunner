@@ -150,6 +150,8 @@ public:
 	AGRArsenal();
 	void ApplyTuning(bool bArms, const FVector& Location, const FRotator& Turn);   // gr.Arms / gr.Gun console commands
 	bool GetAmmo(int32& OutNow, int32& OutMax) const;   // rounds left in the held gun; false if it's not a gun
+	void TestSlash(bool bBoth) { StartMelee(bBoth); }   // for tests
+	void TestWeapon(int32 Slot) { StartSwitch(Slot); }
 	void TuneBlades(const FVector& Location, const FRotator& Turn, float Slide, float Twist);   // gr.Blades console command
 	virtual void Tick(float DeltaSeconds) override;
 

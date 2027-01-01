@@ -2,6 +2,14 @@
 
 Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grapple-runner-design-bible.md`. Full state: Claude Doc "Grapple Runner: what's in the game so far".
 
+## 1 Jan, afternoon: one whole body. WORKS ON THE MONITOR, NOT TRIED IN VR
+- `GRPlayerBody.h/.cpp` poses it, `GrappleRig::SetUpPerson` makes it, `GRArsenal::UpdateHands` tells it where the blade handles are.
+- Numbers to play with are at the bottom of `GRPlayerBody.h` (ElbowOut, LegSpring, LegDamping, HeadForward, GripLean).
+- Look at it again: `Tools/0i_Body_Photos_Standalone.bat`, then `python Scripts/contact_sheet.py 29`. Code changes only, about 1 minute. NOT while another Unreal is open: there isn't enough memory for both.
+- `bWholePerson` and `PersonScale` aren't editor settings yet: new settings on the rig need a full package first (the packaged levels are saved against the old list).
+- **Next:** full package; the rifles are missing pieces in the standalone game (the packing list was made without drawing them); rifles should use this body's arms too; swap in Grey's avatar when it's ready.
+- **GitHub history was cleaned on 1 Jan (Grey said yes).** Old copies of the repo must not be pushed: `git fetch github && git reset --hard github/body-and-harness` first.
+
 ## 1 Jan, overnight: it runs without Unreal. NEXT: GREY TRIES IT IN VR
 - **Standalone game:** double-click `Saved/StagedBuilds/Windows/GrappleRunner.exe` (4 GB, no Unreal needed). To share it, zip the whole `Windows` folder. In it: the menu, `L_EndlessRun`, `L_Hub`. Not in it: the team modes, the avatar.
 - **Make it again:** close Unreal, then `Tools/0b_Make_Standalone_Game.bat`. `Tools/0e_Everything.bat` also measures the VR speed.
