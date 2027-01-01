@@ -77,7 +77,8 @@ Tick each one off here. One at a time, photos first, judged outdoors, honest abo
 - [x] 5r. Light Strangling vanilla (`Art/light_vanilla.py`): about 56,000 triangles, one 4096 picture set, "Squeeze" shape kept. Heavy for one plant: use one or two per area, not a forest. Checked by importing back into Blender. Import added to `Scripts/import_props.py`: written, NOT run
 - [x] 5s. **Reading spider** (floors 3 and 5): `Art/Creatures/ReadingSpider/reading_spider.py`. Walks, taps the ground with its feelers, carries a cut leaf; burrow and laid leaves included. 48-frame loop. Waiting for Grey. The leaf pattern is invented: it does not copy any real reading or its signs
 - [x] 5t. Light Reading spider (`Art/light_spider.py`): 14,000 triangles + 18,700 fur blades, 28 bones, 48-frame walk; burrow 1,600 + 700 silk threads; four single leaves the game can lay in any pattern. Checked by importing back into Blender. Known fault: up close the legs look smoother than the full model. Import added to `Scripts/import_props.py`: written, NOT run
-- [ ] 5u. Next: Drowned ahuehuete (floor 4, hook point): cypress trunk like a bundle of fused columns with burls, standing on a raft of its own floating roots, water-hyacinth floats
+- [x] 5u. **Drowned ahuehuete** (floor 4, hook point): `Art/Plants/Ground/ahuehuete.py`. Trunk about 9 m wide at the waterline, raft 22 m across, 8 burls with gold lichen, canoe for size. Bobs over 240 frames. Waiting for Grey. Drifting between visits is an idea, not coded
+- [ ] 5v. Next: light ahuehuete (trunk + raft + tufts as cards); then Cacao of the deep (floor 4)
 - Known faults: a few grass blades poke through the kettle's flat stone and bark page. No reference photo was opened for the bell or the timber (the photo site was limiting me); the ring, plate rust and pot were built from photos
 - [x] 6. Everything copied to the PC and checked against the repo and art bible, 02:20 on 1 Jan; summary sent
 
