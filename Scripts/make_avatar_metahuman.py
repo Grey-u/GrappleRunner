@@ -16,7 +16,7 @@
 #
 #  WHAT IT DOESN'T DO: it doesn't change your levels or swap the player's body.
 #  Everything lands in Content/GrappleRunner/Avatar. To undo it all, delete that folder.
-#  STATUS: written 31 Dec 2026. NOT yet run in Unreal.
+#  STATUS: first run in Unreal 31 Dec 2026.
 #  Lines starting with # are notes.
 # =====================================================================================
 import json, os, time, traceback
@@ -27,7 +27,7 @@ import unreal
 # Named characters (Nova first) come later, each made from a copy of this one.
 HERO = {
     "name": "MH_BaseAvatar",
-    "faces": ["Ro", "Jesse", "Taro", "Lucian", "Kellan"],     # ready-made faces to try, first one found wins
+    "faces": ["Cameron", "Mateo", "Bo", "Trey"],     # ready-made faces to try, first one found wins
     "height_cm": 175.0,
     # None = leave it as the starting person has it. Or a number from 0 to 1.
     "masculine_feminine": None,     # 0 = masculine, 1 = feminine
@@ -37,7 +37,7 @@ HERO = {
     "eyes": None,                   # (0 warm .. 1 cool-ish hue, 0 dark .. 1 light). None = keep
     # words to look for in the hair names, best first: short and simple, so a harness or helmet fits over it.
     # The full list is written to options.json
-    "hair": ["Short", "Buzz", "Crop", "Fade"],
+    "hair": ["S_Casual", "S_Messy", "S_Clean", "BuzzCut"],
 }
 FOLDER = "/Game/GrappleRunner/Avatar"
 OUT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_saved_dir()) + "avatar/"
@@ -118,7 +118,7 @@ def job():
         hair_items = [g for g in grooms if "/hair/" in g.lower()]
         pick = next((g for w in HERO["hair"] for g in hair_items if w.lower() in short(g).lower()), None)
         def hair():
-            col = mh.get_preview_collection(hero); ok, key = col.try_add_item_from_wardrobe_item("Hair", eal.load_asset(pick))
+            col = mh.get_preview_collection(hero); got = col.try_add_item_from_wardrobe_item("Hair", eal.load_asset(pick)); ok, key = got if isinstance(got, tuple) else (got is not None, got)
             if not ok: raise RuntimeError("Unreal refused this hair")
             col.default_instance.set_single_slot_selection("Hair", key); mh.on_edit_preview_collection(hero)
         if pick: attempt("hair: " + short(pick), hair)
@@ -126,14 +126,20 @@ def job():
         eal.save_loaded_asset(hero); yield
 
         # ---- 4. Epic's servers: face bones, then detailed skin (2K pictures: right for VR)
-        say("asking Epic for the face skeleton. If a browser opens, sign in there yourself"); yield
+        # Epic's sign-in page lasts 10 minutes, so ask up to 6 times (about an hour) before giving up
         rig = unreal.MetaHumanCharacterAutoRiggingRequestParams(); rig.rig_type = unreal.MetaHumanRigType.JOINTS_ONLY; rig.blocking = True; rig.report_progress = False
-        mh.request_auto_rigging(hero, rig); yield
-        say("asking Epic for the detailed skin"); yield
         tex = unreal.MetaHumanCharacterTextureRequestParams(); tex.blocking = True; tex.report_progress = False
-        mh.request_texture_sources(hero, tex); yield
+        ready = False
+        for go in range(1, 7):
+            say("asking Epic for the face skeleton, try %d of 6. If a browser opens, sign in there yourself" % go); yield
+            mh.request_auto_rigging(hero, rig); yield
+            say("asking Epic for the detailed skin"); yield
+            mh.request_texture_sources(hero, tex); yield
+            ready = mh.can_build_meta_human(hero, True)
+            if ready: break
+            say("Epic did not finish: probably not signed in yet"); yield from wait(3)
         eal.save_loaded_asset(hero)
-        if not mh.can_build_meta_human(hero, True): raise RuntimeError("Epic's servers did not finish the face bones or the skin. Usually this means you aren't signed in to Epic. Sign in, then run me again")
+        if not ready: raise RuntimeError("Epic's servers did not finish the face bones or the skin. Usually this means you aren't signed in to Epic. Sign in, then run me again")
 
         # ---- 5. build the finished character, in the lighter version made for games
         b = unreal.MetaHumanCharacterEditorBuildParameters(); b.pipeline_type = unreal.MetaHumanDefaultPipelineType.OPTIMIZED; b.pipeline_quality = unreal.MetaHumanQualityLevel.HIGH
@@ -169,12 +175,17 @@ def job():
     say("DONE")
 
 # ---------------------------------------------------------------- run it a slice at a time
-_work = job(); _handle = None
+_work = job(); _handle = None; _busy = False
 def _tick(_dt):
+    # While Unreal works on something long it can call us again before we have finished. If so, ignore that call.
+    global _busy
+    if _busy: return
+    _busy = True
     try: next(_work)
     except StopIteration: unreal.unregister_slate_post_tick_callback(_handle); LOG.close()
     except Exception:
         say("FAILED\n" + traceback.format_exc())
         with open(OUT + "FAILED.txt", "w") as f: f.write(traceback.format_exc())
         unreal.unregister_slate_post_tick_callback(_handle); LOG.close()
+    finally: _busy = False
 _handle = unreal.register_slate_post_tick_callback(_tick)
