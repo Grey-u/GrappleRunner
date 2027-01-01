@@ -14,6 +14,11 @@ Order: 1. gas plants instead of orbs, 2. regions (the change happens in a cave, 
 - **Unused packs DELETED** (Grey said yes): 1,435 files, 5.5 GB, after the full package was built and played without them. ParagonProps stays: the Bright Wall region needs it. So does ParagonKwang.
 - **THE RIFLES CAN'T GO IN ANYTHING WE SHOW OR SHARE.** They are fan rips of Valorant skins (Kuronami, Araxys) from Sketchfab. Waiting for Grey: take them out, or replace them. Don't fix the first rifle (only its magazine shows), it's going anyway. The hip gear and blades came from a Sketchfab "ODM gear" model: check its licence too.
 
+## 1 Jan: avatar faces and cheek designs. WAITING FOR GREY TO CHOOSE
+- 29 faces to choose from (`Saved/avatar/faces_1.jpg`, `faces_2.jpg` on the PC). The final build needs Grey at the PC for the Epic sign-in: `Tools/2_Make_Avatar.bat`.
+- Cheek designs for 8 peoples: `Art/CheekMarks`. They are laid on photos so far, NOT in the game. They go into the skin picture once the avatar is built.
+- No cheek design yet: Ghede, Loa Vodou, Lumarians, Sanctifiers, Therianthropes, Doiyari, and cities with no people described yet.
+
 ## 1 Jan, afternoon: one whole body. WORKS ON THE MONITOR, NOT TRIED IN VR
 - `GRPlayerBody.h/.cpp` poses it, `GrappleRig::SetUpPerson` makes it, `GRArsenal::UpdateHands` tells it where the blade handles are.
 - Numbers to play with are at the bottom of `GRPlayerBody.h` (ElbowOut, LegSpring, LegDamping, HeadForward, GripLean).

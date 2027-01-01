@@ -6,6 +6,14 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 
 
 
+## 1 Jan 2027, afternoon: cheek designs, and a VR video that fell flat
+- **Asked for:** the swinging as a VR video for the headset, the full way round. Then: cheek designs for the peoples of Nyxos, in the stylised spirit of Parzival.
+- **Went wrong:** the first swinging video had one camera, so both eyes saw the same picture. Grey: "horribly flat", "the scale is awful". She was right. Without two eyes, the brain reads near things as huge and far away.
+- **Fixed by:** filming again with two eyes 6.4 cm apart (`Scripts/vr_swing3d.py`). When you turn round, your left eye ends up where your right eye was, so the back half of each ball comes from the other eye.
+- **Cheek designs:** eight, one per people, drawn from the Nyxos doc (`Scripts/cheek_marks.py`, pictures in `Art/CheekMarks`). None copy a film character or a real people's markings.
+- **Learned:** Epic's skin ignores decals. The designs have to be painted into the skin picture. For the try-outs, `Scripts/cheek_photos.py` photographs a face with its depth, and `cheek_marks_on_faces.py` lays the design along the real cheek.
+- **Learned:** look at a VR video the way two eyes do (red and blue overlay) before sending it.
+
 ## 1 Jan 2027, afternoon: a whole person instead of two gloves
 - **Asked for:** "The hands in the game are shit, there should be legs and a body too."
 - **Found:** there were two half people. The arms came from a rifle pack, the legs from another character, and you only saw those when looking straight down.
