@@ -66,13 +66,14 @@ def skin_mat(nm, heart=False):
         h = T.nodes.new("ShaderNodeAttribute"); h.attribute_name = "Heart"; mu = T.nodes.new("ShaderNodeMath"); mu.name = "Beat"; mu.operation = "MULTIPLY"; T.links.new(h.outputs["Fac"], mu.inputs[0]); I["Emission Color"].default_value = (1., .035, .030, 1); T.links.new(mu.outputs[0], I["Emission Strength"])
         for fr in range(1, BEATS + 2): mu.inputs[1].default_value = .12 + 1.1 * beat(fr); mu.inputs[1].keyframe_insert("default_value", frame=fr)
     return m
-def cave(lite):
+def cave(lite, clear=None):
     """Its home: pale drowned limestone, sand, and a shaft of daylight from the hole far above."""
     from camp_kettle import stone
     n = 520; u = np.linspace(-1, 1, n); u = np.sign(u) * np.abs(u) ** 1.5 * 13; X, Y = np.meshgrid(u, u, indexing="ij"); P = np.stack([X, Y, 0 * X], -1).reshape(-1, 3); n1, n2, n3 = noise(P, .13, 31, 4), noise(P, .7, 32, 4), noise(P, 5, 33, 3); w = P[:, 0] * .5 + P[:, 1] * .9 + .5 * noise(P, .4, 34, 3); rip = np.abs(np.sin(w * 15)) ** 1.5; r = np.hypot(P[:, 0], P[:, 1]); P[:, 2] = (.30 * n1 + .05 * n2) * ss(.5, 3, r) - .022 * rip + .006 * n3 + 1.6 * ss(6, 12, r) * (1 + .5 * n1); i = np.arange(n * n).reshape(n, n); F = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); c = mixc((.15, .135, .105), (.38, .355, .295), np.clip(.55 + .4 * n2 + .25 * n3 - .2 * rip, 0, 1)); c = mixc(c, (.13, .12, .085), ss(.2, .8, noise(P, .5, 35, 4)) * .5); add("PoolFloor", P, F, shimmer2(mat("PoolSand", rough=.9, attr="Col", bump=.5, scale=160)), c); g = np.random.default_rng(4); rk = shimmer2(mat("DrownedRock", rough=.85, attr="Col", bump=.6, scale=40)); k = 0
     while k < (16 if lite else 30):
         a, d = g.uniform(0, 2 * np.pi), g.uniform(2.3, 9.5); p = A([d * np.cos(a), d * np.sin(a), 0]); h = g.uniform(.25, .6) * (1 + .28 * d)
         if p[1] > .9 and abs(np.arctan2(p[0], p[1]) - .62) < .55: continue
+        if clear and clear(p): continue
         v, f = stone(g, 1., (h * g.uniform(.8, 1.3), h, h * g.uniform(.6, 1.5))); n1, n2 = noise(v, .9, k, 4), noise(v, 4, k + 50, 3); v = v + vnorm(v, f) * (.05 * h * n1 + .007 * n2)[:, None]; c = mixc((.10, .092, .075), (.34, .32, .27), np.clip(.5 + .45 * n1 + .25 * n2, 0, 1)); c = mixc(c, (.060, .085, .050), ss(.1, .7, noise(v, 1.4, k + 90, 3) + .3 * vnorm(v, f)[:, 2]) * .5); add("DrownedRock", v + p + (0, 0, h * .12), f, rk, np.clip(c, 0, 1)); k += 1
     lv, lf, (uu, vv) = leaf((0, 0, 0), (0, 1, 0), (0, 0, 1), 1., .17, .6, (.8, .75), .08, 20, 9, 3, .2); k = 90; at = np.c_[g.normal(0, 2.2, (k, 2)), np.zeros(k)]; T = cKDTree(P[:, :2]); at[:, 2] = P[T.query(at[:, :2])[1], 2] + .012; scatter("SunkLeaves", lv, lf, mixc((1, 1, 1), (.5, .5, .5), np.exp(-(vv / .1) ** 2)), at, spin(k, g, .25), g.uniform(.07, .17, k), A([.13, .085, .045]) * g.uniform(.5, 1.5, (k, 1)), mat("SunkLeaf", rough=.7, attr="Col"))
 def shimmer2(m):

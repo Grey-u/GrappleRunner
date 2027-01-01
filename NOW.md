@@ -84,7 +84,8 @@ Tick each one off here. One at a time, photos first, judged outdoors, honest abo
 - [x] 5x. Light Cacao (`Art/light_cacao.py`): ropes 11,000 + leaves 11,600 triangles with both sways, pods 470 each (opened one 3,100), cave wall 17,600. Checked by importing back into Blender. The moving water light is not in the Unreal import yet. Import added to `Scripts/import_props.py`: written, NOT run
 - [x] 5y. **Cenote blindray** (floor 4, danger): `Art/Creatures/CenoteBlindray/blindray.py`. Swims with two mixed shapes (WaveA, WaveB) and a red heartbeat, 50-frame loop with two beats. Waiting for Grey. Hunting by heartbeat is an idea, not coded
 - [x] 5z. Light blindray (`Art/light_blindray.py`): 4,800 triangles, both waves kept, heart glow as a mask the game can drive ("HeartBeat"). Checked by importing back into Blender. Small dark nick beside one breathing hole. Import added to `Scripts/import_props.py`: written, NOT run
-- [ ] 5za. Next: Axolotl regent (floor 4, healing): axolotl + sea slug, gills change colour with the mood of the lake
+- [x] 5za. **Axolotl regent** (floor 4, healing): `Art/Creatures/AxolotlRegent/axolotl_regent.py`. Swims (WaveA, WaveB), gills change through three moods over 240 frames. Waiting for Grey. The mood as a real lake signal and the healing are ideas, not coded
+- [ ] 5zb. Next: light Axolotl regent (mood as one colour the game sets); then Cenote bell-shrimp (floor 4, guide)
 - Known faults: a few grass blades poke through the kettle's flat stone and bark page. No reference photo was opened for the bell or the timber (the photo site was limiting me); the ring, plate rust and pot were built from photos
 - [x] 6. Everything copied to the PC and checked against the repo and art bible, 02:20 on 1 Jan; summary sent
 
