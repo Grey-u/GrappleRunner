@@ -667,9 +667,9 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Breath mangrove:** the picture that is half above and half below the water has a trick in it. The camera sits exactly at the water line, and the water surface starts a metre in front of it. So nothing has to be bent through the surface up close, and the line stays sharp.
 - **Teacliff camellia:** when one finger of the root lifted, it dragged its neighbour into flat strips, because both shared one skin. Giving every finger a skin of its own fixed it. The joins are hidden in the palm. If two parts have to move on their own, they should not share a surface.
 - **Candle anole:** every scale picks one colour, read at its own middle, instead of colour running smoothly across the skin. That one change is most of why it looks like a real lizard. I also only found the sunken wing cases because I looked at it folded as well as open. Check both ends of a movement, not just the pretty one.
+- **Kava dreamer:** a flower cannot go from a twisted bud to a flat disc with one shape, because points travel in straight lines and it would collapse through its own middle. So there are four poses on the way (bud, a third open, two thirds open, open) and the film fades from each one to the next.
 
 ## 1 Jan 2027: 29 possible faces, and a VR video for the headset
 - **Casting photos** work: four people per start of Unreal, because all 29 in one go filled the memory and crashed it. The lamps are still a little too bright on pale skin.
 - **VR video:** two eyes 6.4 cm apart, five square pictures each, bent into a half-sphere by FFmpeg. First try showed the joins because every square chose its own brightness; now one brightness is measured and locked for all of them.
 - **Lesson:** an unanswered "Restore Packages" pop-up blocked Unreal for an hour. Scripts now start it with `-unattended`.
-- **Kava dreamer:** a flower cannot go from a twisted bud to a flat disc with one shape, because points travel in straight lines and it would collapse through its own middle. So there are four poses on the way (bud, a third open, two thirds open, open) and the film fades from each one to the next.
