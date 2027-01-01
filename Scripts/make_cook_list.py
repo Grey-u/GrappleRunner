@@ -13,6 +13,7 @@ try:
         if os.path.exists(P + f): names |= {l.strip().split(".")[0] for l in open(P + f, encoding="utf-8-sig", errors="ignore") if l.strip().startswith("/Game/")}
     eal = unreal.EditorAssetLibrary; things = []; missing = []
     for n in sorted(names):
+        if "/ThirdParty/" in n or "/FirstPersonRifleAnimations/" in n: continue      # the old rifles are not part of the game any more
         if "/GrappleRunner/Avatar" in n or "/Maps/" in n or n.endswith("/") or "/CookList/" in n: continue      # the avatar is another job, still being made
         a = eal.load_asset(n) if eal.does_asset_exist(n) else None
         if isinstance(a, unreal.AnimBlueprint): things.append(a.generated_class())      # what moves the rifle's arms. The game only needs the finished class, not the drawing of it

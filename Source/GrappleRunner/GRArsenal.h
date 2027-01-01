@@ -86,7 +86,8 @@ enum class EGRWeaponKind : uint8
 	Pistol,    // one shot per click
 	Sniper,    // one big shot, scope
 	Knife,     // melee, one blade
-	Swords     // melee, a blade in each hand (ODM swords)
+	Swords,    // melee, a blade in each hand (ODM swords)
+	Sunlance         // Aeloria's light-caster: see GRSunlance.h
 };
 
 // -------------------------------------------------------------------------------------
@@ -152,6 +153,7 @@ public:
 	bool GetAmmo(int32& OutNow, int32& OutMax) const;   // rounds left in the held gun; false if it's not a gun
 	void TestSlash(bool bBoth) { StartMelee(bBoth); }   // for tests
 	void TestWeapon(int32 Slot) { StartSwitch(Slot); }
+	void TestShoot(float HoldSeconds);                  // for tests: press the Sunlance's fire button for this long
 	void TuneBlades(const FVector& Location, const FRotator& Turn, float Slide, float Twist);   // gr.Blades console command
 	virtual void Tick(float DeltaSeconds) override;
 
@@ -324,6 +326,10 @@ private:
 	bool FindRig();
 	void SetDefaultWeapons();
 	void ReadInput(float Dt);
+	void UseSunlance(float Dt);                                     // fire button, charge and moving parts of the Sunlance
+	UPROPERTY() TObjectPtr<class AGRSunlance> Sunlance;
+	bool bSunFire = false, bSwapWas = false;
+	bool HoldsSunlance() const;
 	void StartSwitch(int32 Slot);
 	void ShowSlot(int32 Slot);
 	void Fire();

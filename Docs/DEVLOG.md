@@ -693,3 +693,11 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Blades without hands in a few photos:** that was the camera test, not the game. Saving a photo makes one slow frame, so the head turned and the picture was taken before the arms had followed. The test waits two frames now.
 - **Deleted 1,435 files nothing used** (5.5 GB). First moved out of the project, then the whole game was built and played without them, and only then deleted.
 - **Found:** the two rifles are copies of Valorant skins. They can't be in a game we show or sell.
+
+## 1 Jan 2027, evening: the Sunlance
+- **The two downloaded rifles are gone.** They were copies of another game's designs. In their place is one weapon made from scratch.
+- **Three designs before the right one.** First a gold and glass dragonfly (Grey hated it), then a black rifle with claws (ugly), then four rough outlines (none). Grey's second reference picture explained it: compact, blocky, every part looks like it has a job. Lesson: show rough shapes early, and ask for a picture of what someone likes before modelling for an hour.
+- **How it works** (`GRSunlance`): no bullets. Sunlight on the cells on top and the speed of your flying fill it. Tap for an orb, hold to gather a blast between the two jaws. Orbs lean a little towards a bird that is nearly in their way.
+- **A flash that was too bright:** the first blast turned the whole picture white. In a headset that is unpleasant and can be dangerous for some people, so its light is now about 15 times weaker.
+- **Both hands hold it** with the body's own fingers, checked from outside.
+- Tested in the finished standalone game: 45 birds broken and 6 got past. With the blades it was 30 and 15.

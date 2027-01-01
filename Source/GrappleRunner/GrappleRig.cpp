@@ -157,6 +157,7 @@ void AGrappleRig::BeginPlay()
 	AddKeys(GripKeys[1], {TEXT("Vive_Right_Grip_Click"), TEXT("OculusTouch_Right_Grip_Click"), TEXT("MixedReality_Right_Grip_Click")});
 	AddKeys(GripAxes[0], {TEXT("OculusTouch_Left_Grip_Axis"), TEXT("ValveIndex_Left_Grip_Axis")});
 	AddKeys(GripAxes[1], {TEXT("OculusTouch_Right_Grip_Axis"), TEXT("ValveIndex_Right_Grip_Axis")});
+	AddKeys(SwapKeys, {TEXT("OculusTouch_Right_B_Click"), TEXT("ValveIndex_Right_B_Click"), TEXT("Vive_Right_Menu_Click")});      // blades <-> Sunlance
 	AddKeys(BoostKeys, {TEXT("Vive_Left_Trackpad_Click"), TEXT("Vive_Right_Trackpad_Click"), TEXT("OculusTouch_Left_X_Click"), TEXT("OculusTouch_Right_A_Click"), TEXT("ValveIndex_Left_A_Click"), TEXT("ValveIndex_Right_A_Click")});
 
 	// ---- 2. Grapple rocks ----
@@ -424,7 +425,8 @@ void AGrappleRig::ReadInput(float DeltaSeconds)
 		// ---- VR controllers ----
 		for (int32 i = 0; i < 2; ++i)
 		{
-			bHookDown[i] = AnyDown(TriggerKeys[i]) || AnyAxis(TriggerAxes[i], 0.6f); // trigger more than 60% squeezed
+			bTriggerNow[i] = AnyDown(TriggerKeys[i]) || AnyAxis(TriggerAxes[i], 0.6f); // trigger more than 60% squeezed
+			bHookDown[i] = bTriggerNow[i] && !bHandBusy[i];      // a hand holding the Sunlance fires light instead of its hook
 			const bool bGrip = AnyDown(GripKeys[i]) || AnyAxis(GripAxes[i], 0.6f);
 			bGripNow[i] = bGrip;
 			// Auto-pull (AoT style): the hook reels you in by itself; squeeze grip to STOP
@@ -432,6 +434,7 @@ void AGrappleRig::ReadInput(float DeltaSeconds)
 			bReel[i] = bAutoPull ? !bGrip : bGrip;
 		}
 		bBoost = AnyDown(BoostKeys);
+		bSwapNow = AnyDown(SwapKeys);
 		MoveInput = FVector::ZeroVector;   // in VR you move with the grapple (and the template's teleport)
 	}
 	else if (bAutoPilot)

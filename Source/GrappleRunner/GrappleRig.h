@@ -396,6 +396,9 @@ public:
 	// With empty hands (weapon put away), the mouse buttons fire the hooks again.
 	void SetMouseFiresHooks(bool bHooks) { bMouseHooks = bHooks; }
 	// VR: is this hand's grip squeezed? (0 left, 1 right). The weapons use it to grab magazines and bolts.
+	bool IsTriggerDown(int32 Index) const { return (Index == 0 || Index == 1) && bTriggerNow[Index]; }
+	void SetHandBusy(int32 Index, bool bBusy) { if (Index == 0 || Index == 1) bHandBusy[Index] = bBusy; }      // VR: this hand's trigger belongs to a weapon now, not to its hook
+	bool IsSwapDown() const { return bSwapNow; }      // VR: the B button, to change weapon
 	bool IsGripping(int32 Index) const { return (Index == 0 || Index == 1) && bGripNow[Index]; }
 	// Recoil: nudge where you're looking (degrees up, degrees right). Desktop only; in VR your
 	// head is never moved for you (that causes motion sickness).
@@ -495,7 +498,8 @@ private:
 
 	// Lists of controller button names. Different headsets name their buttons differently
 	// (Vive, Quest, Index...), so we keep a list per action and accept any of them.
-	TArray<FKey> TriggerKeys[2], TriggerAxes[2], GripKeys[2], GripAxes[2], BoostKeys;
+	TArray<FKey> TriggerKeys[2], TriggerAxes[2], GripKeys[2], GripAxes[2], BoostKeys, SwapKeys;
+	bool bTriggerNow[2] = { false, false }, bHandBusy[2] = { false, false }, bSwapNow = false;
 
 	FGrappleHook Hooks[2];                         // the two grapple lines: [0] left, [1] right
 	double JammedUntil[2] = { 0.0, 0.0 };          // a Snapjaw has this hand's hook until this game time

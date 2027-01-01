@@ -12,7 +12,11 @@ Order: 1. gas plants instead of orbs, 2. regions (the change happens in a cave, 
   - For the code: don't tag it GRCave. That tag makes the rope carry you straight along the tunnel, and here you must be free to circle. It needs its own, longer gap in the spawner.
   - The Warden (`SK_GR_Warden`, glowing split on the neck) stands in until Grey has a troll she likes. Fight code not written yet.
 - **Unused packs DELETED** (Grey said yes): 1,435 files, 5.5 GB, after the full package was built and played without them. ParagonProps stays: the Bright Wall region needs it. So does ParagonKwang.
-- **THE RIFLES CAN'T GO IN ANYTHING WE SHOW OR SHARE.** They are fan rips of Valorant skins (Kuronami, Araxys) from Sketchfab. Waiting for Grey: take them out, or replace them. Don't fix the first rifle (only its magazine shows), it's going anyway. The hip gear and blades came from a Sketchfab "ODM gear" model: check its licence too.
+- **The Valorant rifles are OUT** (1 Jan, evening). None of their files are in the packaged game. The files wait in `Saved/_claude/holding_rifles` on the PC until Grey says they can be deleted. Still to check: the licence of the "ODM gear" model the hip gear and blades came from.
+- **THE SUNLANCE, the one ranged weapon** (`GRSunlance`, model `Art/Weapons/Sunlance/lance.py`, import `Scripts/import_sunlance.py`, `Tools/0k_Sunlance.bat`). White, compact, with a Z of blue light. Key 2. Tap = an orb, hold and let go = a blast. Sunlight and speed fill it, no reloading. Shape chosen by Grey after three tries: clean, blocky and believable, NOT ornate, no claws or fantasy blades.
+  - Works in the standalone game on the monitor: shooting only straight ahead it broke 45 birds and 6 got past, in 75 seconds.
+  - **Not tried in the headset:** right trigger fires, left hand keeps its hook, B swaps weapon. How it lies in the real hand will need adjusting (`VRGripOffset`).
+  - No sound yet. Still unused: the old rifle-arms code in GRArsenal (can be cut out later).
 
 ## 1 Jan: the avatar look. WAITING FOR GREY'S YES
 - Grey's template: the Ready Player One avatars. Stylised face, a fine digital mesh over ALL skin (not a cheek patch), one wash of colour from the hair and neck, a few hair-thin lines, coloured eyes and hair, dark light.

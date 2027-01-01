@@ -213,11 +213,20 @@ static FAutoConsoleCommand GRBodyShotsCmd(TEXT("gr.BodyShots"), TEXT("gr.BodySho
 		After(T + 0.5f, Slash(false)); After(T + 0.56f, Photo); After(T + 0.64f, Photo); After(T + 0.72f, Photo);                                                          // 4 to 6: one blade
 		After(T + 1.5f, Slash(true)); After(T + 1.66f, Photo); After(T + 1.8f, Photo); After(T + 1.9f, Photo);                                                           // 7 to 9: both blades
 		T += 2.5f;
-		for (const int32 Gun : { 1, 2, 0 })
+		for (const int32 Gun : { 1, 0 })
 		{
 			After(T, [Gun]() { if (UWorld* W = Level()) for (TActorIterator<AGRArsenal> It(W); It; ++It) It->TestWeapon(Gun); });
-			if (Gun) { After(T + 1.8f, Photo); After(T + 3.8f, Photo); }                                                                            // 10 and 11: the rifles
-			T += 4.f;
+			if (Gun)
+			{
+				auto Press = [](float Seconds) { return [Seconds]() { if (UWorld* W = Level()) for (TActorIterator<AGRArsenal> It(W); It; ++It) It->TestShoot(Seconds); }; };
+				After(T + 1.0f, Look(-14.f)); After(T + 1.5f, Photo);                    // in your hands
+				After(T + 2.0f, Press(0.05f)); After(T + 2.03f, Photo);                  // an orb leaving
+				After(T + 2.6f, Press(1.1f)); After(T + 3.5f, Photo);                    // gathering
+				After(T + 3.72f, Photo);                                                 // the blast
+				After(T + 4.0f, Outside(true, FVector(135.0, -95.0, -10.0))); After(T + 4.3f, Photo);      // from outside: do both hands hold it?
+				After(T + 4.4f, Outside(true, FVector(90.0, 120.0, 5.0))); After(T + 4.7f, Photo); After(T + 4.8f, Outside(false, FVector::ZeroVector));
+			}                                                                            // 10 and 11: the rifles
+			T += Gun ? 5.2f : 4.f;
 		}
 		// From outside: a camera beside you that moves along with you, every frame.
 		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float)
@@ -262,12 +271,14 @@ static FAutoConsoleCommand GRBodyShotsCmd(TEXT("gr.BodyShots"), TEXT("gr.BodySho
 
 // The birds: fly for 75 seconds, slash whenever one is about to arrive, take pictures, and write down how many broke and how many got past.
 static float GSlashWait = 0.f, GBirdClock = 0.f, GBirdPhoto = 0.f;
-static FAutoConsoleCommand GRBirdTestCmd(TEXT("gr.BirdTest"), TEXT("gr.BirdTest: fights the birds by itself for 75 seconds, then quits"),
-	FConsoleCommandDelegate::CreateLambda([]()
+static FAutoConsoleCommand GRBirdTestCmd(TEXT("gr.BirdTest"), TEXT("gr.BirdTest: fights the birds by itself for 75 seconds with the blades, then quits. gr.BirdTest 1: with the Sunlance"),
+	FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
 	{
+		const bool bSun = Args.Num() > 0 && FCString::Atoi(*Args[0]) == 1;
 		using namespace GRSelfTest;
 		After(6.f, []() { Fly(); });
-		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float Dt)
+		if (bSun) After(5.f, []() { if (UWorld* W = Level()) for (TActorIterator<AGRArsenal> A(W); A; ++A) A->TestWeapon(1); });
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([bSun](float Dt)
 		{
 			GBirdClock += Dt; GSlashWait -= Dt; GBirdPhoto -= Dt;
 			UWorld* W = Level();
@@ -277,7 +288,12 @@ static FAutoConsoleCommand GRBirdTestCmd(TEXT("gr.BirdTest"), TEXT("gr.BirdTest:
 				It->StartNow();
 				const float Near = It->GetNearest();
 				if (Near < 0.9f && Near > 0.3f && GBirdPhoto <= 0.f) { FScreenshotRequest::RequestScreenshot(false); GBirdPhoto = 5.f; }
-				if (Near < 0.1f && GSlashWait <= 0.f)
+				if (bSun && Near < 1.4f && GSlashWait <= 0.f)
+				{
+					for (TActorIterator<AGRArsenal> A(W); A; ++A) A->TestShoot(0.03f);
+					GSlashWait = 0.35f;
+				}
+				if (!bSun && Near < 0.1f && GSlashWait <= 0.f)
 				{
 					for (TActorIterator<AGRArsenal> A(W); A; ++A) A->TestSlash(true);
 					GSlashWait = 0.3f;

@@ -21,7 +21,8 @@
 // =====================================================================================
 #include "GRArsenal.h"
 #include "GRPlayerBody.h"      // your own body: its hands hold the blades
-#include "GRRushers.h"         // the birds that fly at you
+#include "GRRushers.h"
+#include "GRSunlance.h"         // the birds that fly at you
 #include "GRGasPod.h"   // gas canisters the blades can slice
 #include "GRGasPlants.h"   // ...and the plants that replace them
 #include "GREnemies.h"      // the Snapjaw and the Shards
@@ -246,87 +247,39 @@ AGRArsenal::AGRArsenal()
 // =====================================================================================
 void AGRArsenal::SetDefaultWeapons()
 {
-	auto Path = [](const TCHAR* Name)
-	{
-		return TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/ThirdParty/SkinWeapons/%s.%s"), Name, Name)));
-	};
-	// One helper per kind, filled with numbers close to how these weapons feel in their home game.
-	auto Gun = [&](const TCHAR* Label, const TCHAR* Mesh, EGRWeaponKind Kind, float Damage, float Rate, int32 Mag,
-		float Reload, float Hip, float Aim, float Kick, float FOV, FLinearColor Tracer)
-	{
-		FGRWeapon W;
-		W.Name = Label;
-		W.Mesh = Path(Mesh);
-		W.Kind = Kind;
-		W.Damage = Damage;
-		W.FireRate = Rate;
-		W.Magazine = Mag;
-		W.ReloadSeconds = Reload;
-		W.SpreadHip = Hip;
-		W.SpreadAim = Aim;
-		W.RecoilKick = Kick;
-		W.AimFOV = FOV;
-		W.bScope = Kind == EGRWeaponKind::Sniper;
-		W.TracerColour = Tracer;
-		if (Kind == EGRWeaponKind::Pistol)
-		{
-			W.HipOffset = FVector(28.f, 12.f, -13.f);
-		}
-		return W;
-	};
-	auto Blade = [&](const TCHAR* Label, const TCHAR* Mesh, float Damage)
-	{
-		FGRWeapon W;
-		W.Name = Label;
-		W.Mesh = Path(Mesh);
-		W.Kind = EGRWeaponKind::Knife;
-		W.Damage = Damage;
-		W.Scale = 0.7f;
-		W.HipOffset = FVector(28.f, 17.f, -19.f);
-		W.HipTurn = FRotator(20.f, -12.f, 0.f);   // blade tipped up and in, ready to slash
-		return W;
-	};
-	// THREE WEAPONS (Naomi, 11 Nov): knife, rifle, sniper. Their new models are imported to
-	// /Game/GrappleRunner/Weapons/Arsenal/ (SM_Knife, SM_Rifle, SM_Sniper). Until then each slot
-	// shows its FallbackMesh, so the game still works.
-	auto Ours = [](const TCHAR* Name)
-	{
-		return TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/GrappleRunner/Weapons/Arsenal/%s.%s"), Name, Name)));
-	};
-	const FLinearColor Tracer(0.55f, 0.85f, 1.f);   // cool white-blue: clean, sci-fi
-
+	// TWO WEAPONS, both made for this game. Until 1 Jan 2027 there were also two downloaded rifles. They were copies of another
+	// game's designs, so they're gone.
 	Weapons.Reset();
 	// Key 1: the twin ODM blades (our own model, Art/Weapons/make_odm_swords.py). One in each hand.
-	FGRWeapon Blades = Blade(TEXT("Blades"), TEXT("SM_Araxys_Knife"), 55.f);
+	FGRWeapon Blades;
+	Blades.Name = TEXT("Blades");
 	Blades.Kind = EGRWeaponKind::Swords;
+	Blades.Damage = 55.f;
 	const TSoftObjectPtr<UStaticMesh> Sword(FSoftObjectPath(TEXT("/Game/GrappleRunner/Weapons/SM_ODMSword.SM_ODMSword")));
 	Blades.FallbackMesh = TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(TEXT("/Game/GrappleRunner/Weapons/SM_Blade.SM_Blade")));
 	Blades.Mesh = Sword;
 	Blades.LeftMesh = Sword;
 	Blades.Scale = 1.f;                                   // modelled at real size: 95 cm of blade
-	// Ready stance (changed 28 Nov: the old one pointed both blades up and in, making an "A"
-	// across the middle of the view). Now: fists low at the sides, blades pointing forward,
-	// a little down and a little outwards, edge down, like the ready stance of a dual-wielder.
-	// (23 Dec: raised to 52 degrees. Lying flatter than that, the wrists had to bend too far.)
+	// Ready stance: fists low at the sides, blades rising forward out of the top of each fist.
 	// (1 Jan: lower and further apart, for the new body's own arms. Worked out so the wrists bend about 25 degrees at most.)
 	Blades.HipOffset = FVector(46.f, 25.f, -22.f);
-	Blades.HipTurn = FRotator(58.f, -10.f, 0.f);       // blades rise forward out of the top of each fist
+	Blades.HipTurn = FRotator(58.f, -10.f, 0.f);
 	Blades.Reach = 190.f;
 	Weapons.Add(Blades);                                                                        // key 1
 
-	FGRWeapon Rifle = Gun(TEXT("Rifle"), TEXT("SM_Kuronami_Rifle"), EGRWeaponKind::Rifle, 40.f, 9.75f, 25, 2.4f, 2.f, 0.25f, 0.7f, 70.f, Tracer);
-	Rifle.FallbackMesh = Rifle.Mesh;
-	Rifle.Mesh = Ours(TEXT("SM_Rifle"));
-	Rifle.bAnimatedArms = true;   // real hands and a rigged rifle with real draw / fire / reload animations
-	Rifle.ArmsWeapon = TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/FirstPersonRifleAnimations/Meshes/Weapon/SKM_Weapon_Full.SKM_Weapon_Full")));
-	Weapons.Add(Rifle);                                                                         // key 2
-
-	FGRWeapon Sniper = Gun(TEXT("Sniper"), TEXT("SM_Araxys_Sniper"), EGRWeaponKind::Sniper, 150.f, 0.6f, 5, 3.2f, 5.f, 0.f, 3.5f, 25.f, Tracer);
-	Sniper.FallbackMesh = Sniper.Mesh;
-	Sniper.Mesh = Ours(TEXT("SM_Sniper"));
-	Sniper.bBoltAction = true;
-	Sniper.SupportHand = FVector(38.f, 0.f, -3.f);
-	Weapons.Add(Sniper);                                                                        // key 3
+	// Key 2: the Sunlance, Aeloria's light-caster (Art/Weapons/Sunlance/lance.py). "Magazine" is only what the gauge shows.
+	FGRWeapon Sun;
+	Sun.Name = TEXT("Sunlance");
+	Sun.Kind = EGRWeaponKind::Sunlance;
+	Sun.Mesh = TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(TEXT("/Game/GrappleRunner/Weapons/Sunlance/SM_Sunlance.SM_Sunlance")));
+	Sun.Scale = 1.f;
+	Sun.Damage = 25.f;
+	Sun.Magazine = 20;
+	Sun.HipOffset = FVector(32.f, 16.5f, -24.f);
+	Sun.HipTurn = FRotator(1.f, -8.f, -4.f);
+	Sun.AimDistance = 24.f;
+	Sun.AimFOV = 72.f;
+	Weapons.Add(Sun);                                                                           // key 2
 }
 
 // =====================================================================================
@@ -335,6 +288,9 @@ void AGRArsenal::SetDefaultWeapons()
 void AGRArsenal::BeginPlay()
 {
 	Super::BeginPlay();
+	// A level saved before 1 Jan 2027 may still remember the old rifles. If so, start from the new list.
+	if (!Weapons.ContainsByPredicate([](const FGRWeapon& W) { return W.Kind == EGRWeaponKind::Sunlance; })) SetDefaultWeapons();
+	Sunlance = GetWorld()->SpawnActor<AGRSunlance>();
 	Ammo.Init(0, Weapons.Num());
 	for (int32 i = 0; i < Weapons.Num(); ++i)
 	{
@@ -422,7 +378,7 @@ bool AGRArsenal::FindRig()
 bool AGRArsenal::IsGun(EGRWeaponKind Kind) const
 {
 	return Kind == EGRWeaponKind::Rifle || Kind == EGRWeaponKind::SMG || Kind == EGRWeaponKind::Burst
-		|| Kind == EGRWeaponKind::Pistol || Kind == EGRWeaponKind::Sniper;
+		|| Kind == EGRWeaponKind::Pistol || Kind == EGRWeaponKind::Sniper || Kind == EGRWeaponKind::Sunlance;
 }
 
 // =====================================================================================
@@ -591,6 +547,17 @@ void AGRArsenal::ReadInput(float Dt)
 	AGrappleRig* R = Rig.Get();
 	APlayerController* P = R ? R->GetPlayerController() : nullptr;
 	bWantAim = false;
+	bSunFire = false;
+	if (P && R->IsUsingVR())
+	{
+		// In the headset: B changes weapon, and while the Sunlance is out the right trigger fires it. Your left hand keeps its hook.
+		const bool bSwap = R->IsSwapDown();
+		if (bSwap && !bSwapWas && Pending == -1 && Weapons.Num() > 1) StartSwitch((FMath::Max(0, Current) + 1) % Weapons.Num());
+		bSwapWas = bSwap;
+		const bool bSun = HoldsSunlance();
+		R->SetHandBusy(1, bSun);
+		bSunFire = bSun && R->IsTriggerDown(1);
+	}
 	if (!P || R->IsUsingVR() || AGRMenu::IsOpen(this))   // the menu has the mouse while it's open
 	{
 		return;
@@ -669,6 +636,11 @@ void AGRArsenal::ReadInput(float Dt)
 		return;
 	}
 	bWantAim = bAltDown && ReloadLeft <= 0.f;
+	if (W->Kind == EGRWeaponKind::Sunlance)
+	{
+		bSunFire = bFireDown;      // what that does is decided in GRSunlance: tap for an orb, hold for a blast
+		return;
+	}
 	const bool bReady = Cooldown <= 0.f && ReloadLeft <= 0.f;
 	switch (W->Kind)
 	{
@@ -779,7 +751,7 @@ void AGRArsenal::Fire()
 void AGRArsenal::StartReload()
 {
 	const FGRWeapon* W = Held();
-	if (!W || !IsGun(W->Kind) || ReloadLeft > 0.f || Ammo[Current] >= W->Magazine)
+	if (!W || !IsGun(W->Kind) || W->Kind == EGRWeaponKind::Sunlance || ReloadLeft > 0.f || Ammo[Current] >= W->Magazine)      // the Sunlance never reloads: sun and wind fill it
 	{
 		return;
 	}
@@ -1067,6 +1039,10 @@ void AGRArsenal::Animate(float Dt)
 				}
 			}
 		}
+		else if (W.Kind == EGRWeaponKind::Sunlance)
+		{
+			RightMesh->SetRelativeLocationAndRotation(VRGripOffset, FQuat::Identity);      // it points where the controller points
+		}
 		return;
 	}
 
@@ -1277,13 +1253,33 @@ void AGRArsenal::UpdateHands(float Dt)
 					USkeletalMeshComponent* Sk = Cast<USkeletalMeshComponent>(K);
 					if (Sk && Sk != HandR && Sk != HandLM)
 					{
-						Sk->SetHiddenInGame(bBlades);
+						Sk->SetHiddenInGame(bBlades || (Side == 1 && HoldsSunlance()));
 					}
 				}
 			}
 		}
 	}
 	// ---- One whole person (1 Jan 2027): tell the body where the two handles are, and its own hands close round them ----
+	if (R->GetPerson() && HoldsSunlance())
+	{
+		// The Sunlance has two upright handles. Each fist closes round one: fingers in front, thumb side up.
+		// (In VR your left hand stays free for its hook.)
+		FGRGrip Grips[2];
+		const FTransform Gun = RightMesh->GetComponentTransform();
+		for (int32 Side = R->IsUsingVR() ? 1 : 0; Side < 2; ++Side)
+		{
+			const FVector Up = Gun.TransformVectorNoScale(Side ? FVector(0.20, 0.0, 1.0) : FVector(-0.10, 0.0, 1.0)).GetSafeNormal();      // the handles lean a little
+			Grips[Side].bHold = true;
+			Grips[Side].Handle = FTransform(FRotationMatrix::MakeFromXZ(Up, -Gun.GetUnitAxis(EAxis::X)).ToQuat(), RightMesh->GetSocketLocation(Side ? TEXT("GripR") : TEXT("GripL")));
+		}
+		R->PosePerson(Grips[0], Grips[1], true, Dt);
+		for (USkinnedMeshComponent* Old : TArray<USkinnedMeshComponent*>{ HandR.Get(), HandL.Get(), HandLM.Get(), BladeArms.Get(), BladeGloves.Get() })
+		{
+			if (Old) { Old->SetHiddenInGame(true); }     // never two pairs of hands
+		}
+		if (HeldMag) { HeldMag->SetHiddenInGame(true); }
+		return;
+	}
 	if (R->GetPerson())
 	{
 		FGRGrip Grips[2];
@@ -1460,7 +1456,7 @@ void AGRArsenal::VRReload()
 {
 	AGrappleRig* R = Rig.Get();
 	const FGRWeapon* W = Held();
-	if (!R || !R->IsUsingVR() || !W || !IsGun(W->Kind) || !RightMesh || !R->GetHand(0))
+	if (!R || !R->IsUsingVR() || !W || !IsGun(W->Kind) || W->Kind == EGRWeaponKind::Sunlance || !RightMesh || !R->GetHand(0))
 	{
 		return;
 	}
@@ -2297,6 +2293,36 @@ void AGRArsenal::CutWithBlades(float Dt)
 }
 
 // =====================================================================================
+//  The Sunlance: pass the fire button on, and show its charge on the gauge
+// =====================================================================================
+bool AGRArsenal::HoldsSunlance() const
+{
+	const FGRWeapon* W = Held();
+	return W && W->Kind == EGRWeaponKind::Sunlance && RightMesh && RightMesh->IsVisible() && !RightMesh->bHiddenInGame;
+}
+
+void AGRArsenal::TestShoot(float HoldSeconds)
+{
+	if (Sunlance) Sunlance->TestFire(HoldSeconds);
+}
+
+void AGRArsenal::UseSunlance(float Dt)
+{
+	AGrappleRig* R = Rig.Get();
+	if (!Sunlance || !R || !R->GetEyes()) return;
+	const bool bHeld = HoldsSunlance();
+	// Aim: on a monitor where you look, in the headset where the weapon points.
+	Sunlance->SetAim(R->IsUsingVR() && bHeld ? RightMesh->GetForwardVector() : R->GetEyes()->GetForwardVector());
+	Sunlance->Update(R, bHeld ? RightMesh.Get() : nullptr, bSunFire && Pending == -1, Dt);
+	if (bHeld)
+	{
+		Ammo[Current] = FMath::RoundToInt(Sunlance->GetCharge() * Weapons[Current].Magazine);
+		RecoilPitch = FMath::Max(RecoilPitch, Sunlance->GetKick() * 5.f);      // it lifts a little as it lets go
+		RecoilBack = FMath::Max(RecoilBack, Sunlance->GetKick() * 2.5f);
+	}
+}
+
+// =====================================================================================
 //  Tick: every frame
 // =====================================================================================
 // Anything but the blades: your body's hands copy the gun's own hands, which are still there but no longer drawn.
@@ -2305,7 +2331,7 @@ void AGRArsenal::HandsToPerson(float Dt)
 	AGrappleRig* R = Rig.Get();
 	if (!R || !R->GetPerson()) return;
 	const FGRWeapon* W = Held();
-	if (W && W->Kind == EGRWeaponKind::Swords && RightMesh && RightMesh->IsVisible()) return;      // the blades have been done already
+	if (W && (W->Kind == EGRWeaponKind::Swords || W->Kind == EGRWeaponKind::Sunlance) && RightMesh && RightMesh->IsVisible()) return;      // those have been done already
 	FGRGrip Grips[2];
 	auto Follow = [&Grips](int32 Side, USkeletalMeshComponent* Hand)
 	{
@@ -2372,6 +2398,7 @@ void AGRArsenal::Tick(float DeltaSeconds)
 	}
 
 	Animate(DeltaSeconds);
+	UseSunlance(DeltaSeconds);
 	UpdateHands(DeltaSeconds);
 	HandsToPerson(DeltaSeconds);
 	CutWithBlades(DeltaSeconds);   // the blades slice whatever they pass through
