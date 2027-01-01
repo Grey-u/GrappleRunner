@@ -1,0 +1,34 @@
+"""
+light_kava.py  -  the Kava dreamer for the headset.
+SM_Kava_shrub: canes, roots, leaf stalks, vine and leaves, without the first tall stalk. SK_Moon_pad: one landing flower with its stalk top, zero point at the throat, shapes Bud, Turn1, Turn2 (the untwisting, one after the other) and Press (the landing). It is 1 m across: places.json says where the four go, how big, how they lean, and when they open.
+SM_Kava_pad_stalk: the first stalk, with the shape Press. SM_Moon_bud: a small twisted bud to hang on the vine, also placed in places.json.
+Run: python3 light_kava.py <folder for the results>
+"""
+from light_props import *; import json, kava_dreamer as X
+out = sys.argv[1].rstrip("/"); OUT = out + "/Kava_dreamer"; os.makedirs(OUT, exist_ok=True); bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; X.dreamer(S, True); S.frame_set(120); bpy.context.view_layer.update(); g = np.random.default_rng(2)
+def co(o): q = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get("co", q); return q.reshape(-1, 3).astype(float)
+def rough(p, r, glow=0.): n = len(p.v); p.rv = np.full(n, r); p.ex = np.c_[np.zeros(n), np.broadcast_to(glow, (n,))]; return p
+wipe = lambda: [bpy.data.objects.remove(o) for o in list(bpy.data.objects)]
+parts_ = [rough(of(bpy.data.objects[k], t, r), r) for k, t, r in (("KavaStems", 9500, .42), ("KavaRoots", 1500, .85), ("KavaStalks", 3600, .45), ("MoonVine", 3000, .45))]
+so = bpy.data.objects["KavaPadStem"]; sp = rough(of(so, 900, .42), .42); q0, q1 = (np.empty(len(so.data.vertices) * 3, np.float32) for _ in range(2)); so.data.shape_keys.key_blocks["Rest"].data.foreach_get("co", q0); so.data.shape_keys.key_blocks["Press"].data.foreach_get("co", q1); sp.v = q0.reshape(-1, 3).astype(float); DS = (q1 - q0).reshape(-1, 3)
+LV = [(o.data.name, np.array(o.matrix_world), np.array(o.color)[:3]) for o in bpy.data.objects if o.name.startswith("KavaLeaf")]; BD = [np.array(o.matrix_world) for o in bpy.data.objects if o.name.startswith("MoonBudSmall")]; bs = rough(of(bpy.data.objects["MoonBudSmall"], 260, .45), .45); M_ = np.array(bpy.data.objects["MoonBudSmall"].matrix_world); bs.v = (bs.v - M_[:3, 3]) @ np.linalg.inv(M_[:3, :3]).T; HOLD = [np.array(bpy.data.objects["MoonPadHold%d" % i].matrix_world) for i in range(4)]; wipe()
+# leaves: 23 triangles wide fans from five painted leaves, side by side in one picture. Each leaf keeps its own tint in the corner colours
+W, H = 2560, 512; img = np.zeros((H, W, 3), np.float32); LF = []
+for k in range(5):
+    v, f, c = X.heart(k + 1); n, m = 46, len(v) // 46; lo2, hi2 = v[:, :2].min(0), v[:, :2].max(0); y, x = np.mgrid[0:H, 0:512]; P = lo2 + np.stack([y / (H - 1), x / 511.], -1) * (hi2 - lo2); d, j = cKDTree(v[:, :2]).query(P.reshape(-1, 2), 3); w = 1 / (d + 1e-5); w /= w.sum(1, keepdims=True); img[:, k * 512:(k + 1) * 512] = (c[j] * w[..., None]).sum(1).reshape(H, 512, 3)
+    ci = np.unique(np.linspace(0, m - 1, 15).astype(int)); G = v.reshape(n, m, 3); ring1, ring2 = G[24][ci], G[45][ci]; q = np.r_[G[1].mean(0)[None], ring1, ring2]; a = len(ci); i = np.arange(a - 1); F = np.r_[np.c_[0 * i, 1 + i, 2 + i], np.c_[1 + i, 1 + a + i, 2 + i], np.c_[2 + i, 1 + a + i, 2 + a + i]]; F = F if vnorm(q, F)[:, 2].mean() > 0 else F[:, ::-1]; uv = (q[:, :2] - lo2) / (hi2 - lo2); LF.append((q, F, np.c_[(k + .004 + .992 * uv[:, 1]) / 5, uv[:, 0]]))
+sr = lambda c: np.where(c <= .0031308, 12.92 * c, 1.055 * np.clip(c, 1e-6, 1) ** (1 / 2.4) - .055); cv2.imwrite(OUT + "/T_Kava_leaf_Color.png", np.round(np.clip(sr(img[::-1]), 0, 1)[..., ::-1] * 255).astype(np.uint8)); V_, F_, U_, C_, n = [], [], [], [], 0
+for nm, M, tint in LV: q, F, u = LF[int(nm[8])]; V_.append(q @ M[:3, :3].T + M[:3, 3]); F_.append(F + n); U_.append(u); C_.append(np.tile(np.clip(tint * .38, 0, 1), (len(q), 1))); n += len(q)
+lo, _ = light("Kava_stems", parts_, OUT, 2048, .002); lf = add("KavaLeaves", np.concatenate(V_), np.concatenate(F_), mat("KavaLeaves")); ix = np.empty(len(lf.data.loops), np.int32); lf.data.loops.foreach_get("vertex_index", ix); lf.data.uv_layers.new(name="UVMap").data.foreach_set("uv", np.concatenate(U_)[ix].astype(np.float32).ravel()); a = lf.data.color_attributes.new("Color", "FLOAT_COLOR", "POINT"); a.data.foreach_set("color", np.c_[np.concatenate(C_), np.ones(n)].astype(np.float32).ravel()); print("  leaves", len(LV), "triangles", sum(map(len, F_))); fbx(OUT + "/SM_Kava_shrub.fbx", [lo, lf]); wipe()
+# the landing flower, 1 m across, baked open
+R = .5; v, f, c, gl, P = X.flower(R, 3); pp = rough(Piece(v, f, c, 0, .52), .52, gl); n, m = 70, 300; ri, ci = np.array([0, 5, 12, 22, 33, 45, 57, 69]), np.arange(0, 300, 10); I = (ri[:, None] * m + ci[None]).ravel(); e = np.arange(len(I)).reshape(len(ri), len(ci)); j = np.roll(e, -1, 1); F = np.stack([e[:-1], j[:-1], j[1:], e[1:]], -1).reshape(-1, 4); F = F if vnorm(v[I], F)[:, 2].mean() > 0 else F[:, ::-1]; pp.low = (v[I], F); cv, cf, cc = X.calyx(R); cp = rough(Piece(cv, cf, cc, 420), .5); hv, hf, hc = X.heart_(R); hp = rough(Piece(hv, hf, hc, 420), .5)
+for i, p in enumerate((pp, cp, hp)): p.bone = i
+lo, tg = light("Moon_pad", [pp, cp, hp], OUT, 2048, .003); q = co(lo); lo.shape_key_add(name="Open"); near = cKDTree(v).query(q)[1]; drop = -X.UP * 1.
+for nm in ("Bud", "Turn1", "Turn2", "Press"):
+    D = np.zeros_like(q); D[tg == 0] = (P[nm] - v)[near[tg == 0]]
+    if nm == "Press": D[tg > 0] = -X.UP * (R * .50 * ss(-.80 * R, -.42 * R, q[tg > 0][:, 2]))[:, None]
+    else: D[tg == 2] = -q[tg == 2] * (.98 if nm == "Bud" else .66 if nm == "Turn1" else .33)
+    k = lo.shape_key_add(name=nm); k.data.foreach_set("co", (q + D).astype(np.float32).ravel()); k.value = 0
+ar = skeleton("MoonPadRig", [("root", (0, 0, 0), None)], lo, np.zeros(len(q))); fbx(OUT + "/SK_Moon_pad.fbx", [ar, lo]); wipe()
+lo, _ = light("Kava_pad_stalk", [sp], OUT, 512, .006); q = co(lo); j = cKDTree(sp.v).query(q)[1]; lo.shape_key_add(name="Rest"); k = lo.shape_key_add(name="Press"); k.data.foreach_set("co", (q + DS[j]).astype(np.float32).ravel()); k.value = 0; ar = skeleton("PadStalkRig", [("root", (0, 0, 0), None)], lo, np.zeros(len(q))); fbx(OUT + "/SK_Kava_pad_stalk.fbx", [ar, lo]); wipe(); lo, _ = light("Moon_bud", [bs], OUT, 256, .01); fbx(OUT + "/SM_Moon_bud.fbx", [lo])
+json.dump(dict(note="metres. Pads: multiply SK_Moon_pad by size. When something lands on pad 0, play Press on the pad and on the stalk, and move the pad down by dip", dip=X.DIP, pads=[dict(at=np.round(p, 3).tolist(), size=round(2 * r, 3), up=np.round(h[:3, 2], 3).tolist(), opens_after=round((12 + l * 40) / 30, 2)) for (p, r, l), h in zip(X.PADS, HOLD)], buds=[dict(at=np.round(M[:3, 3], 3).tolist(), up=np.round(unit(M[:3, 2]), 3).tolist(), size=round(float(np.linalg.norm(M[:3, 2])), 2)) for M in BD]), open(OUT + "/places.json", "w"), indent=0); print("buds", len(BD), "DONE")

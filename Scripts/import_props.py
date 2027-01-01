@@ -215,4 +215,16 @@ if c and n and k:
     out(c, "RGB", P.MP_BASE_COLOR); out(n, "RGB", P.MP_NORMAL); out(k, "R", P.MP_ROUGHNESS); m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED); m.set_editor_property("dithered_lod_transition", False); out(k, "G", P.MP_OPACITY_MASK)
     tint = node(m, "VectorParameter", -500, 900, parameter_name="Glow", default_value=unreal.LinearColor(.42, 1., .20, 1)); pu = node(m, "ScalarParameter", -500, 1100, parameter_name="Pulse", default_value=1.); a1, a2, a3 = (node(m, "Multiply", x, 950) for x in (-250, -120, 0)); wire(k, "B", a1, "A"); wire(pu, "", a1, "B"); wire(a1, "", a2, "A"); wire(tint, "", a2, "B"); wire(a2, "", a3, "A"); wire(c, "RGB", a3, "B"); out(a3, "", P.MP_EMISSIVE_COLOR)
 [m.set_editor_property(w, True) for w in ("used_with_skeletal_mesh", "used_with_morph_targets", "two_sided")]; moving(s + "SK_Candle_anole.fbx", CN, "SK_Candle_anole", finish(m))
-[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX, BS, FG, JP, LM, BM, TC, CN)]; log("finished")
+# the Kava dreamer: the shrub, one landing flower (shapes Bud, Turn1, Turn2, Press), its bending stalk, and a small bud. places.json says where the four flowers and the buds go
+KD = "/Game/GrappleRunner/Plants/KavaDreamer"; s = SRC + "Kava_dreamer/"
+def kd_mat(nm, skel=False):
+    m = fresh(KD, "M_" + nm); c, n, k = (picture(m, s, KD, nm + "_" + w, w, y) for w, y in (("Color", 0), ("Normal", 300), ("Mask", 600)))
+    if c and n and k:
+        out(c, "RGB", P.MP_BASE_COLOR); out(n, "RGB", P.MP_NORMAL); out(k, "R", P.MP_ROUGHNESS)
+        if nm == "Moon_pad": t_ = node(m, "VectorParameter", -500, 900, parameter_name="StarGlow", default_value=unreal.LinearColor(.30, .45, .55, 1)); x_ = node(m, "Multiply", -250, 900); wire(t_, "", x_, "A"); wire(k, "B", x_, "B"); out(x_, "", P.MP_EMISSIVE_COLOR)
+    if skel: [m.set_editor_property(w, True) for w in ("used_with_skeletal_mesh", "used_with_morph_targets")]
+    m.set_editor_property("two_sided", nm == "Moon_pad"); return finish(m)
+kl = fresh(KD, "M_Kava_leaf"); kl.set_editor_property("two_sided", True); c = picture(kl, s, KD, "Kava_leaf_Color", "Color", 0)
+if c: vc, x1, x2, k_ = node(kl, "VertexColor", -700, 300), node(kl, "Multiply", -450, 200), node(kl, "Multiply", -250, 200), node(kl, "Constant", -450, 400, r=2.63); wire(c, "RGB", x1, "A"); wire(vc, "", x1, "B"); wire(x1, "", x2, "A"); wire(k_, "", x2, "B"); out(x2, "", P.MP_BASE_COLOR); out(node(kl, "Constant", -250, 500, r=.46), "", P.MP_ROUGHNESS)
+still(s + "SM_Kava_shrub.fbx", KD, "SM_Kava_shrub", kd_mat("Kava_stems"), {"KavaLeaves": finish(kl)}); moving(s + "SK_Moon_pad.fbx", KD, "SK_Moon_pad", kd_mat("Moon_pad", True)); moving(s + "SK_Kava_pad_stalk.fbx", KD, "SK_Kava_pad_stalk", kd_mat("Kava_pad_stalk", True)); still(s + "SM_Moon_bud.fbx", KD, "SM_Moon_bud", kd_mat("Moon_bud"), lighter=False)
+[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX, BS, FG, JP, LM, BM, TC, CN, KD)]; log("finished")
