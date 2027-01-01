@@ -227,4 +227,15 @@ def kd_mat(nm, skel=False):
 kl = fresh(KD, "M_Kava_leaf"); kl.set_editor_property("two_sided", True); c = picture(kl, s, KD, "Kava_leaf_Color", "Color", 0)
 if c: vc, x1, x2, k_ = node(kl, "VertexColor", -700, 300), node(kl, "Multiply", -450, 200), node(kl, "Multiply", -250, 200), node(kl, "Constant", -450, 400, r=2.63); wire(c, "RGB", x1, "A"); wire(vc, "", x1, "B"); wire(x1, "", x2, "A"); wire(k_, "", x2, "B"); out(x2, "", P.MP_BASE_COLOR); out(node(kl, "Constant", -250, 500, r=.46), "", P.MP_ROUGHNESS)
 still(s + "SM_Kava_shrub.fbx", KD, "SM_Kava_shrub", kd_mat("Kava_stems"), {"KavaLeaves": finish(kl)}); moving(s + "SK_Moon_pad.fbx", KD, "SK_Moon_pad", kd_mat("Moon_pad", True)); moving(s + "SK_Kava_pad_stalk.fbx", KD, "SK_Kava_pad_stalk", kd_mat("Kava_pad_stalk", True)); still(s + "SM_Moon_bud.fbx", KD, "SM_Moon_bud", kd_mat("Moon_bud"), lighter=False)
-[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX, BS, FG, JP, LM, BM, TC, CN, KD)]; log("finished")
+# the Goliath swallowtail: bones and one action, Fly. The wings have a material of their own that lets sunlight through. flight.json has the circle it flies. Turn bones ear.R and ear.L towards the player
+GS = "/Game/GrappleRunner/Creatures/GoliathSwallowtail"; s = SRC + "Goliath_swallowtail/"; GSM = {}
+for nm in ("Goliath_swallowtail", "Goliath_wings"):
+    m = fresh(GS, "M_" + nm); c, n, k = (picture(m, s, GS, nm + "_" + w, w, y) for w, y in (("Color", 0), ("Normal", 300), ("Mask", 600)))
+    if c and n and k:
+        out(c, "RGB", P.MP_BASE_COLOR); out(n, "RGB", P.MP_NORMAL); out(k, "R", P.MP_ROUGHNESS)
+        if nm == "Goliath_wings": m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE); t_ = node(m, "Multiply", -250, 900); wire(c, "RGB", t_, "A"); wire(k, "G", t_, "B"); out(t_, "", P.MP_SUBSURFACE_COLOR)
+    m.set_editor_property("used_with_skeletal_mesh", True); m.set_editor_property("two_sided", True); GSM[nm] = finish(m)
+gf = fresh(GS, "M_Goliath_fur"); c = picture(gf, s, GS, "Goliath_fur_Color", "Color", 0); gf.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED); [gf.set_editor_property(w, True) for w in ("two_sided", "used_with_skeletal_mesh")]
+if c: vc, x1, x2, k_ = node(gf, "VertexColor", -700, 300), node(gf, "Multiply", -450, 200), node(gf, "Multiply", -250, 200), node(gf, "Constant", -450, 400, r=2.6); wire(c, "RGB", x1, "A"); wire(vc, "", x1, "B"); wire(x1, "", x2, "A"); wire(k_, "", x2, "B"); out(x2, "", P.MP_BASE_COLOR); out(c, "A", P.MP_OPACITY_MASK); out(node(gf, "Constant", -250, 500, r=.7), "", P.MP_ROUGHNESS)
+finish(gf); moving(s + "SK_Goliath_swallowtail.fbx", GS, "SK_Goliath_swallowtail", GSM["Goliath_swallowtail"], {"GoliathWings": GSM["Goliath_wings"], "GoliathFur": gf}, keep_normals=True)
+[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX, BS, FG, JP, LM, BM, TC, CN, KD, GS)]; log("finished")
