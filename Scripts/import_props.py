@@ -156,4 +156,15 @@ if c and n and k:
     wire(c, "RGB", mix_, "A"); wire(t2, "", mix_, "B"); wire(k, "B", mix_, "Alpha"); out(mix_, "", P.MP_BASE_COLOR)                   # only where the mask's blue says so
     wire(md, "", g1, "A"); wire(sh, "", g1, "B"); wire(g1, "", g2, "A"); wire(k, "B", g2, "B"); out(g2, "", P.MP_EMISSIVE_COLOR)      # and a very small glow
 [am.set_editor_property(q, True) for q in ("used_with_skeletal_mesh", "used_with_morph_targets", "two_sided")]; finish(am); moving(s + "SK_Axolotl_regent.fbx", AX, "SK_Axolotl_regent", am)
-[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX)]; log("finished")
+# the Cenote bell-shrimp: WaveA and WaveB row the paddles, the "thumb" bone opens the bell. EchoAt runs from -0.6 to 1.6 to send the light down the body, EchoSide is 1 for the right and -1 for the left, 0 for off
+BS = "/Game/GrappleRunner/Animals/CenoteBellShrimp"; s = SRC + "Cenote_bell_shrimp/"; sm_ = fresh(BS, "M_Cenote_bell_shrimp"); c, n, k = (picture(sm_, s, BS, "Cenote_bell_shrimp_" + w, w, y) for w, y in (("Color", 0), ("Normal", 300), ("Mask", 600)))
+if c and n and k:
+    out(c, "RGB", P.MP_BASE_COLOR); out(n, "RGB", P.MP_NORMAL); out(k, "R", P.MP_ROUGHNESS); num_ = lambda v, y: node(sm_, "Constant", -900, y, r=v)
+    def sum_(kind, a, b, x, y, pa="", pb=""): q = node(sm_, kind, x, y); wire(a, pa, q, "A"); wire(b, pb, q, "B"); return q                                # a two-input sum
+    def one(kind, a, x, y): q = node(sm_, kind, x, y); wire(a, "", q, ""); return q                                                                    # a one-input step
+    at_, sd_ = node(sm_, "ScalarParameter", -900, 900, parameter_name="EchoAt", default_value=.2), node(sm_, "ScalarParameter", -900, 1000, parameter_name="EchoSide", default_value=1.)
+    far_ = one("Abs", sum_("Subtract", k, at_, -700, 900, "G"), -560, 900); near_ = one("Saturate", one("OneMinus", sum_("Divide", far_, num_(.42, 1100), -430, 900), -300, 900), -180, 900)      # 1 where the light is, fading to 0
+    way = sum_("Multiply", sum_("Subtract", k, num_(.5, 1200), -700, 1200, "B"), num_(3., 1300), -560, 1200); way = one("Saturate", sum_("Subtract", sum_("Multiply", way, sd_, -430, 1200), num_(.06, 1400), -300, 1200), -180, 1200)      # only the chosen side
+    blue = node(sm_, "Constant3Vector", -180, 1400, constant=unreal.LinearColor(.06, .42, 1., 1)); out(sum_("Multiply", sum_("Multiply", near_, way, -60, 1000), blue, 60, 1000), "", P.MP_EMISSIVE_COLOR)
+[sm_.set_editor_property(q, True) for q in ("used_with_skeletal_mesh", "used_with_morph_targets", "two_sided")]; finish(sm_); moving(s + "SK_Cenote_bell_shrimp.fbx", BS, "SK_Cenote_bell_shrimp", sm_)
+[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX, BS)]; log("finished")

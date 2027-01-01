@@ -639,3 +639,4 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 ## 1 Jan 2027: casting photos for the base avatar
 - New `Scripts/casting_photos.py`: photographs Epic's 29 ready-made people with the preview skin, so Grey can pick the base avatar. No Epic sign-in needed. Saves nothing into Content. **Not run yet.**
 - `PC_TURNS.md` on the PC (not on GitHub): the chats sign it so they don't fight over the screen.
+- **Cenote bell-shrimp:** every spot on the body knows two numbers: how far down the body it is, and which side it is on. The game slides one number, EchoAt, from head to tail, and only spots near that number light up. So a light can run down one side without any animation at all.
