@@ -15,6 +15,11 @@ set ENGINE=C:\Program Files\Epic Games\UE_5.8\Engine
 set UE="%ENGINE%\Binaries\Win64\UnrealEditor.exe"
 set PROJ="%CD%\GrappleRunner.uproject"
 echo !TIME! START> %LOG%
+rem Ask Unreal to close, give it a minute, then close it for certain. Only run this when PC_TURNS.md says it's your turn.
+taskkill /IM UnrealEditor.exe > nul 2>&1
+ping -n 60 127.0.0.1 > nul
+taskkill /F /IM UnrealEditor.exe > nul 2>&1
+ping -n 8 127.0.0.1 > nul
 if "%1"=="package" goto package
 if "%1"=="run" goto run
 
@@ -36,6 +41,8 @@ for /f "usebackq tokens=1* delims=|" %%M in ("Scripts\night_tests.txt") do (
 echo ALL DONE !TIME!>> Saved\Tests\vr_tests.log
 
 :package
+echo !TIME! EDITOR BUILD>> %LOG%
+call "%ENGINE%\Build\BatchFiles\Build.bat" GrappleRunnerEditor Win64 Development -Project=%PROJ% -WaitMutex > Saved\rebuild_log.txt 2>&1
 echo !TIME! LIST>> %LOG%
 "%ENGINE%\Binaries\Win64\UnrealEditor-Cmd.exe" %PROJ% -run=pythonscript -script="%CD%\Scripts\make_cook_list.py" -unattended -nosplash -log=NightList.log > nul 2>&1
 echo !TIME! PACKAGE>> %LOG%

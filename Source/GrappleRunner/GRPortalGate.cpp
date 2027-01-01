@@ -8,6 +8,7 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"                       // TActorIterator: go through every actor of one type
+#include "GrappleRig.h"                        // the grapple gear
 #include "Kismet/GameplayStatics.h"            // OpenLevel
 #include "Materials/MaterialInterface.h"
 
@@ -26,6 +27,13 @@ void UGRPortalGate::OnWorldBeginPlay(UWorld& World)
 		Facing = Disc->GetUpVector();                                        // a flat plane's "up" is the way it faces
 		Radius = static_cast<float>(Disc->Bounds.BoxExtent.GetMax());
 		UE_LOG(LogTemp, Display, TEXT("PORTAL found at (%.0f, %.0f, %.0f) m, %.0f m across, leads to %s"), Middle.X / 100, Middle.Y / 100, Middle.Z / 100, Radius / 50, *NextLevel.ToString());
+	}
+	// The load-in area was built without the grapple gear in it, so you could only stand there. If this level has a
+	// portal but no gear, add it: the same hooks, harness and blades as in the run.
+	if (bFound && !TActorIterator<AGrappleRig>(&World))
+	{
+		World.SpawnActor<AGrappleRig>(FVector::ZeroVector, FRotator::ZeroRotator);
+		UE_LOG(LogTemp, Display, TEXT("PORTAL level had no grapple gear: added it"));
 	}
 }
 

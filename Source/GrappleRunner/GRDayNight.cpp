@@ -48,7 +48,7 @@ void AGRDayNight::BeginPlay()
 	Super::BeginPlay();
 	for (TActorIterator<ADirectionalLight> It(GetWorld()); It; ++It)
 	{
-		Sun = It->GetComponent();
+		Sun = Cast<UDirectionalLightComponent>(It->GetLightComponent());   // (GetComponent() only exists inside the editor)
 		break;
 	}
 	for (TActorIterator<ASkyLight> It(GetWorld()); It; ++It)
