@@ -103,7 +103,8 @@ Tick each one off here. One at a time, photos first, judged outdoors, honest abo
 - [x] 5zb. Light Axolotl regent: `Art/light_axolotl.py`, 35,508 triangles, WaveA/WaveB, "MoodColour". Checked by re-importing into Blender. Unreal import written, not run
 - [x] 5zc. **Cenote bell-shrimp** (floor 4, guide): `Art/Creatures/BellShrimp/bell_shrimp.py`, light version `Art/light_bellshrimp.py` (19,456 triangles, WaveA/WaveB, thumb bone, EchoAt/EchoSide). Waiting for Grey. Finding the way out is an idea, not coded. Unreal import written, not run
 - [x] 5zd. **Feather-gill serpentfish** (floor 4, a place to breathe): `Art/Creatures/FeatherGill/feather_gill.py`, light version `Art/light_feathergill.py` (38,946 triangles, WaveA/WaveB; air beads separate, 6,000 triangles). Waiting for Grey. Taking a breath from it is an idea, not coded. Unreal import written, not run
-- [ ] 5ze. Next: Jade parrotfish (Maya sea list; parrotfish + spotted eagle ray skin, eats dead reef and leaves green sand)
+- [x] 5ze. **Jade parrotfish** (shallow sea, ambient): `Art/Creatures/JadeParrotfish/jade_parrotfish.py`, light version `Art/light_parrotfish.py` (17,118 triangles, WaveA/WaveB, plus a sand puff for particles). Waiting for Grey. Unreal import written, not run
+- [ ] 5zf. Next: pick the next from the species lists (plants or herbs that help the player count too)
 - Known faults: a few grass blades poke through the kettle's flat stone and bark page. No reference photo was opened for the bell or the timber (the photo site was limiting me); the ring, plate rust and pot were built from photos
 - [x] 6. Everything copied to the PC and checked against the repo and art bible, 02:20 on 1 Jan; summary sent
 

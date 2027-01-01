@@ -173,4 +173,9 @@ if c and n and k: out(c, "RGB", P.MP_BASE_COLOR); out(n, "RGB", P.MP_NORMAL); ou
 am_ = fresh(FG, "M_Air_bead"); am_.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE); am_.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT); rim = node(am_, "Fresnel", -600, 0, exponent=2.2, base_reflect_fraction=.06); tint = node(am_, "Constant3Vector", -600, 200, constant=unreal.LinearColor(.45, .80, .85, 1)); mu_ = node(am_, "Multiply", -350, 0); wire(rim, "", mu_, "A"); wire(tint, "", mu_, "B"); out(mu_, "", P.MP_EMISSIVE_COLOR)      # bright at the edge, clear in the middle
 for q_, two in ((fm, True), (am_, False)): [q_.set_editor_property(w, True) for w in ("used_with_skeletal_mesh", "used_with_morph_targets")]; q_.set_editor_property("two_sided", two); finish(q_)
 moving(s + "SK_Feather_gill.fbx", FG, "SK_Feather_gill", fm); moving(s + "SK_Feather_gill_air.fbx", FG, "SK_Feather_gill_air", am_)
-[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX, BS, FG)]; log("finished")
+# the Jade parrotfish: WaveA and WaveB beat its wings. SM_Jade_sand_puff is for a particle effect: start it small at the vent (0, -30, -17 cm), let it grow and fall
+JP = "/Game/GrappleRunner/Animals/JadeParrotfish"; s = SRC + "Jade_parrotfish/"; jm = fresh(JP, "M_Jade_parrotfish"); c, n, k = (picture(jm, s, JP, "Jade_parrotfish_" + w, w, y) for w, y in (("Color", 0), ("Normal", 300), ("Mask", 600)))
+if c and n and k: out(c, "RGB", P.MP_BASE_COLOR); out(n, "RGB", P.MP_NORMAL); out(k, "R", P.MP_ROUGHNESS)
+[jm.set_editor_property(w, True) for w in ("used_with_skeletal_mesh", "used_with_morph_targets", "two_sided")]; finish(jm); moving(s + "SK_Jade_parrotfish.fbx", JP, "SK_Jade_parrotfish", jm)
+gm = fresh(JP, "M_Jade_grain"); out(node(gm, "VertexColor", -400, 0), "", P.MP_BASE_COLOR); out(node(gm, "Constant", -400, 200, r=.45), "", P.MP_ROUGHNESS); [gm.set_editor_property(w, True) for w in ("used_with_niagara_mesh_particles",)]; finish(gm); still(s + "SM_Jade_sand_puff.fbx", JP, "SM_Jade_sand_puff", gm)
+[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX, BS, FG, JP)]; log("finished")
