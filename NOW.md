@@ -20,7 +20,8 @@ Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grap
 - **12 attacks** (`Art/Creatures/Halfsong/attacks.py`, numbers in `attacks.json`), drawn from a shuffled pack: all 12 before any repeat. Import: `Scripts/import_attacks.py`, test: `Tools/0l_Chase.bat` (`gr.ChaseTest`).
 - **Tested in the standalone game:** 12 of 12 beaten by really slashing; doing nothing loses; nearest joint to your eyes 1.8 m (`KeepAway`); 5 km without a fall or crash. Two eyes with him beside you: 96 fps (monitor, not headset).
 - **Weak spots:** Coil trap mostly fills the view with his side, the weakest of the twelve. In tight caves he can pass through rock. The autopilot meets him about every 20 s, maybe too often: tune `HisSpeed` / `GapAfterFight` after Grey plays. gr.BirdTest's totals are no longer reliable because he now ends that run: set `bTestSafe` there.
-- **Before anything public:** the licence for his wings and back legs. He is also the floor 10 boss in the design doc, so the story needs a reason he hunts you earlier.
+- **Going public is Grey's call, and Grey will say when.** Don't raise it or anything that only matters then. The game itself comes first.
+- Halfsong is also the floor 10 boss in the design doc, so the story needs a reason he hunts you earlier.
 - **For every import:** Unreal turns the dot in a joint's name into a _ (hand.L becomes hand_L).
 
 ## 1 Jan, night: EVERY CHAT, look at what the others have made BEFORE making anything (Grey's rule)
