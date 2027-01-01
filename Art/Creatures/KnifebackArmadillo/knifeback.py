@@ -53,6 +53,7 @@ def frames(bend, top, w=0., t=0.):
     Rx, Rz, T_ = (lambda a: Matrix.Rotation(a, 4, "X")), (lambda a: Matrix.Rotation(a, 4, "Z")), (lambda *q: Matrix.Translation(V(q))); at = lambda s_: (lambda q: T_(.012 * w * np.sin(t + 3 * s_), *q[0][1:]) @ Rx(q[1]) @ Rz(.05 * w * np.sin(t + 3 * s_)))(back(s_, bend, top)); O = {n: at(S_[n]) for n in S_ if n.startswith("band")}; e1, e0 = S_["shoulder"] - SH / 2, S_["hip"] + HI / 2
     O["shoulder"] = at(e1) @ T_(0, SH / 2, 0); O["hip"] = at(e0) @ T_(0, -HI / 2, 0); mix_ = lambda a, b: a + (b - a) * bend
     O["head"] = O["shoulder"] @ T_(0, SH / 2 + mix_(.0, .035), mix_(-.075, -.195)) @ Rx(mix_(.36, -.95) + .07 * w * np.sin(2 * t)) @ Matrix.Diagonal((*(mix_(1., .70),) * 3, 1)); k = mix_(1., .25); O["ears"] = O["head"] @ T_(0, 0, mix_(0, -.12)) @ Matrix.Diagonal((k, k, k, 1)); M = O["hip"] @ T_(0, -HI / 2 + mix_(.045, .070), mix_(-.120, -.150))
+    k = 1 - .58 * min(1., bend * 4); O["gut"] = at(MID) @ T_(0, 0, mix_(-.34, -R)) @ Matrix.Diagonal((k, k, k, 1))                 # the belly tucks in, or it would bulge out of the ball
     for i in range(6): M = M @ (T_(0, -.135, 0) if i else Matrix.Identity(4)) @ Rx(mix_(TAIL_WALK[i], .62 if i else .75)) @ Rz(BEAT(w, t, i)); O["tail%d" % i] = M.copy()
     return O
 def build(lite=False):
@@ -98,16 +99,16 @@ def claws():
 def rig(ob, skins, S):
     """One bone for each plate. They are not chained: every frame each plate is told exactly where on the bent back line it belongs."""
     sk, cl = skins; ar = bpy.data.objects.new("KnifebackRig", bpy.data.armatures.new("KnifebackRig")); S.collection.objects.link(ar); bpy.context.view_layer.objects.active = ar; bpy.ops.object.mode_set(mode="EDIT"); E = ar.data.edit_bones; r = E.new("root"); r.head, r.tail = V((0, 0, 0)), V((0, .2, 0)); F0 = frames(0., TOP); rest = {}
-    for n in ob: M = F0[n]; p = M.translation; e = E.new(n); e.head = V(p); e.tail = V(p) + M.to_3x3() @ V((0, .08, 0)); e.align_roll(M.to_3x3() @ V((0, 0, 1))); e.parent = E["root"]; rest[n] = M
+    for n in [*ob, "gut"]: M = F0[n]; p = M.translation; e = E.new(n); e.head = V(p); e.tail = V(p) + M.to_3x3() @ V((0, .08, 0)); e.align_roll(M.to_3x3() @ V((0, 0, 1))); e.parent = E["root"]; rest[n] = M
     legs()
     for nm, (h, k, f) in LEG.items():
         for sg, sd in ((1, "R"), (-1, "L")): m = (sg, 1, 1); a = E.new("%s_up_%s" % (nm, sd)); a.head, a.tail = V(h * m), V(k * m); a.parent = E["hip" if nm == "hind" else "shoulder"]; b = E.new("%s_low_%s" % (nm, sd)); b.head, b.tail = V(k * m), V(f * m); b.parent = a
     bpy.ops.object.mode_set(mode="OBJECT"); up = bpy.context.view_layer.update; up()
     for n, L in ob.items():
         for o in L: o.parent = ar; o.parent_type = "BONE"; o.parent_bone = n; up(); o.matrix_world = rest[n]
-    v, f, c, ro = hide(); hd = add("Hide", v, f, sk, c, dict(Ro=ro)); seg = [(b.name, A(b.head_local), A(b.tail_local)) for b in ar.data.bones if b.name.startswith(("front", "hind"))] + [(n, A(rest[n].translation) + (0, 0, -.33), A(rest[n].translation) + (0, 0, -.40)) for n in ob if not n.startswith(("tail", "head", "ears"))]; D = []
+    v, f, c, ro = hide(); hd = add("Hide", v, f, sk, c, dict(Ro=ro)); seg = [(b.name, A(b.head_local), A(b.tail_local)) for b in ar.data.bones if b.name.startswith(("front", "hind"))] + [("gut", A((0, -.45, .31)), A((0, .45, .31)))]; D = []
     for n, a, b in seg:
-        t = np.clip((v - a) @ (b - a) / ((b - a) @ (b - a) + 1e-9), 0, 1); d = np.linalg.norm((v - a - t[:, None] * (b - a)) * ((1, 1, 1) if n[0] in "fh" and "_" in n else (.35, 1.6, .5)), axis=1) / (.075 if "_" in n else .10)
+        t = np.clip((v - a) @ (b - a) / ((b - a) @ (b - a) + 1e-9), 0, 1); d = np.linalg.norm((v - a - t[:, None] * (b - a)) * ((1, 1, 1) if "_" in n else (.6, 1, 1)), axis=1) / (.075 if "_" in n else .10)
         if n.endswith("_R"): d += 3 * ss(.07, 0, v[:, 0])
         if n.endswith("_L"): d += 3 * ss(-.07, 0, v[:, 0])
         D.append(d)
