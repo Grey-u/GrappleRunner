@@ -32,6 +32,9 @@ struct FGRGrip
 {
 	bool bHold = false;
 	FTransform Handle;
+	// Or, for the guns: copy this hand, joint by joint. (The gun's own hands still play their reload, unseen, and yours follow.)
+	TWeakObjectPtr<const USkinnedMeshComponent> Copy;
+	bool IsBusy() const { return bHold || Copy.IsValid(); }
 };
 
 UCLASS()
@@ -69,6 +72,7 @@ public:
 private:
 	void Arm(bool bRight, const FGRGrip& Grip, TArray<FTransform>& Local, TArray<FTransform>& CS, float Dt);
 	float Roll[2] = { 0.f, 0.f };                       // how far each fist has rolled on its handle now
+	void CopyFingers(bool bRight, const USkinnedMeshComponent& From, TArray<FTransform>& Local, TArray<FTransform>& CS) const;
 	float Leg = 0.f, LegSpeed = 0.f;                    // how far the legs have swung (degrees, + = out in front)
 	float Side = 0.f, SideSpeed = 0.f;                  // the same, sideways
 	float Lean = 0.f;                                   // how far the whole body leans forward

@@ -149,7 +149,7 @@ void UGRPlayerBody::Pose(USkeletalMeshComponent* Animated, const FNow& Now, floa
 	// ---- 5. the hands ----
 	for (int32 i = 0; i < 2; ++i)
 	{
-		if (Now.Grip[i].bHold) Arm(i == 1, Now.Grip[i], Local, CS, Dt);
+		if (Now.Grip[i].IsBusy()) Arm(i == 1, Now.Grip[i], Local, CS, Dt);
 	}
 
 	// ---- 6. what you must not see: the inside of your own head, his sword, and his arms while a gun's arms are out ----
@@ -157,7 +157,7 @@ void UGRPlayerBody::Pose(USkeletalMeshComponent* Animated, const FNow& Now, floa
 	for (const FName& Name : HideBones) Shrink(Ref.FindBoneIndex(Name));
 	for (int32 i = 0; i < 2; ++i)
 	{
-		if (!Now.bShowArms || !Now.Grip[i].bHold) Shrink(Bone(i ? TEXT("upperarm_r") : TEXT("upperarm_l")));
+		if (!Now.bShowArms || !Now.Grip[i].IsBusy()) Shrink(Bone(i ? TEXT("upperarm_r") : TEXT("upperarm_l")));
 	}
 
 	BoneSpaceTransforms = Local;
@@ -172,6 +172,7 @@ void UGRPlayerBody::Arm(bool bRight, const FGRGrip& Grip, TArray<FTransform>& Lo
 	if (U == INDEX_NONE || L == INDEX_NONE || H == INDEX_NONE || Collar == INDEX_NONE) return;
 
 	// Close the hand, the way Epic's animators did.
+	const USkinnedMeshComponent* Copy = Grip.bHold ? nullptr : Grip.Copy.Get();
 	for (const FFinger& F : SwordHand)
 	{
 		const int32 I = Bone(F.Bone);
@@ -233,6 +234,18 @@ void UGRPlayerBody::Arm(bool bRight, const FGRGrip& Grip, TArray<FTransform>& Lo
 	Rolled = FMath::FInterpTo(Rolled, BestTurn - GripTurn, Dt, 18.f);
 	FTransform Target = HandFor(GripTurn + Rolled);
 
+	// Copying a gun's hand instead? Then the wrist goes where that wrist is, and the palm faces the way that palm faces. Two
+	// different characters never have their bones turned quite alike, so we compare the hands by their knuckles, not their numbers.
+	if (Copy)
+	{
+		auto Their = [&](const TCHAR* Name) { return Me.InverseTransformPosition(Copy->GetSocketLocation(FName(*FString::Printf(TEXT("%s_%s"), Name, bRight ? TEXT("r") : TEXT("l"))))); };
+		auto Palm = [](const FVector& Wrist, const FVector& Index, const FVector& Middle2, const FVector& Pinky) { return FRotationMatrix::MakeFromXY(Middle2 - Wrist, Pinky - Index).ToQuat(); };
+		const FVector Wrist = Their(TEXT("hand"));
+		const FQuat Theirs = Palm(Wrist, Their(TEXT("index_01")), Their(TEXT("middle_01")), Their(TEXT("pinky_01")));
+		const FQuat Mine = Palm(CS[H].GetLocation(), CS[Bone(TEXT("index_01"))].GetLocation(), CS[Bone(TEXT("middle_01"))].GetLocation(), CS[Bone(TEXT("pinky_01"))].GetLocation());
+		Target = FTransform(Theirs * Mine.Inverse() * CS[H].GetRotation(), Wrist);
+	}
+
 	// Too far away? Push the shoulder forward, like a real person reaching (at most 12 cm).
 	const float Straight = (Upper + Lower) * 0.97f;
 	{
@@ -266,4 +279,33 @@ void UGRPlayerBody::Arm(bool bRight, const FGRGrip& Grip, TArray<FTransform>& Lo
 	const int32 Helper = Bone(TEXT("lowerarm_twist_01"));                       // a bone half way down the forearm, there for exactly this
 	if (Helper != INDEX_NONE) Turn(Ref, Local, CS, Helper, About(Fore, Wring * 0.3f) * CS[Helper].GetRotation());
 	Turn(Ref, Local, CS, H, Target.GetRotation());
+	if (Copy) CopyFingers(bRight, *Copy, Local, CS);
+}
+
+// Each of our finger joints points the same way as theirs.
+void UGRPlayerBody::CopyFingers(bool bRight, const USkinnedMeshComponent& From, TArray<FTransform>& Local, TArray<FTransform>& CS) const
+{
+	const FReferenceSkeleton& Ref = GetSkinnedAsset()->GetRefSkeleton();
+	const FTransform Me = GetComponentTransform();
+	for (const TCHAR* F : { TEXT("thumb"), TEXT("index"), TEXT("middle"), TEXT("ring"), TEXT("pinky") })
+	{
+		FName N[3];
+		int32 I[3];
+		bool bAll = true;
+		for (int32 k = 0; k < 3; ++k)
+		{
+			N[k] = FName(*FString::Printf(TEXT("%s_0%d_%s"), F, k + 1, bRight ? TEXT("r") : TEXT("l")));
+			I[k] = Ref.FindBoneIndex(N[k]);
+			bAll &= I[k] != INDEX_NONE && From.GetBoneIndex(N[k]) != INDEX_NONE;
+		}
+		if (!bAll) continue;
+		for (int32 k = 0; k < 2; ++k)
+		{
+			const FVector Way = Me.InverseTransformVectorNoScale(From.GetSocketLocation(N[k + 1]) - From.GetSocketLocation(N[k]));
+			Aim(Ref, Local, CS, I[k], CS[I[k + 1]].GetLocation(), CS[I[k]].GetLocation() + Way);
+		}
+		// The fingertip has no next joint to point at, so it bends as much as the joint before it just did.
+		Local[I[2]].SetRotation(FQuat::Slerp(FQuat::Identity, Local[I[1]].GetRotation(), 0.8f));
+	}
+	Fill(Ref, Local, CS);
 }

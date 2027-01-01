@@ -288,6 +288,7 @@ private:
 	bool UsingArms() const;
 	void PlayArms(FName Anim, bool bLoop, bool bAlsoGun = true);
 	void UpdateArms(float Dt, const FVector& LocDelta, const FRotator& TurnDelta);
+	void HandsToPerson(float Dt);  // guns: your body's hands follow the gun's own (unseen) hands
 	void UpdateHands(float Dt);   // place the hands on the weapon (and do the reload / bolt choreography)
 	void VRReload();              // the manual VR reload (headset only)
 

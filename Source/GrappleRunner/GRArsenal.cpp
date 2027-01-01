@@ -1294,9 +1294,9 @@ void AGRArsenal::UpdateHands(float Dt)
 			Grips[Side].bHold = true;
 			Grips[Side].Handle = FTransform(Frame, Blade->GetComponentLocation() + Frame.GetAxisX() * GripSlide);
 		}
-		R->PosePerson(Grips[0], Grips[1], bBlades, Dt);
 		if (bBlades)
 		{
+			R->PosePerson(Grips[0], Grips[1], true, Dt);
 			for (USkinnedMeshComponent* Old : TArray<USkinnedMeshComponent*>{ HandR.Get(), HandL.Get(), HandLM.Get(), BladeArms.Get(), BladeGloves.Get() })
 			{
 				if (Old) { Old->SetHiddenInGame(true); }     // never two pairs of hands
@@ -2292,6 +2292,44 @@ void AGRArsenal::CutWithBlades(float Dt)
 // =====================================================================================
 //  Tick: every frame
 // =====================================================================================
+// Anything but the blades: your body's hands copy the gun's own hands, which are still there but no longer drawn.
+void AGRArsenal::HandsToPerson(float Dt)
+{
+	AGrappleRig* R = Rig.Get();
+	if (!R || !R->GetPerson()) return;
+	const FGRWeapon* W = Held();
+	if (W && W->Kind == EGRWeaponKind::Swords && RightMesh && RightMesh->IsVisible()) return;      // the blades have been done already
+	FGRGrip Grips[2];
+	auto Follow = [&Grips](int32 Side, USkeletalMeshComponent* Hand)
+	{
+		const FName Wrist(Side ? TEXT("hand_r") : TEXT("hand_l")), Knuckle(Side ? TEXT("middle_01_r") : TEXT("middle_01_l"));
+		if (!Hand || Hand->GetBoneIndex(Wrist) == INDEX_NONE || Hand->GetBoneIndex(Knuckle) == INDEX_NONE) return;
+		Hand->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;   // it must keep moving, drawn or not
+		if (Hand->bRenderInMainPass)
+		{
+			Hand->SetRenderInMainPass(false);
+			Hand->SetRenderInDepthPass(false);
+			Hand->SetCastShadow(false);
+		}
+		if (!Hand->bHiddenInGame) Grips[Side].Copy = Hand;
+	};
+	if (!R->IsUsingVR())
+	{
+		if (UsingArms())
+		{
+			Follow(0, Arms);
+			Follow(1, Arms);
+			if (Gloves && Gloves->bRenderInMainPass) { Gloves->SetRenderInMainPass(false); Gloves->SetRenderInDepthPass(false); Gloves->SetCastShadow(false); }
+		}
+		else
+		{
+			Follow(0, HandL);
+			Follow(1, HandR);
+		}
+	}
+	R->PosePerson(Grips[0], Grips[1], true, Dt);
+}
+
 void AGRArsenal::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -2328,6 +2366,7 @@ void AGRArsenal::Tick(float DeltaSeconds)
 
 	Animate(DeltaSeconds);
 	UpdateHands(DeltaSeconds);
+	HandsToPerson(DeltaSeconds);
 	CutWithBlades(DeltaSeconds);   // the blades slice whatever they pass through
 	VRReload();
 	UpdateEffects(DeltaSeconds);
