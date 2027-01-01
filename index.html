@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Grapple Runner</title><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#cfd6e2;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+canvas{position:fixed;inset:0;display:block}
+#ui{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:18px;padding:clamp(20px,5vw,64px);background:linear-gradient(to top,rgba(8,12,22,.82),rgba(8,12,22,.25) 46%,transparent 70%)}
+h1{margin:0;font-size:clamp(44px,10vw,112px);line-height:.9;letter-spacing:-.03em;font-weight:800}
+#go{align-self:flex-start;min-height:72px;padding:0 44px;border:0;border-radius:14px;background:#ffa21f;color:#14100a;font:800 28px/1 inherit;font-family:inherit;cursor:pointer}#go:hover,#go:focus-visible{background:#ffc15c;outline:3px solid #fff}
+#say{margin:0;font-size:20px;max-width:34em;line-height:1.4}#load{width:min(420px,80vw);height:8px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden}#bar{height:100%;width:0;background:#ffa21f;transition:width .2s}
+#hud{position:fixed;left:20px;top:16px;font-weight:700;font-size:20px;text-shadow:0 1px 6px rgba(0,0,0,.6);white-space:pre}.in #ui{display:none}[hidden]{display:none!important}
+</style></head><body><div id="hud"></div><div id="ui"><h1>Grapple Runner</h1><div id="load"><div id="bar"></div></div><button id="go" hidden>Enter VR</button><p id="say">Loading the rocks…</p></div><script type="module" src="game.js?v=1798827558"></script></body></html>
