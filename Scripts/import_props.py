@@ -167,4 +167,10 @@ if c and n and k:
     way = sum_("Multiply", sum_("Subtract", k, num_(.5, 1200), -700, 1200, "B"), num_(3., 1300), -560, 1200); way = one("Saturate", sum_("Subtract", sum_("Multiply", way, sd_, -430, 1200), num_(.06, 1400), -300, 1200), -180, 1200)      # only the chosen side
     blue = node(sm_, "Constant3Vector", -180, 1400, constant=unreal.LinearColor(.06, .42, 1., 1)); out(sum_("Multiply", sum_("Multiply", near_, way, -60, 1000), blue, 60, 1000), "", P.MP_EMISSIVE_COLOR)
 [sm_.set_editor_property(q, True) for q in ("used_with_skeletal_mesh", "used_with_morph_targets", "two_sided")]; finish(sm_); moving(s + "SK_Cenote_bell_shrimp.fbx", BS, "SK_Cenote_bell_shrimp", sm_)
-[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX, BS)]; log("finished")
+# the Feather-gill serpentfish: WaveA and WaveB make it breathe. Its beads of air are a model of their own, moved by the same two shapes, so the game can hide them after a player has taken a breath
+FG = "/Game/GrappleRunner/Animals/FeatherGill"; s = SRC + "Feather_gill/"; fm = fresh(FG, "M_Feather_gill"); c, n, k = (picture(fm, s, FG, "Feather_gill_" + w, w, y) for w, y in (("Color", 0), ("Normal", 300), ("Mask", 600)))
+if c and n and k: out(c, "RGB", P.MP_BASE_COLOR); out(n, "RGB", P.MP_NORMAL); out(k, "R", P.MP_ROUGHNESS)
+am_ = fresh(FG, "M_Air_bead"); am_.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE); am_.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT); rim = node(am_, "Fresnel", -600, 0, exponent=2.2, base_reflect_fraction=.06); tint = node(am_, "Constant3Vector", -600, 200, constant=unreal.LinearColor(.45, .80, .85, 1)); mu_ = node(am_, "Multiply", -350, 0); wire(rim, "", mu_, "A"); wire(tint, "", mu_, "B"); out(mu_, "", P.MP_EMISSIVE_COLOR)      # bright at the edge, clear in the middle
+for q_, two in ((fm, True), (am_, False)): [q_.set_editor_property(w, True) for w in ("used_with_skeletal_mesh", "used_with_morph_targets")]; q_.set_editor_property("two_sided", two); finish(q_)
+moving(s + "SK_Feather_gill.fbx", FG, "SK_Feather_gill", fm); moving(s + "SK_Feather_gill_air.fbx", FG, "SK_Feather_gill_air", am_)
+[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX, BS, FG)]; log("finished")
