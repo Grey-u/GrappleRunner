@@ -135,4 +135,9 @@ lm = painted(s, RS, "Laid_leaves"); lm.set_editor_property("two_sided", True); f
 DA = "/Game/GrappleRunner/Plants/Drowned_ahuehuete"; s = SRC + "Drowned_ahuehuete/"; lowm = painted(s, DA, "Ahuehuete_low")
 still(s + "SM_Ahuehuete.fbx", DA, "SM_Ahuehuete", lowm, {"BarkLow": lowm, "BarkTop": painted(s, DA, "Ahuehuete_top"), "BarkRaft": painted(s, DA, "Ahuehuete_raft"), "LeafCards": leaves(s, DA, "Ahuehuete"), "LichenGlow": au}, solid=True)
 hm = painted(s, DA, "Hyacinth"); hm.set_editor_property("two_sided", True); finish(hm); [still(s + "SM_Hyacinth_%s.fbx" % k, DA, "SM_Hyacinth_" + k, hm) for k in "ABCDE"]; still(s + "SM_Canoe.fbx", DA, "SM_Canoe", painted(s, DA, "Canoe"), solid=True)
-[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA)]; log("finished")
+# the Cacao of the deep: ropes and leaves with two sways (SwayX, SwayY, each -1 to 1), four single pods, and the cave wall. places.json says where the 38 pods hang and how far each moves per unit of sway
+# NOT made here: the moving water light on the wall (a light function or an animated glow in the wall material)
+CD = "/Game/GrappleRunner/Plants/Cacao_of_the_deep"; s = SRC + "Cacao_of_the_deep/"; rm, lm2 = painted(s, CD, "Cacao_ropes"), painted(s, CD, "Cacao_leaves")
+for m in (rm, lm2): [m.set_editor_property(k, True) for k in ("used_with_skeletal_mesh", "used_with_morph_targets")]; m.set_editor_property("two_sided", m == lm2); finish(m)
+moving(s + "SK_Cacao_ropes.fbx", CD, "SK_Cacao_ropes", rm, {"CacaoLeaves": lm2}); pm = painted(s, CD, "Cacao_pod"); pm.set_editor_property("two_sided", True); finish(pm); [still(s + "SM_Cacao_pod_%s.fbx" % k, CD, "SM_Cacao_pod_" + k, pm) for k in ("Unripe", "Half", "Ripe", "Open")]; still(s + "SM_Sinkhole_wall.fbx", CD, "SM_Sinkhole_wall", painted(s, CD, "Sinkhole_wall"), solid=True)
+[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD)]; log("finished")

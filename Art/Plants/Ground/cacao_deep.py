@@ -53,11 +53,15 @@ def fibre():
         if n.type == "TEX_NOISE": n.inputs["Scale"].default_value *= 5
         if n.type == "MAPPING": n.inputs["Scale"].default_value = (1, 1, .12)
     return m
+SWAY = (("SwayX", (.22, .03, 0), 1), ("SwayY", (.05, .13, .01), 2))
+def sway(v, d):
+    """How far each point moves: nothing at the rim, most near the water. Used by the light version too, so both move the same."""
+    t = np.clip((7.9 - v[:, 2]) / 7.9, 0, 1.05) ** 1.6; return A(d) * (t * (v[:, 1] < 3.6) * (.75 + .35 * .55 * np.sin(v[:, 0] * 1.7)))[:, None]
 def swaying(name, v, f, c, m, ro=None):
     """Hanging things swing a little: nothing at the rim, most near the water. Two slow movements that never quite line up."""
-    o = add(name, v, f, m, np.clip(c, 0, 1), dict(Ro=ro) if ro is not None else None); t = np.clip((7.9 - v[:, 2]) / 7.9, 0, 1.05) ** 1.6; hang = v[:, 1] < 3.6; o.shape_key_add(name="Rest")
-    for nm, d, n_ in (("SwayX", (.22, .03, 0), 1), ("SwayY", (.05, .13, .01), 2)):
-        k = o.shape_key_add(name=nm); k.slider_min = -1; ph = .55 * np.sin(v[:, 0] * 1.7); k.data.foreach_set("co", (v + A(d) * (t * hang * (.75 + .35 * ph))[:, None]).astype(np.float32).ravel())
+    o = add(name, v, f, m, np.clip(c, 0, 1), dict(Ro=ro) if ro is not None else None); o.shape_key_add(name="Rest")
+    for nm, d, n_ in SWAY:
+        k = o.shape_key_add(name=nm); k.slider_min = -1; k.data.foreach_set("co", (v + sway(v, d)).astype(np.float32).ravel())
         for fr in range(1, 242, 15): k.value = np.sin((fr - 1) / 240 * 2 * np.pi * n_ + n_); k.keyframe_insert("value", frame=fr)
     return o
 if __name__ == "__main__":
