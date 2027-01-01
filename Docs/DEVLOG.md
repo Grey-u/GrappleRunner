@@ -615,3 +615,9 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Went wrong:** close up, the cut end of the beam looked like corrugated card. Growth rings are colour far more than they are bumps, so I made the bumps a third of the size.
 - **Drumbeetle:** a Goliath beetle on elephant legs, 6 m long, with a drum for a back. Three rounds against photos. The first eye sat on a stalk like a frog's, the first drum skin looked like planks, and the shoulder plates looked like leather armour. It walks three legs at a time, like a real beetle.
 - **Light versions** of the ring, bell, kettle and fig. Learned: automatic simplifying eats the edges of round flat things (the kettle's lid came out square), so those keep some of their own rings and spokes instead.
+
+## 1 January 2027, night: an armadillo that turns into a wheel of knives
+- **Built:** the Knife-back armadillo. Hexagon scales on the two shields, long two-coloured triangles on the nine bands (copied from a photo), and 200-odd knapped obsidian blades.
+- **How the curl works:** the back is one line of fixed length that can be bent. Each band is told where it belongs on that line, so when the line bends into a circle the bands slide over each other and never stretch. That is how a real one does it.
+- **Went wrong:** the head lost its snout for a whole round. I had handed Blender triangles written as squares with one corner repeated, and it quietly throws those away.
+- **Light Drumbeetle:** its legs were moved by helpers that find the ground, and Unreal can't read those, so the walk is now written down bone by bone for each frame.

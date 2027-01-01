@@ -68,7 +68,9 @@ Tick each one off here. One at a time, photos first, judged outdoors, honest abo
 - [x] 5i. `GRHookPoints.h/.cpp`: the ring or bell swings and sounds when a hook lands. Written, NOT compiled, NOT run
 - [x] 5j. Light versions (`Art/light_props.py`): mooring ring (3,600 triangles + gold lichen), bell (6,200 + lichen), camp kettle (10,100 + 52 flame cards), Honeyguard fig (37,400 + 8,700 leaves + 134 bees). Checked by importing back into Blender. Import: `Scripts/import_props.py`, written, NOT run
 - [x] 5k. **Drumbeetle** (floor 2, mount): `Art/Creatures/Drumbeetle/drumbeetle.py`. Goliath beetle + forest elephant, 6 m. Walks in a 48-frame loop and the drum skin jumps on every step. Waiting for Grey. No light version yet
-- [ ] 5l. Next: light Drumbeetle; then the next floor 1 to 10 species that suits hard surfaces (Knife-back armadillo floor 4, Copal ant queen floor 4, Reading spider floor 3) or plants (Vanilla noose floor 3, Drowned ahuehuete floor 4)
+- [x] 5l. Light Drumbeetle (`Art/light_drumbeetle.py`): 37,400 triangles + bristles, 20 bones, baked 48-frame walk, shape "Boom". Checked by importing back into Blender, mid-walk. Import added to `Scripts/import_props.py`: written, NOT run
+- [x] 5m. **Knife-back armadillo** (floors 4 and 8): `Art/Creatures/KnifebackArmadillo/knifeback.py`. Trots (frames 1-48), snaps into a ball (49-64), rolls two turns (65-128). Waiting for Grey. No light version yet
+- [ ] 5n. Next: light Knife-back; then Vanilla noose (floor 3), Copal ant queen (floor 4), Reading spider (floor 3)
 - Known faults: a few grass blades poke through the kettle's flat stone and bark page. No reference photo was opened for the bell or the timber (the photo site was limiting me); the ring, plate rust and pot were built from photos
 - [ ] 6. Copy everything to the PC, morning summary
 

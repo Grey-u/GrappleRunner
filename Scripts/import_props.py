@@ -9,7 +9,8 @@
 #   Kettle: one still model, plus its flames as see-through cards that glow without lighting the room.
 #   Honeyguard fig: trunk + leaves, and the bees as one small model whose material makes them hover.
 #   The gold lichen has its own glowing material, M_GoldLichen: gold always means "you can hook this".
-#  IT ONLY ADDS: /Game/GrappleRunner/Props and /Game/GrappleRunner/Plants/Honeyguard_fig.
+#   Drumbeetle: bones, a walk, and the drum skin's "Boom" shape.
+#  IT ONLY ADDS: /Game/GrappleRunner/Props, /Plants/Honeyguard_fig and /Animals/Drumbeetle.
 #  STATUS: written on 31 Dec 2026, NOT yet run in Unreal.
 # =====================================================================================
 import unreal, os
@@ -96,6 +97,17 @@ def still(fbx, folder, name, body, by_slot=None, solid=False, lighter=True):
         except Exception as e: log("lighter copies not made for %s: %s" % (name, e))
     eal.save_loaded_asset(sm); log("%s in, slots: %s" % (name, ", ".join(sm.get_material(i).get_name() for i in range(len(sm.static_materials))))); return sm
 
+def moving(fbx, folder, name, mat, by_slot=None):
+    """A model with bones, a walk and extra shapes. The list of slots Unreal hands over is a COPY, so a new list is built and set whole."""
+    ui = unreal.FbxImportUI(); ui.import_mesh, ui.import_as_skeletal, ui.import_animations, ui.import_materials, ui.import_textures, ui.create_physics_asset = True, True, True, False, False, True; ui.mesh_type_to_import = unreal.FBXImportType.FBXIT_SKELETAL_MESH; ui.skeletal_mesh_import_data.set_editor_property("import_morph_targets", True); sk = bring(fbx, folder, name, ui)
+    if not isinstance(sk, unreal.SkeletalMesh): log(name + " did not come in as a model with bones"); return None
+    new = []
+    for s in sk.get_editor_property("materials"): slot = str(s.get_editor_property("material_slot_name")); new.append(unreal.SkeletalMaterial(material_interface=(by_slot or {}).get(slot, mat), material_slot_name=slot))
+    sk.set_editor_property("materials", new); eal.save_loaded_asset(sk); log(name + " in, slots: " + ", ".join(q.get_editor_property("material_interface").get_name() for q in sk.get_editor_property("materials"))); return sk
+
+def plain(folder, name, colour, rough):
+    m = fresh(folder, name); m.set_editor_property("two_sided", True); m.set_editor_property("used_with_skeletal_mesh", True); out(node(m, "Constant3Vector", -400, 0, constant=unreal.LinearColor(*colour, 1)), "", P.MP_BASE_COLOR); out(node(m, "Constant", -400, 200, r=rough), "", P.MP_ROUGHNESS); return finish(m)
+
 PR, HF = "/Game/GrappleRunner/Props", "/Game/GrappleRunner/Plants/Honeyguard_fig"
 au = gold(PR)
 for n in ("Mooring_ring", "Bell_beam"):
@@ -103,4 +115,6 @@ for n in ("Mooring_ring", "Bell_beam"):
     for part in ("Fixed", "Moving"): k = n + "_" + part; still(s + "SM_%s.fbx" % k, f, "SM_" + k, painted(s, f, k), {"LichenGlow": au}, solid=part == "Fixed")
 s, f = SRC + "Camp_kettle/", PR + "/Camp_kettle"; still(s + "SM_Camp_kettle.fbx", f, "SM_Camp_kettle", painted(s, f, "Camp_kettle", embers=True), solid=True); still(s + "SM_Camp_kettle_Flames.fbx", f, "SM_Camp_kettle_Flames", flame(s, f), lighter=False)
 s = SRC + "Honeyguard_fig/"; still(s + "SM_Honeyguard_fig.fbx", HF, "SM_Honeyguard_fig", painted(s, HF, "Honeyguard_fig"), {"LeafCards": leaves(s, HF, "Honeyguard_fig")}, solid=False); still(s + "SM_Honeyguard_bees.fbx", HF, "SM_Honeyguard_bees", bees(HF), lighter=False)
-[eal.save_directory(d) for d in (PR, HF)]; log("finished")
+# the Drumbeetle: walk loop of 48 frames, shape "Boom" pushes the drum skin down (see boom.txt beside the FBX for how far on each frame)
+AN = "/Game/GrappleRunner/Animals/Drumbeetle"; s = SRC + "Drumbeetle/"; dm = painted(s, AN, "Drumbeetle"); dm.set_editor_property("used_with_skeletal_mesh", True); dm.set_editor_property("used_with_morph_targets", True); dm.set_editor_property("two_sided", True); finish(dm); moving(s + "SK_Drumbeetle.fbx", AN, "SK_Drumbeetle", dm, {"Bristle": plain(AN, "M_Bristle", (.46, .26, .075), .5)})
+[eal.save_directory(d) for d in (PR, HF, AN)]; log("finished")
