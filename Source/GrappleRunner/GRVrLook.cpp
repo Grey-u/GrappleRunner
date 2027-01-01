@@ -12,7 +12,15 @@
 #include "EngineUtils.h"               // TActorIterator: go through every actor of one type
 #include "GrappleRig.h"
 #include "HAL/IConsoleManager.h"       // Unreal's settings, by name
-#include "TimerManager.h"              // "do this in 20 seconds"
+#include "Camera/PlayerCameraManager.h"
+#include "Containers/Ticker.h"         // "do this in 20 seconds"
+#include "Engine/GameViewportClient.h"
+#include "GRPortalGate.h"
+#include "HAL/PlatformMemory.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "UObject/UObjectIterator.h"   // go through everything that is loaded
 
 namespace GRVrLook
 {
@@ -69,20 +77,101 @@ namespace GRVrLook
 static FAutoConsoleCommand GRVrLookCmd(TEXT("gr.VrLook"), TEXT("gr.VrLook 1: the cheaper look used in the headset. 0: the full look"),
 	FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& A) { GRVrLook::Set(A.Num() == 0 || FCString::Atoi(*A[0]) != 0); }));
 
-// gr.VrTest [1 or 0]: speed test. Cheap look on (1) or off (0), the autopilot flies, and Unreal's recorder runs from 20 seconds
-// in for 1500 frames, noting how long the graphics card spends on each step. Then the game closes itself.
-// Used by Scripts/VR_Speed_Test.bat, which also makes the game draw for two eyes without a headset.
-static FAutoConsoleCommandWithWorldAndArgs GRVrTestCmd(TEXT("gr.VrTest"), TEXT("gr.VrTest 1: two-eyed speed test with the cheap look, then quit"),
-	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& A, UWorld* World)
+// =====================================================================================
+//  SELF-TESTS: the game plays itself, writes down how it went, and closes. Used by Scripts/Night_Run.bat.
+//    gr.VrTest 1        cheap look (0 = full look), 1500 frames measured. The autopilot flies, or stands still in the load-in area
+//    gr.Soak 20         plays for 20 minutes and logs speed, memory and distance every 30 seconds
+//    gr.PortalTest      stands you in front of the portal and walks you through it
+// =====================================================================================
+namespace GRSelfTest
+{
+	// Do something after a number of seconds. Unlike a normal timer this keeps going when a new level opens.
+	static void After(float Seconds, TFunction<void()> What)
 	{
-		if (!World || !World->IsGameWorld()) return;
-		GRVrLook::Set(A.Num() == 0 || FCString::Atoi(*A[0]) != 0);
-		FTimerHandle Go, Rec, Bye;
-		World->GetTimerManager().SetTimer(Go, FTimerDelegate::CreateLambda([World]()
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([What](float) { What(); return false; }), Seconds);
+	}
+	static UWorld* Level() { return GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr; }
+	static void Say(const TCHAR* Command) { if (UWorld* W = Level()) GEngine->Exec(W, Command); }
+	static void Fly() { if (UWorld* W = Level()) for (TActorIterator<AGrappleRig> It(W); It; ++It) It->SetAutoPilot(true); }
+
+	// Write down everything from Content that is loaded right now (for the standalone game's list, GRCookList.h).
+	static void NoteLoaded()
+	{
+		TSet<FString> Names;
+		for (TObjectIterator<UObject> It; It; ++It)
 		{
-			if (GEngine) GEngine->Exec(World, TEXT("r.GPUCsvStatsEnabled 1"));
-			for (TActorIterator<AGrappleRig> It(World); It; ++It) It->SetAutoPilot(true);
-		}), 5.f, false);
-		World->GetTimerManager().SetTimer(Rec, FTimerDelegate::CreateLambda([World]() { if (GEngine) GEngine->Exec(World, TEXT("csvprofile frames=1500")); }), 20.f, false);
-		World->GetTimerManager().SetTimer(Bye, FTimerDelegate::CreateLambda([World]() { if (GEngine) GEngine->Exec(World, TEXT("quit")); }), 70.f, false);
+			if (It->IsAsset() && It->GetPathName().StartsWith(TEXT("/Game/")) && !It->GetPathName().Contains(TEXT("/Maps/"))) Names.Add(It->GetPathName());
+		}
+		FString Old;
+		const FString File = FPaths::ProjectSavedDir() / TEXT("Tests/loaded.txt");
+		FFileHelper::LoadFileToString(Old, *File);
+		TArray<FString> Lines;
+		Old.ParseIntoArrayLines(Lines);
+		Names.Append(Lines);
+		FFileHelper::SaveStringToFile(FString::Join(Names.Array(), TEXT("\n")), *File);
+		UE_LOG(LogTemp, Display, TEXT("SELFTEST %d loaded things noted"), Names.Num());
+	}
+	static void Finish() { UE_LOG(LogTemp, Display, TEXT("SELFTEST finished")); Say(TEXT("quit")); }
+
+	static double SoakEnd = 0.0;
+	static int32 SoakFrames = 0;
+	static float SoakTime = 0.f, SoakWorst = 0.f;
+}
+
+static FAutoConsoleCommand GRVrTestCmd(TEXT("gr.VrTest"), TEXT("gr.VrTest 1: two-eyed speed test with the cheap look, then quit"),
+	FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& A)
+	{
+		using namespace GRSelfTest;
+		GRVrLook::Set(A.Num() == 0 || FCString::Atoi(*A[0]) != 0);
+		After(5.f, []() { Say(TEXT("r.GPUCsvStatsEnabled 1")); if (Level() && !Level()->GetMapName().Contains(TEXT("Hub"))) Fly(); });
+		After(20.f, []() { Say(TEXT("csvprofile frames=1500")); });
+		After(68.f, []() { NoteLoaded(); });
+		After(72.f, []() { Finish(); });
+	}));
+
+static FAutoConsoleCommand GRSoakCmd(TEXT("gr.Soak"), TEXT("gr.Soak 20: play by itself for 20 minutes, writing down how it goes, then quit"),
+	FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& A)
+	{
+		using namespace GRSelfTest;
+		SoakEnd = FPlatformTime::Seconds() + 60.0 * (A.Num() ? FCString::Atof(*A[0]) : 20.0);
+		After(6.f, []() { Fly(); });
+		// Every frame: add up the time. Every 30 seconds: write a line, and wake the autopilot if the level restarted.
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float Dt)
+		{
+			++SoakFrames; SoakTime += Dt; SoakWorst = FMath::Max(SoakWorst, Dt);
+			if (SoakTime >= 30.f)
+			{
+				float X = 0.f; int32 Falls = 0, Actors = 0;
+				if (UWorld* W = Level())
+				{
+					Actors = W->GetActorCount();
+					for (TActorIterator<AGrappleRig> It(W); It; ++It) Falls = It->GetFalls();
+					if (const APlayerCameraManager* Head = UGameplayStatics::GetPlayerCameraManager(W, 0)) X = static_cast<float>(Head->GetCameraLocation().X / 100.0);
+				}
+				UE_LOG(LogTemp, Display, TEXT("SOAK %.1f ms a frame, worst %.0f ms, memory %.0f MB, actors %d, distance %.0f m, falls %d"), 1000.f * SoakTime / SoakFrames, 1000.f * SoakWorst,
+					FPlatformMemory::GetStats().UsedPhysical / 1048576.0, Actors, X, Falls);
+				SoakFrames = 0; SoakTime = 0.f; SoakWorst = 0.f;
+				if (FPlatformTime::Seconds() > SoakEnd) { Finish(); return false; }
+			}
+			return true;
+		}));
+	}));
+
+static FAutoConsoleCommand GRPortalTestCmd(TEXT("gr.PortalTest"), TEXT("gr.PortalTest: walks you through the portal"),
+	FConsoleCommandDelegate::CreateLambda([]()
+	{
+		using namespace GRSelfTest;
+		After(8.f, []()
+		{
+			UWorld* W = Level();
+			UGRPortalGate* Gate = W ? W->GetSubsystem<UGRPortalGate>() : nullptr;
+			if (!Gate || !Gate->HasGate()) { UE_LOG(LogTemp, Display, TEXT("PORTAL TEST: no portal in this level")); return; }
+			const FVector Side = Gate->GetFacing() * (Gate->GetFacing().X > 0 ? -1.0 : 1.0);      // the side the arrival points are on
+			int32 Rigs = 0;
+			for (TActorIterator<AGrappleRig> It(W); It; ++It, ++Rigs) It->PutBodyAt(Gate->GetMiddle() + Side * 700.0, -Side * 900.0);
+			UE_LOG(LogTemp, Display, TEXT("PORTAL TEST: thrown at the portal, %d rig(s)"), Rigs);
+		});
+		After(14.f, []() { UE_LOG(LogTemp, Display, TEXT("PORTAL TEST: now in %s"), Level() ? *Level()->GetMapName() : TEXT("nothing")); });
+		After(30.f, []() { NoteLoaded(); });
+		After(34.f, []() { Finish(); });
 	}));

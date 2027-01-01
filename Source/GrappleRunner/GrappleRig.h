@@ -378,6 +378,7 @@ public:
 	FVector GetBodyVelocity() const { return Velocity; }
 	// AUTOPILOT (for filming and for testing the route): picks rocks ahead, aims, fires, lets go.
 	// Console: gr.Auto 1 to start, gr.Auto 0 to stop. Desktop only.
+	void PutBodyAt(const FVector& Feet, const FVector& Push) { ReleaseHook(0); ReleaseHook(1); BodyPos = Feet; Velocity = Push; bGrounded = false; }   // for tests: stand here, moving like this
 	void SetAutoPilot(bool bOn) { bAutoPilot = bOn; bTestPlayer = false; }
 	// gr.Auto 2: a clumsy pretend PLAYER for testing. It only presses keys, aims a bit wrong and
 	// hangs on too long. No help from the jets, so it shows what the swing itself does.
