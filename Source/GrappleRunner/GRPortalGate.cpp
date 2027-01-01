@@ -5,6 +5,7 @@
 
 #include "Camera/PlayerCameraManager.h"        // where the player's head is, and the fade
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"                       // TActorIterator: go through every actor of one type
@@ -27,6 +28,15 @@ void UGRPortalGate::OnWorldBeginPlay(UWorld& World)
 		Facing = Disc->GetUpVector();                                        // a flat plane's "up" is the way it faces
 		Radius = static_cast<float>(Disc->Bounds.BoxExtent.GetMax());
 		UE_LOG(LogTemp, Display, TEXT("PORTAL found at (%.0f, %.0f, %.0f) m, %.0f m across, leads to %s"), Middle.X / 100, Middle.Y / 100, Middle.Z / 100, Radius / 50, *NextLevel.ToString());
+	}
+	// You have to be able to fly THROUGH it. The disc was solid, so you slid off it like a window (1 Jan). The same goes for
+	// any other upright sheet of light or mist near it: flat as paper, more than 2 m wide, and not lying down like a floor.
+	for (TActorIterator<AStaticMeshActor> It(&World); It && bFound; ++It)
+	{
+		UStaticMeshComponent* Sheet = It->GetStaticMeshComponent();
+		if (!Sheet || !Sheet->GetStaticMesh() || FVector::Dist(Sheet->Bounds.Origin, Middle) > Radius * 2.0) continue;
+		const FVector Half = Sheet->GetStaticMesh()->GetBounds().BoxExtent * Sheet->GetComponentScale().GetAbs();
+		if (Half.GetMin() < 1.0 && Half.GetMax() > 100.0 && FMath::Abs(Sheet->GetUpVector().Z) < 0.7) Sheet->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	}
 	// The load-in area was built without the grapple gear in it, so you could only stand there. If this level has a
 	// portal but no gear, add it: the same hooks, harness and blades as in the run.

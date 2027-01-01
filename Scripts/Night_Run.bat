@@ -6,7 +6,7 @@ rem   1. builds the game
 rem   2. plays every line of Scripts\night_tests.txt by itself:  level, then what to do
 rem   3. lists everything the game loads by name
 rem   4. makes the standalone game in Saved\StagedBuilds\Windows - 30 to 90 minutes
-rem   5. runs that game: a short test of each level, then 20 minutes without stopping
+rem   5. runs that game: a short test of each level, then 5 minutes without stopping (longer: Tools\0d_Long_Run_Test.bat)
 rem ===========================================================================
 setlocal enabledelayedexpansion
 cd /d "%~dp0.."
@@ -45,12 +45,19 @@ echo !TIME! EDITOR BUILD>> %LOG%
 call "%ENGINE%\Build\BatchFiles\Build.bat" GrappleRunnerEditor Win64 Development -Project=%PROJ% -WaitMutex > Saved\rebuild_log.txt 2>&1
 echo !TIME! LIST>> %LOG%
 "%ENGINE%\Binaries\Win64\UnrealEditor-Cmd.exe" %PROJ% -run=pythonscript -script="%CD%\Scripts\make_cook_list.py" -unattended -nosplash -log=NightList.log > nul 2>&1
-echo !TIME! PACKAGE>> %LOG%
-call "%ENGINE%\Build\BatchFiles\RunUAT.bat" BuildCookRun -project=%PROJ% -noP4 -platform=Win64 -clientconfig=Development -build -cook -stage -pak -iostore -compressed -prereqs -nodebuginfo -unattended -utf8output > Saved\Tests\package_log.txt 2>&1
-if errorlevel 1 (
-  echo !TIME! PACKAGE FAILED>> %LOG%
-  exit /b 1
-)
+rem Big textures can use up the memory. Finished ones are remembered, so if it stops we simply start again, up to 6 times.
+rem corelimit: how many jobs at once. Fewer = slower, but needs less memory.
+set TRY=0
+:again
+set /a TRY+=1
+echo !TIME! PACKAGE try !TRY!>> %LOG%
+call "%ENGINE%\Build\BatchFiles\RunUAT.bat" BuildCookRun -project=%PROJ% -noP4 -platform=Win64 -clientconfig=Development -build -cook -iterate -stage -pak -iostore -compressed -prereqs -nodebuginfo -unattended -utf8output -AdditionalCookerOptions="-corelimit=4" > Saved\Tests\package_log.txt 2>&1
+if not errorlevel 1 goto packed
+copy /y Saved\Tests\package_log.txt Saved\Tests\package_log_try!TRY!.txt > nul
+if !TRY! LSS 6 goto again
+echo !TIME! PACKAGE FAILED>> %LOG%
+exit /b 1
+:packed
 echo !TIME! PACKAGE OK>> %LOG%
 
 :run
@@ -60,6 +67,6 @@ start /wait "" %GAME% L_EndlessRun -nohmd -windowed -resx=1920 -resy=1080 -novsy
 echo !TIME! GAME portal>> %LOG%
 start /wait "" %GAME% L_Hub -nohmd -windowed -resx=1920 -resy=1080 -novsync -unattended -log=GamePortal.log -ExecCmds="gr.PortalTest"
 echo !TIME! GAME soak>> %LOG%
-start /wait "" %GAME% L_EndlessRun -nohmd -windowed -resx=1920 -resy=1080 -novsync -unattended -log=GameSoak.log -ExecCmds="gr.VrLook 1, gr.Soak 20"
+start /wait "" %GAME% L_EndlessRun -nohmd -windowed -resx=1920 -resy=1080 -novsync -unattended -log=GameSoak.log -ExecCmds="gr.VrLook 1, gr.Soak 5"
 echo !TIME! ALL DONE>> %LOG%
 exit /b 0

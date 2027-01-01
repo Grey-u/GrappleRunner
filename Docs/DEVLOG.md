@@ -6,6 +6,18 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 
 
 
+## 1 Jan 2027, overnight: a game you can double-click
+- **Asked for:** Grey was away until the next day and wanted the work to carry on.
+- **Built:** a standalone version that runs without Unreal, a portal that takes you from the load-in area into the run, and a test that plays hours of the game in minutes.
+- **Went wrong, in order:**
+  1. Packaging ran out of memory two thirds of the way. Fixed by doing fewer jobs at once. Finished pieces are kept, so it carried on from there.
+  2. The first 20-minute test never crashed, but the player had been stuck at a cave exit since second 80. A rock hung right outside, and the steering kept turning back into the tunnel. Shorter tests had missed it.
+  3. Adding the grapple gear to the load-in area also planted 703,000 clumps of grass there and halved its speed. That level now gets the gear and nothing else.
+  4. Without that extra code the portal disc turned out to be solid. The player slid off it like a window.
+  5. The autopilot "rescued" a player who was flying fine, only at very high frame rates. It compared one frame with the next. Now it looks at half a second.
+- **Learned:** "it didn't crash" isn't the same as "it works". The log has to say how far the player got.
+- **Result:** about 4.9 hours of autopilot play, 280 km, 0 falls. Not yet tried in a headset.
+
 ## 31 Dec 2026, evening: fast enough for VR
 - **Asked for:** Grey left the PC on and said keep working. The next step on the plan is the headset, so I checked the frame rate first.
 - **Found:** about 45 frames a second on a monitor, and 27 when drawn for two eyes. VR needs 72 to 90, and stuttering makes people sick.

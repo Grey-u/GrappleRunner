@@ -1,8 +1,22 @@
-# NOW (updated 31 Dec 2026)
+# NOW (updated 1 Jan 2027)
 
 Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grapple-runner-design-bible.md`. Full state: Claude Doc "Grapple Runner: what's in the game so far".
 
-## 31 Dec evening: ready for the headset. NEXT: GREY TRIES IT IN VR
+## 1 Jan, overnight: it runs without Unreal. NEXT: GREY TRIES IT IN VR
+- **Standalone game:** double-click `Saved/StagedBuilds/Windows/GrappleRunner.exe` (4 GB, no Unreal needed). To share it, zip the whole `Windows` folder. In it: the menu, `L_EndlessRun`, `L_Hub`. Not in it: the team modes, the avatar.
+- **Make it again:** close Unreal, then `Tools/0b_Make_Standalone_Game.bat`. `Tools/0e_Everything.bat` also measures the VR speed.
+- **Portal:** flying through the glowing disc in `L_Hub` takes you to the run. Tested in the standalone game.
+- **Load-in area:** has the grapple gear now and keeps its own look (`bKeepLevelLook` on the rig). 95 frames a second drawn for two eyes. The run: 90.
+- **Cave exits:** a rock could hang right outside one and trap you for good. Now loose rocks are cleared out of every tunnel's path, and the rope never turns back when you're nearly out.
+- **Tested with pretend players, far faster than real time** (`Tools/0d_Long_Run_Test.bat`, then `python Scripts/read_longrun.py`):
+  - autopilot, 60 to 200 frames a second: about 4.9 hours of play, 280 km, 0 falls, wedged 5 times (it frees itself)
+  - clumsy player: 2.5 hours, 11 falls, never stuck for good
+  - standalone game, 20 minutes in real time: 19.6 km, no crash, memory steady at 2.4 GB
+- **Known:** now and then the autopilot wedges beside the Twist cave. You start in the load-in area facing the middle, with the portal behind you.
+- **Not tested:** a real headset, a real person, hand aiming, vibration.
+- **Don't copy whole files from this repo to the PC's Source:** the PC has the 28 Dec versions plus the swing work. The enemies, gas plants and hook points here have never been compiled.
+
+## 31 Dec evening: ready for the headset
 - **Speed, drawn for two eyes** (4128 x 2208, autopilot flying, no headset): 27 frames a second -> 94. VR needs 72 to 90. The headset itself adds a little work, so expect slightly less.
 - **How:** `GRVrLook.cpp` swaps the expensive effects for cheaper ones when a headset is on, and puts them back afterwards. The monitor keeps the full look (about 35 to 45 a second).
 - **See it on the monitor:** console `gr.VrLook 1` (on), `gr.VrLook 0` (off).
