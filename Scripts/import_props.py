@@ -187,4 +187,15 @@ for nm in ("Loomstalk_clump", "Loomstalk_snap"):
     if nm.endswith("snap"): [m.set_editor_property(w, True) for w in ("used_with_skeletal_mesh", "used_with_morph_targets")]
     LMM[nm] = finish(m)
 ls = corner_colour(LM, "M_LoomSilk"); ls.set_editor_property("used_with_morph_targets", True); finish(ls); still(s + "SM_Loomstalk_clump.fbx", LM, "SM_Loomstalk_clump", LMM["Loomstalk_clump"]); still(s + "SM_Loomstalk_hank.fbx", LM, "SM_Loomstalk_hank", ls); moving(s + "SK_Loomstalk_snap.fbx", LM, "SK_Loomstalk_snap", LMM["Loomstalk_snap"]); moving(s + "SK_Loomstalk_silk.fbx", LM, "SK_Loomstalk_silk", ls)
-[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX, BS, FG, JP, LM)]; log("finished")
+# the Breath mangrove: one tree with shapes BreathA, BreathB and Burst, its crown, and single fronds and pencil roots to scatter (places.json has the spots, and every pod, for the bite and the bubbles)
+BM = "/Game/GrappleRunner/Plants/BreathMangrove"; s = SRC + "Breath_mangrove/"
+def bm_mat(nm, skel=False):
+    m = fresh(BM, "M_" + nm); c, n, k = (picture(m, s, BM, nm + "_" + w, w, y) for w, y in (("Color", 0), ("Normal", 300), ("Mask", 600)))
+    if c and n and k: out(c, "RGB", P.MP_BASE_COLOR); out(n, "RGB", P.MP_NORMAL); out(k, "R", P.MP_ROUGHNESS)
+    if skel: [m.set_editor_property(w, True) for w in ("used_with_skeletal_mesh", "used_with_morph_targets")]
+    m.set_editor_property("two_sided", nm.startswith("Wrack")); return finish(m)
+lv = fresh(BM, "M_Mangrove_leaf"); c = picture(lv, s, BM, "Mangrove_leaf_Color", "Color", 0); lv.set_editor_property("two_sided", True)
+if c: out(c, "RGB", P.MP_BASE_COLOR); out(node(lv, "Constant", -400, 300, r=.3), "", P.MP_ROUGHNESS)
+finish(lv); moving(s + "SK_Breath_mangrove.fbx", BM, "SK_Breath_mangrove", bm_mat("Breath_mangrove", True)); still(s + "SM_Mangrove_crown.fbx", BM, "SM_Mangrove_crown", bm_mat("Mangrove_limbs"), {"MangroveLeaves": lv})
+[still(s + "SM_%s.fbx" % nm, BM, "SM_" + nm, bm_mat(nm), lighter=False) for nm in ["Wrack_frond_%d" % k for k in range(3)] + ["Pencil_root_%d" % k for k in range(4)]]
+[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS, DA, CD, BR, AX, BS, FG, JP, LM, BM)]; log("finished")
