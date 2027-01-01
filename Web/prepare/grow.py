@@ -70,11 +70,11 @@ if 'plants' in sys.argv:
 if 'far' in sys.argv:
     fresh(); keep=[]
     for n in ['cragA0','cragB0','cragA1','cragB1','hangA0','hangB0','hangB1','hangC0']:
-        bpy.ops.import_scene.gltf(filepath=f'/home/claude/web/out/{n}.glb')
+        bpy.ops.import_scene.gltf(filepath=f'/home/claude/web/out2/{n}.glb')
         for o in list(bpy.context.selected_objects):
             if o.type!='MESH' or '_col' in o.name: bpy.data.objects.remove(o); continue
             settle(o); bpy.context.view_layer.objects.active=o; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=.0005); bpy.ops.object.mode_set(mode='OBJECT'); d=o.modifiers.new('d','DECIMATE'); d.ratio=.2; d.delimit={'UV'}; bpy.ops.object.modifier_apply(modifier='d'); o.name=n+'_far'; o.data.materials.clear(); keep.append(o)
-    save(keep,'far')
+    save(keep,'far',normals=True)
 if 'blade' in sys.argv:
     fresh(); o=load('Weapons/v3/SM_ODMSword'); settle(o)
     for q in list(bpy.data.objects):

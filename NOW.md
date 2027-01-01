@@ -2,13 +2,14 @@
 
 Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grapple-runner-design-bible.md`. Full state: Claude Doc "Grapple Runner: what's in the game so far".
 
-## 1 Jan, evening: you can play it in the headset with no PC. ONLINE, NOT YET TRIED ON A REAL QUEST
+## 1 Jan, evening: you can play it in the headset with no PC. GREY HAS PLAYED IT ON HER QUEST 2
 - **https://grey-u.github.io/GrappleRunner/** in the Quest's Browser app, then Enter VR. Code and notes: `Web/`. Branch `gh-pages` is only the finished page.
-- Checked with a pretend Quest 2: enters VR, both triggers hook, swings, lets go, boosts. The computer played 12 different routes for 4 minutes each: one fall, never stuck.
-- **Waiting for Grey:** does it open, how does the swing feel, and the fps number on the left wrist panel (72 is the goal).
-- Gentler than the Unreal game on purpose: hooks and the rope use less gas, and gas comes back while you stand.
-- **BUG TO CHECK IN UNREAL (same rule in `GrappleRig.cpp`):** after you pass the hook, the rope lets go only when you rise AND move away from it. If you end up circling level with the hook, neither comes true, so it whirls you round for ever and drains the gas. Fix in `Web/src/rig.js`: after 1.1 s of that, let go as soon as you head where you look.
-- **Second one:** pressed against rock inside a cave, the rope held on for ever. It now lets go after 0.7 s of standing still.
+- **Her first go (version 1):** steady 72 fps. "Graphics are extremely lacking", the swords float with no hands, the swing is slow, "swinging with the gas boost is great", "I just don't feel weight when I swing".
+- **Version 2, online, waiting for her to try it:** gloved hands and arms on the swords; close-up rock; thinner braided rope; waterfalls, birds, planets, wind streaks; sharper picture. Boost left exactly as it was, because she likes it.
+- **Weight (try this in Unreal too if she likes it):** in `GrappleRig.cpp` the swing holds nearly one speed and hides half of gravity (ArcLift .55), so it feels like flying on rails. In `Web/src/rig.js` you start slow at the top and are fastest at the bottom (19 to 34 m/s), ArcLift is .22 and gravity 14. `load` is the rope's pull in g: it drives the controller rumble, a small dip of the body, a deep rush and a straining rope sound.
+- Computer test of version 2: 6 routes, 3 minutes each, 3 falls. On one route it stood still on top of a cave.
+- **BUGS TO CHECK IN UNREAL (same rules in `GrappleRig.cpp`):** 1. level with the hook, the rope can whirl you round for ever. 2. pressed against rock in a cave it never lets go. 3. flying up on to a ledge can get blocked by rock in between and hang there. Fixes are in `Web/src/rig.js` (look for "whirling", "pressed against" and "nothing is in the way").
+- Not in yet: body and legs (sleeves end at the shoulder), birds to fight, enemies, music.
 
 ## 1 Jan: what Grey wants next (her words: realism, orbs, biomes, enemies, loot, achievements)
 Order: 1. gas plants instead of orbs, 2. regions (the change happens in a cave, every 500 m) and no more flat white sky, 3. enemies, 4. loot you keep, 5. achievements. Pictures after each.

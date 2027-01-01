@@ -7,3 +7,6 @@ The library's own files are not stored in this repo; the scripts read them from 
 
 Everything else in the film (blade, harness, canisters, scarf, the Warden, the drift rays, islands,
 rocks, grass, sky) is our own.
+
+## WebXR input profiles: hand shape (MIT licence)
+The shape of the bare hand under the gloves in the browser version (`Web/`) comes from the package `@webxr-input-profiles/assets` by the W3C Immersive Web group, MIT licence. The fist pose, glove, guard plates, bracer and sleeves are ours (`Web/prepare/arms.py`).

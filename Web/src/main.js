@@ -17,7 +17,7 @@ import { Decor } from './decor.js';
 
 const V3 = THREE.Vector3, Q = new URLSearchParams(location.search), AUTO = Q.has('auto'), $ = id => document.getElementById(id), clamp = THREE.MathUtils.clamp;
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: Q.has('auto'), powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight); renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor'); renderer.xr.setFramebufferScaleFactor(+(Q.get('res') || 1)); renderer.setClearColor(0xd5d8df);
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight); renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor'); renderer.xr.setFramebufferScaleFactor(+(Q.get('res') || 1.35)); renderer.setClearColor(0xd5d8df);
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, .05, 900), dolly = new THREE.Group(); dolly.add(camera); scene.add(dolly); dolly.rotation.y = -Math.PI / 2; camera.position.y = 1.6;
 addEventListener('resize', () => { if (renderer.xr.isPresenting) return; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
@@ -34,13 +34,13 @@ async function load() {
   await Promise.all([...NAMES.map(async n => {
     const [g, t] = await Promise.all([bit(gl.loadAsync(`a/${n}.glb`)), bit(tex(`a/${n}.jpg`))]); g.scene.updateMatrixWorld(true); let vis, col;
     g.scene.traverse(o => { if (!o.isMesh) return; const ge = o.geometry.clone().applyMatrix4(o.matrixWorld); if (o.name.includes('_col') || o.parent?.name.includes('_col')) col = ge; else vis = ge; });
-    for (const k of Object.keys(col.attributes)) if (k !== 'position') col.deleteAttribute(k); vis.deleteAttribute('normal');
+    for (const k of Object.keys(col.attributes)) if (k !== 'position') col.deleteAttribute(k); 
     kinds[n] = new Kind(n, col, LINES[n]?.map(([x, y, z]) => new V3(x, z, -y)));
-    const m = new THREE.InstancedMesh(vis, rockMaterial(t || plain, n.length > 5 && n !== 'hangA0' && LINES[n] ? 22 : 9), LINES[n] ? 6 : MAX); m.frustumCulled = false; m.count = 0; scene.add(m); drawn[n] = { mesh: m, list: [], tris: vis.index.count / 3, map: m.material };
+    const m = new THREE.InstancedMesh(vis, rockMaterial(t || plain, LINES[n] ? 1 : 0), LINES[n] ? 6 : MAX); m.frustumCulled = false; m.count = 0; scene.add(m); drawn[n] = { mesh: m, list: [], tris: vis.index.count / 3, map: m.material };
   }), bit(tex('a/sky.jpg', { wrapS: THREE.RepeatWrapping, flipY: true })).then(t => { if (!t) return; skyTex = t; const s = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), skyMaterial(t)); s.frustumCulled = false; s.renderOrder = 50; scene.add(s); }),
-  bit(tex('a/grain.jpg', { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping })).then(t => { if (t) detailU.value = t; }), sound.load('a/wind.mp3')]);
+  bit(tex('a/rock.webp', { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping })).then(t => { if (t) detailU.value = t; }), sound.load('a/wind.mp3')]);
   decor = new Decor(scene, gl, tex); await bit(decor.load());
-  for (const [k, g] of Object.entries(decor.far)) { const d = drawn[k.replace('_far', '')]; g.deleteAttribute('normal'); g.deleteAttribute('color'); d.far = new THREE.InstancedMesh(g, d.map, MAX); d.far.frustumCulled = false; d.far.count = 0; scene.add(d.far); d.farTris = g.index.count / 3; }
+  for (const [k, g] of Object.entries(decor.far)) { const d = drawn[k.replace('_far', '')]; g.deleteAttribute('color'); d.far = new THREE.InstancedMesh(g, d.map, MAX); d.far.frustumCulled = false; d.far.count = 0; scene.add(d.far); d.farTris = g.index.count / 3; }
 }
 
 /* ------------------------------------------------ things you carry */
@@ -87,7 +87,7 @@ function readHead() {
   const c = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera; camera.updateMatrixWorld(); const m = renderer.xr.isPresenting ? camera.matrix : camera.matrix; head.setFromMatrixPosition(m).applyAxisAngle(new V3(0, 1, 0), dolly.rotation.y); headQ.setFromRotationMatrix(m).premultiply(dolly.quaternion); look.set(0, 0, -1).applyQuaternion(headQ);
   if (headKnown) { rig.C.x += clamp(head.x - lastHead.x, -.3, .3); rig.C.z += clamp(head.z - lastHead.z, -.3, .3); } lastHead.copy(head); headKnown = true;
 }
-function place() { dolly.position.set(rig.C.x - lastHead.x, rig.C.y - .85, rig.C.z - lastHead.z); dolly.updateMatrixWorld(true); }
+function place() { dolly.position.set(rig.C.x - lastHead.x, rig.C.y - .85 + (S.dip || 0), rig.C.z - lastHead.z); dolly.updateMatrixWorld(true); }
 function turn(a) { dolly.rotation.y += a; readHeadOnly(); place(); }
 function readHeadOnly() { head.setFromMatrixPosition(camera.matrix).applyAxisAngle(new V3(0, 1, 0), dolly.rotation.y); lastHead.copy(head); }
 
@@ -135,19 +135,22 @@ scene.add(panel); const tmp = new V3(), clock = new THREE.Timer(); let left = 0,
 function update(dt) {
   timeU.value += dt; if (!renderer.xr.isPresenting) camera.rotation.set(mouse.pitch, mouse.yaw, 0, 'YXZ'); camera.updateMatrix(); readHead(); world.gather(rig.C, 62); readHands(dt);
   left += dt; let n = 0; while (left >= 1 / 120 && n++ < 7) { left -= 1 / 120; if (S.state === 'run') rig.step(1 / 120); else { rig.V.y -= 9.8 / 120; rig.C.addScaledVector(rig.V, 1 / 120); } } if (left > .05) left = 0;
+  // WEIGHT. rig.load is how hard the rope pulls, in g. Your body sinks a little under it, like knees giving way, and the hand on the rope shakes.
+  { const want = -clamp((rig.load - 1) * .017, -.012, .075); S.dipV = (S.dipV || 0) + ((want - (S.dip || 0)) * 90 - (S.dipV || 0) * 13) * dt; S.dip = (S.dip || 0) + S.dipV * dt; S.shake = (S.shake || 0) - dt;
+    if (S.shake <= 0) { S.shake = .045; const k = clamp((rig.load - 1.15) / 4.2, 0, 1); if (k > .03) for (const h of hands) { const on = rig.hooks[h.i].on && rig.lead === h.i, a = (on ? .15 + .85 * k : .35 * k * k); if (a > .04) h.src?.gamepad?.hapticActuators?.[0]?.pulse?.(a, 60); } } }
   place(); S.dist = Math.max(S.dist, rig.C.x - S.startX); level.grow(rig.C.x + 330); level.trim(rig.C.x);
   for (const c of level.cans) if (!c.got && c.pos.distanceTo(rig.C) < 2.6) { c.got = true; rig.gas = Math.min(100, rig.gas + 40); rig.pulse(2, .6); sound.can(); decor.canTaken(c); }
   if (S.state === 'run' && rig.C.y < level.path(rig.C.x).y - 62) end(); if (S.state === 'over') { S.ending -= dt; S.fade = Math.min(1, S.fade + dt * 2.2); if (S.ending <= 0 && S.fade >= 1) newRun(); } else S.fade = Math.max(0, S.fade - dt * 1.4);
   if (help.visible && rig.C.distanceTo(help.position) > 45) help.visible = false;
 }
 function frame(t) {
-  clock.update(t); const raw = clock.getDelta(), dt = Math.min(.05, raw); frames++; fpsT += raw; if (fpsT > 1) { S.fps = Math.round(frames / fpsT); frames = fpsT = 0; if (decor && renderer.xr.isPresenting && !window.__xr) { const aim = renderer.xr.getSession()?.frameRate || 72; decor.quality = clamp(decor.quality + (S.fps < aim - 5 ? -.15 : S.fps > aim - 2 ? .03 : 0), .3, 1); } } if (!level) return; update(dt);
-  const sp = rig.V.length(), v = veil.material.uniforms, want = renderer.xr.isPresenting ? clamp((sp - 13) / 26, 0, .8) : 0; v.amount.value += (want - v.amount.value) * Math.min(1, dt * 5); v.fade.value = S.fade; veil.visible = v.amount.value > .03 || S.fade > .005;
-  for (const h of hands) drawHand(h, dt); sound.air(sp, S.boosting); panelT -= dt; if (panelT <= 0) { panelT = .2; panel.redraw({ gas: rig.gas, dist: S.dist, speed: sp, best: S.best, fps: S.fps }); if (!renderer.xr.isPresenting) $('hud').textContent = playing || AUTO ? `${fmt(S.dist)} m   ${Math.round(sp * 3.6)} km/h   gas ${Math.round(rig.gas)}%` : ''; }
+  clock.update(t); const raw = clock.getDelta(), dt = Math.min(.05, raw); frames++; fpsT += raw; if (fpsT > 1) { S.fps = Math.round(frames / fpsT); frames = fpsT = 0; if (decor && renderer.xr.isPresenting && !window.__xr) { const aim = renderer.xr.getSession()?.frameRate || 72; if (S.fps < aim - 4) { if (S.fov < 1) { S.fov = Math.min(1, S.fov + .25); renderer.xr.setFoveation(S.fov); } else decor.quality = Math.max(.3, decor.quality - .15); } else if (S.fps > aim - 2) decor.quality = Math.min(1, decor.quality + .03); } } if (!level) return; update(dt);
+  const sp = rig.V.length(), v = veil.material.uniforms, want = renderer.xr.isPresenting ? clamp((sp - 18) / 34, 0, .7) : 0; v.amount.value += (want - v.amount.value) * Math.min(1, dt * 5); v.fade.value = S.fade; veil.visible = v.amount.value > .03 || S.fade > .005;
+  for (const h of hands) drawHand(h, dt); sound.air(sp, S.boosting, rig.load); panelT -= dt; if (panelT <= 0) { panelT = .2; panel.redraw({ gas: rig.gas, dist: S.dist, speed: sp, best: S.best, fps: S.fps }); if (!renderer.xr.isPresenting) $('hud').textContent = playing || AUTO ? `${fmt(S.dist)} m   ${Math.round(sp * 3.6)} km/h   gas ${Math.round(rig.gas)}%` : ''; }
   if (!renderer.xr.isPresenting) for (const h of hands) { if (!h.gear) continue; if (h.gear.parent !== camera) { camera.add(h.gear); } const k = h.i ? 1 : -1; h.gear.position.set(k * .34, -.34, -.45); h.gear.rotation.set(.75, k * .22, 0); }
   else for (const h of hands) if (h.gear && h.xr && h.gear.parent !== h.xr) { h.xr.add(h.gear); h.gear.position.set(0, 0, 0); h.gear.rotation.set(0, 0, 0); }
   { const h = hands[0]; h.gear.updateWorldMatrix(true, false); tmp.setFromMatrixPosition(h.gear.matrixWorld); panel.position.copy(tmp); tmp.sub(eye).normalize(); panel.position.addScaledVector(tmp, -.07); panel.position.y -= .10; panel.lookAt(eye); panel.visible = renderer.xr.isPresenting; }
-  drawRocks(); decor.frame(dt, fr, eye, rig, look); S.all = S.tris + (decor.tris || 0); renderer.render(scene, camera);
+  decor.arms(hands, headQ, eye, dt, renderer.xr.isPresenting); drawRocks(); decor.frame(dt, fr, eye, rig, look); S.all = S.tris + (decor.tris || 0); renderer.render(scene, camera);
 }
 function drawHand(h, dt) {
   const H = rig.hooks[h.i], aimOn = !H.on && S.state === 'run' && (playing || AUTO); h.aimT = (h.aimT || 0) - dt; if (aimOn && h.aimT <= 0) { h.aimT = .04; h.target = rig.aim(h.from, h.dir); }
@@ -157,14 +160,14 @@ function drawHand(h, dt) {
 }
 function drawRocks() {                                  // only send the headset what is in front of you, nearest first
   const c = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera; camera.updateMatrixWorld(true); eye.setFromMatrixPosition(camera.matrixWorld); const P = renderer.xr.isPresenting && c.projectionMatrix.elements[0] ? c.projectionMatrix : camera.projectionMatrix; pm.copy(camera.matrixWorld).invert().premultiply(P); fr.setFromProjectionMatrix(pm); S.tris = 0;
-  for (const [n, d] of Object.entries(drawn)) { const k = kinds[n]; let i = 0; for (const r of d.list) { const s = r.scale; if (!r.c) r.c = k.centre.clone().multiplyScalar(s).add(r.pos); sph.set(r.c, k.radius * s * 1.1 + 1.5); r.d = r.c.distanceTo(eye); r.v = fr.intersectsSphere(sph) && r.d < 420; } d.list.sort((a, b) => a.d - b.d); let j = 0; for (const r of d.list) { if (!r.v) continue; sc.setScalar(r.scale); const light = d.far && r.d - k.radius * r.scale > 48; if (light && j < MAX) d.far.setMatrixAt(j++, mat.compose(r.pos, one, sc)); else if (i < d.mesh.instanceMatrix.count) d.mesh.setMatrixAt(i++, mat.compose(r.pos, one, sc)); } d.mesh.count = i; d.mesh.visible = i > 0; d.mesh.instanceMatrix.needsUpdate = true; if (d.far) { d.far.count = j; d.far.visible = j > 0; d.far.instanceMatrix.needsUpdate = true; S.tris += j * d.farTris; } S.tris += i * d.tris; }
+  for (const [n, d] of Object.entries(drawn)) { const k = kinds[n]; let i = 0; for (const r of d.list) { const s = r.scale; if (!r.c) r.c = k.centre.clone().multiplyScalar(s).add(r.pos); sph.set(r.c, k.radius * s * 1.1 + 1.5); r.d = r.c.distanceTo(eye); r.v = fr.intersectsSphere(sph) && r.d < 420; } d.list.sort((a, b) => a.d - b.d); let j = 0; for (const r of d.list) { if (!r.v) continue; sc.setScalar(r.scale); const light = d.far && r.d - k.radius * r.scale > 22; if (light && j < MAX) d.far.setMatrixAt(j++, mat.compose(r.pos, one, sc)); else if (i < d.mesh.instanceMatrix.count) d.mesh.setMatrixAt(i++, mat.compose(r.pos, one, sc)); } d.mesh.count = i; d.mesh.visible = i > 0; d.mesh.instanceMatrix.needsUpdate = true; if (d.far) { d.far.count = j; d.far.visible = j > 0; d.far.instanceMatrix.needsUpdate = true; S.tris += j * d.farTris; } S.tris += i * d.tris; }
 }
 
 /* ------------------------------------------------ start */
 const say = t => $('say').textContent = t;
 async function enter() {
   try {
-    sound.start(); const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['bounded-floor'] }); mouse.yaw = mouse.pitch = 0; playing = true; await renderer.xr.setSession(s); renderer.xr.setFoveation(1); try { const r = s.supportedFrameRates; if (r && s.updateTargetFrameRate) await s.updateTargetFrameRate([...r].includes(72) ? 72 : r[0]); } catch (e) { /* keep the headset's own rate */ }
+    sound.start(); const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['bounded-floor'] }); mouse.yaw = mouse.pitch = 0; playing = true; await renderer.xr.setSession(s); renderer.xr.setFoveation(.25); S.fov = .25; try { const r = s.supportedFrameRates; if (r && s.updateTargetFrameRate) await s.updateTargetFrameRate([...r].includes(72) ? 72 : r[0]); } catch (e) { /* keep the headset's own rate */ }
     document.body.classList.add('in'); headKnown = false; runs = 0; newRun(); s.addEventListener('end', () => { playing = false; headKnown = false; camera.position.set(0, 1.6, 0); document.body.classList.remove('in'); newRun(); });
   } catch (e) { say('The headset said no: ' + e.message); }
 }

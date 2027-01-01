@@ -6,7 +6,7 @@ def paint(n,out='site/a/',q=88,expo=1.0):
     a=np.load(f'out/{n}.npy').astype(np.float32); col,lit=a[0],a[1]
     full=(lit.sum(2)>1e-5); full=cv2.erode(full.astype(np.uint8),np.ones((3,3),np.uint8),iterations=1)>0; lit8=np.clip(lit,0,8)
     lit=cv2.fastNlMeansDenoisingColored((np.clip(lit8/3.2,0,1)**.5*255).astype(np.uint8),None,5,5,5,13)                       # clean the speckles out of the light only
-    lit=(lit.astype(np.float32)/255)**2*3.2; l=lit.mean(2,keepdims=True); cave=n in('arch0','twist0'); lit=(lit+np.array([.055,.075,.075],np.float32)*cave)*np.clip(l/1.15,.18,2.2)**(.18 if cave else .45); c=film(col*lit*expo*.66); c=np.clip(c,0,1)**(1/2.2)
+    lit=(lit.astype(np.float32)/255)**2*3.2; l=lit.mean(2,keepdims=True); cave=n in('arch0','twist0'); lit=(lit+np.array([.13,.155,.15],np.float32)*cave)*np.clip(l/1.15,.18,2.2)**(.18 if cave else .45); c=film(col*lit*expo*.66); c=np.clip(c,0,1)**(1/2.2)
     img=(c*255).astype(np.uint8); m=(~full).astype(np.uint8)
     if m.any():                                # fill the gaps with nearby colour so no dark seams show from far away
         small=img.copy(); w=full.astype(np.float32)[...,None]; acc=small*w

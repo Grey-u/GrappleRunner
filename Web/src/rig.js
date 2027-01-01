@@ -13,13 +13,13 @@
 import * as THREE from 'three';
 import { along, pointOn } from './world.js';
 const V3 = THREE.Vector3, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, UP = new V3(0, 1, 0);
-export const T = { range: 60, assist: 13, minRope: 2.5, topSpeed: 23, pull: 17, steer: 2.6, lift: .55, keep: 15, letGoAt: .45, fling: 1.06, flingUp: 2.6, dodgeSeconds: .75, dodge: 7, maxAccel: 42, gravity: 9.8, drag: .06, max: 45, gasUse: 30, boost: 16, gasReel: 1.2, emptyPull: .5, gasHook: 1, stiff: 110, damp: .65, progressive: 1, stall: .2, caveSpeed: 17, walk: 4.5, jump: 5.2, kick: 9.5, kickUp: 6.5, climb: 3.8, mass: 70 };
+export const T = { range: 60, assist: 13, minRope: 2.5, topSpeed: 36, pull: 40, steer: 3.2, lift: .22, keep: 15, letGoAt: .45, fling: 1.10, flingUp: 4.2, dodgeSeconds: .75, dodge: 9, maxAccel: 85, gravity: 14, drag: .04, max: 58, gasUse: 30, boost: 16, gasReel: 1.2, emptyPull: .5, gasHook: 1, stiff: 110, damp: .65, progressive: 1, stall: .2, caveSpeed: 26, walk: 4.5, jump: 5.2, kick: 9.5, kickUp: 6.5, climb: 3.8, mass: 70 };
 const clampLen = (v, m) => { const l = v.length(); if (l > m) v.multiplyScalar(m / l); return v; };
 export class Rig {
   constructor(world) {
     this.w = world; this.C = new V3(); this.V = new V3(); this.look = new V3(1, 0, 0); this.move = new V3(); this.gas = 100; this.grounded = false; this.boost = false; this.climbing = false; this.wallTime = -9; this.wallN = new V3(); this.time = 0; this.lead = 0;
     this.hooks = [0, 1].map(() => ({ on: false, anchor: new V3(), len: 0, pass: new V3(), passed: false, over: false, vault: null, line: null, detour: false, again: 0, stalled: 0, born: 0, rock: null }));
-    this.reel = [true, true]; this.pulse = () => {}; this.event = () => {}; this.safe = new V3(); this.tension = [0, 0]; this.wantUp = false;
+    this.reel = [true, true]; this.pulse = () => {}; this.event = () => {}; this.safe = new V3(); this.tension = [0, 0]; this.wantUp = false; this.load = 1;
   }
   // what would this hand's hook hit? Straight ahead first; if that misses, the rock nearest to where you point
   aim(from, dir) {
@@ -38,12 +38,12 @@ export class Rig {
     const h = this.aim(from, dir); if (!h) { this.pulse(i, .15); this.event('miss', i); return false; }
     if (this.gas < T.gasHook) { this.pulse(i, .1); return false; }
     this.gas -= T.gasHook; const H = this.hooks[i], C = this.C;
-    Object.assign(H, { on: true, anchor: h.point, len: Math.max(T.minRope, C.distanceTo(h.point)), passed: false, over: false, vault: null, line: null, detour: false, again: 0, stalled: 0, tries: 0, born: this.time, rock: h.rock });
+    Object.assign(H, { on: true, anchor: h.point, len: Math.max(T.minRope, C.distanceTo(h.point)), passed: false, over: false, vault: null, line: null, detour: false, again: 0, stalled: 0, tries: 0, born: this.time, rock: h.rock, from: 0 });
     if (h.point.y < C.y - 1.5) {                      // hooked something lower: land on top of it
-      const t = this.w.ray(h.point.clone().addScaledVector(UP, 15), new V3(0, -1, 0), 15.6); if (t && t.normal.y > .6 && t.point.y > h.point.y - .2) H.vault = t.point.clone().addScaledVector(UP, 1.25);
+      const t = this.w.ray(h.point.clone().addScaledVector(UP, 15), new V3(0, -1, 0), 15.6); if (t && t.normal.y > .6 && t.point.y > h.point.y - .2) { const top = t.point.clone().addScaledVector(UP, 1.25); if (this.w.clear(C, top, .4) > .9) H.vault = top; }          // only if nothing is in the way
     }
     this.pulse(i, .7); this.event('hook', i);
-    if (!H.vault) { this.choose(i, h.rock); if (this.grounded) { this.V.y = Math.max(this.V.y, 4.2); this.grounded = false; } }
+    if (!H.vault) { this.choose(i, h.rock); H.from = H.pass.distanceTo(C); if (this.grounded) { this.V.y = Math.max(this.V.y, 5.5); this.grounded = false; } }
     this.lead = i; return true;
   }
   caveAround(C) { for (const r of this.w.rocks) if (r.line && r.centre.distanceTo(C) < r.radius && along(r.line, C).away < 7.5 * r.scale) return r; return null; }
@@ -95,7 +95,7 @@ export class Rig {
     const power = this.gas > 0 ? 1 : T.emptyPull; if ((hooks[0].on && this.reel[0]) || (hooks[1].on && this.reel[1])) this.gas = Math.max(0, this.gas - T.gasReel * dt);
     for (let i = 0; i < 2; i++) {
       const H = hooks[i]; if (!H.on || !this.reel[i]) continue;
-      if (H.vault) { const to = H.vault.clone().sub(C), d = to.length(); H.len = Math.max(H.len, H.vault.distanceTo(H.anchor)); const want = to.normalize().multiplyScalar(clamp(d * 2.2, 5, 18)); if (H.vault.y > C.y) want.y += 2.5; V.lerp(want.multiplyScalar(power), Math.min(1, 4.5 * dt)); V.y += T.gravity * dt; if (d < 1.1) done[i] = true; continue; }
+      if (H.vault) { const to = H.vault.clone().sub(C), d = to.length(); H.stalled = V.lengthSq() < 6 ? H.stalled + dt : 0; if (H.stalled > .45) { done[i] = true; continue; } H.len = Math.max(H.len, H.vault.distanceTo(H.anchor)); const want = to.normalize().multiplyScalar(clamp(d * 2.2, 5, 18)); if (H.vault.y > C.y) want.y += 2.5; V.lerp(want.multiplyScalar(power), Math.min(1, 4.5 * dt)); V.y += T.gravity * dt; if (d < 1.1) done[i] = true; continue; }
       const D = C.clone().sub(H.anchor), dist = D.length(); if (i !== this.lead && hooks[this.lead].on) { H.len = Math.max(H.len, dist); continue; }
       if (H.line) {
         H.again -= dt; if (H.again <= 0) { H.again = .07; this.aimCave(H, C); }
@@ -108,10 +108,12 @@ export class Rig {
       if (!H.passed && (far < 2.6 || (far < 9 && to.dot(V) < 0))) { H.passed = true; H.since = this.time; }
       H.stalled = V.lengthSq() < 9 ? H.stalled + dt : 0; if (H.stalled > .5) { H.stalled = 0; if (++H.tries > 2) { done[i] = true; continue; } const t = H.tries; this.choose(i, null); H.tries = t; }
       if (!H.passed) {
-        const U = to.divideScalar(Math.max(far, .01)), a = V.dot(U), want = Math.max(a, Math.min(T.topSpeed * lerp(.6, 1, power), 7 + far * .9)); V.addScaledVector(U, Math.min((want - a) * 3, T.pull * power) * dt);
+        const U = to.divideScalar(Math.max(far, .01)), a = V.dot(U), full = Math.max(6, H.from), down = 1 - Math.min(1, far / full), want = Math.max(a * .985, T.topSpeed * lerp(.6, 1, power) * lerp(.50, 1, down * down * (3 - 2 * down)));
+        // (want = slow at the top of the swing, fastest at the bottom: that is what weight feels like)
+        V.addScaledVector(U, Math.min((want - a) * 4.5, T.pull * power) * dt);
         const b = V.dot(U); V.addScaledVector(V.clone().addScaledVector(U, -b), -Math.min(1, T.steer * dt)); V.y += T.gravity * T.lift * dt; H.len = Math.min(H.len, Math.max(dist, passLen)); H.len = Math.max(H.len - 3 * dt, Math.max(passLen, dist - T.stall)); this.tension[i] += .4;
       } else {
-        H.len = passLen; const N = D.clone().divideScalar(Math.max(dist, .01)), al = V.clone().addScaledVector(N, -V.dot(N)); if (al.length() < T.keep) V.addScaledVector(al.normalize(), 7 * dt);
+        H.len = passLen; const N = D.clone().divideScalar(Math.max(dist, .01)), al = V.clone().addScaledVector(N, -V.dot(N)); if (al.length() < T.keep) V.addScaledVector(al.normalize(), 12 * dt);
         const fl = new V3(V.x, 0, V.z).normalize(); if (H.over || (N.dot(fl) > T.letGoAt && V.y > 0)) done[i] = true;
         // whirling round the hook instead of swinging past it? Let go as soon as you are heading where you look
         else if (this.time - H.since > 1.1) { const l = new V3(this.look.x, 0, this.look.z).normalize(); if (fl.dot(l) > .8 && V.y > -3) done[i] = true; }
@@ -120,6 +122,9 @@ export class Rig {
     const om = Math.sqrt(T.stiff), dm = 2 * T.damp * om;     // the rope gives a little, like a spring, so it never jolts
     for (let i = 0; i < 2; i++) { const H = hooks[i]; if (!H.on) continue; const D = C.clone().sub(H.anchor), dist = D.length(), st = dist - H.len; if (st > 0 && dist > .001) { D.divideScalar(dist); let p = T.stiff * (1 + (st / T.progressive) ** 2) * st + dm * V.dot(D); if (!H.vault) p = Math.min(p, 52); if (p > 0) { V.addScaledVector(D, -p * dt); this.tension[i] += p / 60; } } }
     if (any) { const push = V.clone().sub(before); clampLen(push, T.maxAccel * dt); V.copy(before).add(push); }
+    // how hard the rope pulls on you, in g. Standing still on the ground is 1; the bottom of a fast swing is 3 or more.
+    let g = this.grounded ? 1 : 0; for (const H of hooks) if (H.on && !H.vault) { const D = H.anchor.clone().sub(C), L = Math.max(3, D.length()); D.divideScalar(L); const al = V.dot(D), round = Math.max(0, V.lengthSq() - al * al) / L; g = Math.max(g, (round + Math.max(0, D.y) * T.gravity + V.clone().sub(before).length() / dt * .35) / 9.8); }
+    this.load += (Math.min(g, 6) - this.load) * Math.min(1, dt * 11);
     this.dodge(dt); clampLen(V, T.max); const N = C.clone().addScaledVector(V, dt);
     for (const H of hooks) { if (!H.on) continue; const D = N.clone().sub(H.anchor), dist = D.length(), lim = H.len + 4; if (dist > lim) { D.divideScalar(dist); N.copy(H.anchor).addScaledVector(D, lim); const o = V.dot(D); if (o > 0) V.addScaledVector(D, -o); } }
     for (let i = 0; i < 2; i++) if (done[i]) { if (hooks[i].vault) { this.release(i); V.multiplyScalar(.25); } else this.letGo(i); }
@@ -127,7 +132,7 @@ export class Rig {
   }
   dodge(dt) {                                         // look a moment ahead and lean round rock: a turn, not a brake
     const V = this.V, sp = V.length(), L = this.hooks[this.lead]; if (this.grounded || this.climbing || sp < 3 || this.hooks[0].vault && this.hooks[0].on || this.hooks[1].vault && this.hooks[1].on || (L.on && L.line)) return;
-    const g = V.clone().divideScalar(sp), look = clamp(sp * T.dodgeSeconds, 3.5, 15); this._dt = (this._dt || 0) - dt; if (this._dt <= 0) { this._dt = .03; let h = this.w.ray(this.C, g, look, this.w.near); if (!h) { const f = this.C.clone(); f.y -= .7; h = this.w.ray(f, g, look, this.w.near); } this._hit = h; } const h = this._hit; if (!h) return; const n = h.normal; if (n.y > .65 || V.dot(n) >= 0) return; if (this.boost && this.look.dot(n) < -.8) return;
+    const g = V.clone().divideScalar(sp), look = clamp(sp * T.dodgeSeconds, 3.5, 24); this._dt = (this._dt || 0) - dt; if (this._dt <= 0) { this._dt = .03; let h = this.w.ray(this.C, g, look, this.w.near); if (!h) { const f = this.C.clone(); f.y -= .7; h = this.w.ray(f, g, look, this.w.near); } this._hit = h; } const h = this._hit; if (!h) return; const n = h.normal; if (n.y > .65 || V.dot(n) >= 0) return; if (this.boost && this.look.dot(n) < -.8) return;
     const wish = L.on && !L.passed ? L.pass.clone().sub(this.C).normalize() : this.look, side = g.clone().addScaledVector(wish, .6); side.addScaledVector(n, -side.dot(n)); if (side.lengthSq() < .02) side.copy(UP).addScaledVector(n, -n.y);
     const turned = side.normalize().addScaledVector(n, .25).normalize().multiplyScalar(sp).sub(V), near = 1.3 - h.dist / look; turned.multiplyScalar(Math.min(1, T.dodge * dt * near)); clampLen(turned, T.maxAccel * (h.dist > 2.5 ? 1 : 1.8) * dt); V.add(turned).normalize().multiplyScalar(sp);
   }

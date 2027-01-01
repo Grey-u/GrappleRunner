@@ -710,3 +710,10 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Letting the computer play found three things looking at pictures never would:** the rope could whirl you round a hook for ever, it could pin you against a cave wall for ever, and the computer itself did not know how to use a cave. After the fixes it played 48 minutes over 12 routes with one fall.
 - **Fooled for a moment:** the page sat on "Loading" in one online browser. That browser simply has no 3D. The page now says in plain words what stopped it.
 - **Not proven yet:** how it feels and how fast it runs on a real Quest 2.
+
+## 1 Jan 2027, night: Grey plays it, and version 2
+- **She sent a recording from the headset.** It showed in seconds what my test pictures had hidden: no hands, a rope drawn twice as thick as it should be right in front of her face, and rock that turned to blur up close.
+- **Hands:** a hand closed round the real handle with sums, then gloved, with steel plates and a leather bracer made with the same workshop tools as the hip gear. The elbow is worked out from where the shoulder and the hand are.
+- **Rock up close:** one picture of cracks, chips and grain is laid over every rock from the side it faces, and lit live. The big shapes still come from the painted sunlight.
+- **Weight:** a swing feels heavy when it is slow at the top and fast at the bottom. Ours was held at nearly one speed. Now the pull goes from 1 g to 6 g, and the controllers, the sound and a small dip of the body all follow that one number.
+- **Silly mistake worth remembering:** I put a // note in the middle of a line, and everything after it on that line stopped being code. The rope lost its pull. A printout of the speed every quarter second showed it at once.

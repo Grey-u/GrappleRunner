@@ -1,0 +1,6 @@
+import { p, b, srv, errs } from './test.mjs';
+const wait = ms => new Promise(r => setTimeout(r, ms));
+await p.click('#go'); await wait(5000); const pose = async (o) => p.evaluate(o => { const d = __xr; d.position.set(0, 1.65, 0); const a = o.look * Math.PI / 360; d.quaternion.set(Math.sin(a), 0, 0, Math.cos(a)); for (const s of ['left', 'right']) { const c = d.controllers[s], k = s === 'left' ? -1 : 1; c.position.set(k * o.x, o.y, o.z); const q = o.tilt * Math.PI / 360, r = -k * (o.roll || 0) * Math.PI / 360; c.quaternion.set(Math.sin(q) * Math.cos(r), Math.sin(r) * Math.cos(q), 0, Math.cos(q) * Math.cos(r)); } }, o);
+const poses = [{ look: 0, x: .22, y: 1.35, z: -.38, tilt: 10 }, { look: -45, x: .20, y: 1.05, z: -.30, tilt: 0 }, { look: -15, x: .30, y: 1.45, z: -.45, tilt: 35, roll: 20 }, { look: -25, x: .12, y: 1.25, z: -.45, tilt: -20, roll: 30 }];
+for (const [i, o] of poses.entries()) { await pose(o); await wait(2600); await p.screenshot({ path: `/tmp/v${i}.png`, clip: { x: 0, y: 0, width: 600, height: 620 } }); }
+console.log(JSON.stringify(await p.evaluate(() => ({ tris: GR.S.all, err: 0, pres: GR.renderer.xr.isPresenting })))); console.log(errs.filter(e => !/404|ReadPixels/.test(e)).slice(0, 5)); await b.close(); srv.close();
