@@ -14,10 +14,12 @@ Order: 1. gas plants instead of orbs, 2. regions (the change happens in a cave, 
 - **Unused packs DELETED** (Grey said yes): 1,435 files, 5.5 GB, after the full package was built and played without them. ParagonProps stays: the Bright Wall region needs it. So does ParagonKwang.
 - **THE RIFLES CAN'T GO IN ANYTHING WE SHOW OR SHARE.** They are fan rips of Valorant skins (Kuronami, Araxys) from Sketchfab. Waiting for Grey: take them out, or replace them. Don't fix the first rifle (only its magazine shows), it's going anyway. The hip gear and blades came from a Sketchfab "ODM gear" model: check its licence too.
 
-## 1 Jan: avatar faces and cheek designs. WAITING FOR GREY TO CHOOSE
-- 29 faces to choose from (`Saved/avatar/faces_1.jpg`, `faces_2.jpg` on the PC). The final build needs Grey at the PC for the Epic sign-in: `Tools/2_Make_Avatar.bat`.
-- Cheek designs for 8 peoples: `Art/CheekMarks`. They are laid on photos so far, NOT in the game. They go into the skin picture once the avatar is built.
-- No cheek design yet: Ghede, Loa Vodou, Lumarians, Sanctifiers, Therianthropes, Doiyari, and cities with no people described yet.
+## 1 Jan: the avatar look. WAITING FOR GREY'S YES
+- Grey's template: the Ready Player One avatars. Stylised face, a fine digital mesh over ALL skin (not a cheek patch), one wash of colour from the hair and neck, a few hair-thin lines, coloured eyes and hair, dark light.
+- **Real, out of Unreal:** sculpted faces (bigger eyes, slim nose, sharp jaw), dyed hair, light. `Scripts/avatar_look.py`, settings in `Scripts/avatar_cast.json` (on the PC: `Saved/avatar/marks/cast.json`).
+- **Laid on the photos afterwards:** the digital skin, the eye colour, the dark clothes and background. `Scripts/skin3.py` (uses `digital.py`). NOT in the game yet.
+- **Next, after her yes:** paint the digital skin into the real skin pictures. Needs the Epic sign-in, with Grey at the PC.
+- Made so far: Aelorian, Edojin, Liraxian, Mana'i. Only Epic's plain T-shirt and shorts for now.
 
 ## 1 Jan, afternoon: one whole body. WORKS ON THE MONITOR, NOT TRIED IN VR
 - `GRPlayerBody.h/.cpp` poses it, `GrappleRig::SetUpPerson` makes it, `GRArsenal::UpdateHands` tells it where the blade handles are.

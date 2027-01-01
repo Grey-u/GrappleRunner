@@ -6,12 +6,15 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 
 
 
-## 1 Jan 2027, afternoon: cheek designs, and a VR video that fell flat
+## 1 Jan 2027, afternoon: digital people, and a VR video that fell flat
 - **Asked for:** the swinging as a VR video for the headset, the full way round. Then: cheek designs for the peoples of Nyxos, in the stylised spirit of Parzival.
 - **Went wrong:** the first swinging video had one camera, so both eyes saw the same picture. Grey: "horribly flat", "the scale is awful". She was right. Without two eyes, the brain reads near things as huge and far away.
 - **Fixed by:** filming again with two eyes 6.4 cm apart (`Scripts/vr_swing3d.py`). When you turn round, your left eye ends up where your right eye was, so the back half of each ball comes from the other eye.
-- **Cheek designs:** eight, one per people, drawn from the Nyxos doc (`Scripts/cheek_marks.py`, pictures in `Art/CheekMarks`). None copy a film character or a real people's markings.
-- **Learned:** Epic's skin ignores decals. The designs have to be painted into the skin picture. For the try-outs, `Scripts/cheek_photos.py` photographs a face with its depth, and `cheek_marks_on_faces.py` lays the design along the real cheek.
+- **Cheek designs, first try: wrong.** I drew flat face paint on Epic's realistic people. Grey wanted the avatar look of Ready Player One: the skin itself is digital, everywhere.
+- **Second try: wrong too.** Smooth grey skin, colour in tiles, no hair. Sent too early.
+- **What worked:** putting my picture next to hers, up close, and listing every difference. Colour sits in the grain of real skin, the light comes from behind the ear, the lines are hair-thin. Then sculpting the faces in Unreal and dyeing real hair there.
+- **Learned:** Epic numbers the 79 face handles differently on each face, so match them by position. It also only goes part of the way per move, so ask four times.
+- **Learned:** Epic's skin ignores decals. The digital skin has to be painted into the skin picture.
 - **Learned:** look at a VR video the way two eyes do (red and blue overlay) before sending it.
 
 ## 1 Jan 2027, afternoon: a whole person instead of two gloves
