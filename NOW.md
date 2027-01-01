@@ -2,6 +2,12 @@
 
 Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grapple-runner-design-bible.md`. Full state: Claude Doc "Grapple Runner: what's in the game so far".
 
+## 1 Jan: what Grey wants next (her words: realism, orbs, biomes, enemies, loot, achievements)
+Order: 1. gas plants instead of orbs, 2. regions (the change happens in a cave, every 500 m) and no more flat white sky, 3. enemies, 4. loot you keep, 5. achievements. Pictures after each.
+- **Birds that fly at you, like Beat Saber (Grey's idea):** `GRRushers.h/.cpp`. WRITTEN, NOT COMPILED, NOT RUN. Needs `Scripts/import_plants_enemies.py` first (the Shard model).
+- **Cave boss (Grey's idea):** timed, backs away down the tunnel, three quick critical hits. Guards the cave between two regions. Not written: Grey picks the creature.
+- **KEEP ParagonProps in Content.** The Bright Wall region is planned with those white and gold towers. It was on the "unused" list: do NOT delete it. The rest of the approved list (about 8.6 GB) may go, except ParagonKwang.
+
 ## 1 Jan, afternoon: one whole body. WORKS ON THE MONITOR, NOT TRIED IN VR
 - `GRPlayerBody.h/.cpp` poses it, `GrappleRig::SetUpPerson` makes it, `GRArsenal::UpdateHands` tells it where the blade handles are.
 - Numbers to play with are at the bottom of `GRPlayerBody.h` (ElbowOut, LegSpring, LegDamping, HeadForward, GripLean).
