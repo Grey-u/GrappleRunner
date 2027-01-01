@@ -21,6 +21,7 @@
 // =====================================================================================
 #include "GRArsenal.h"
 #include "GRPlayerBody.h"      // your own body: its hands hold the blades
+#include "GRRushers.h"         // the birds that fly at you
 #include "GRGasPod.h"   // gas canisters the blades can slice
 #include "GRGasPlants.h"   // ...and the plants that replace them
 #include "GREnemies.h"      // the Snapjaw and the Shards
@@ -2260,6 +2261,12 @@ void AGRArsenal::CutWithBlades(float Dt)
 		}
 		if (bActive && bBladePrevValid[Side])
 		{
+			// The birds that fly at you: one touch breaks them. Stone splinters, and a knock in that hand.
+			if (AGRRushWaves::SliceAll(GetWorld(), BladePrev[Side][0], BladePrev[Side][1], A, B) > 0)
+			{
+				const FVector Hit = FMath::Lerp(A, B, 0.6);
+				for (int32 k = 0; k < 10; ++k) ShowEffect(Hit, Hit + (FMath::VRand() + R->GetVelocity().GetSafeNormal()).GetSafeNormal() * FMath::FRandRange(20.f, 60.f), 3.f, 0.25f, FLinearColor(1.f, 0.85f, 0.6f));
+			}
 			TArray<FGRCutResult> Hits;
 			C->BladePass(BladePrev[Side][0], BladePrev[Side][1], A, B, bHeavy && !bVR ? 1.5f : 1.f, SwingIds[Side], Hits);
 			for (const FGRCutResult& H : Hits)

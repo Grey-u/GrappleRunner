@@ -362,6 +362,7 @@ public:
 	APlayerController* GetPlayerController() const;
 	bool IsUsingVR() const { return bVR; }
 	class UGRPlayerBody* GetPerson() const;
+	void Buzz(int32 Index, float Strength) { Pulse(Index, Strength); }   // for other actors: vibrate a controller
 	void PosePerson(const struct FGRGrip& LeftHand, const struct FGRGrip& RightHand, bool bShowArms, float Dt);   // the weapons call this once they know where the handles are
 	void SetLook(float Yaw, float Pitch);              // for tests: look this way
 	float LookExtra = 0.f;                             // for tests: the autopilot looks this much further up (+) or down (-)

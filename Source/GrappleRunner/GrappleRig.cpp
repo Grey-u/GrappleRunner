@@ -35,6 +35,7 @@
 
 #include "GrappleRig.h"
 #include "GRPlayerBody.h"      // the body you see
+#include "GRRushers.h"         // the birds that fly at you in the endless run
 #include "GRVine.h"                               // hanging vines that snap
 #include "GRDayNight.h"                           // the match clock: dawn to night
 #include "GREndlessSpawner.h"                     // Endless Runner: islands keep coming
@@ -217,6 +218,11 @@ void AGrappleRig::BeginPlay()
 	if (!bKeepLevelLook && !TActorIterator<AGRStylizedNature>(GetWorld()))
 	{
 		GetWorld()->SpawnActor<AGRStylizedNature>();
+	}
+	// The birds that fly at you, in waves. Only once their model is in the project (Scripts/import_plants_enemies.py).
+	if (!bKeepLevelLook && !TActorIterator<AGRRushWaves>(GetWorld()) && LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/GrappleRunner/Enemies/Shards/SK_Shard.SK_Shard"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		GetWorld()->SpawnActor<AGRRushWaves>();
 	}
 	// The living air: pollen and dust by day, glowing spores at night.
 	if (!bKeepLevelLook && !TActorIterator<AGRAmbientLife>(GetWorld()))

@@ -1,0 +1,227 @@
+// =====================================================================================
+//  GRRushers.cpp  -  the birds that fly at you. See GRRushers.h for the idea.
+// =====================================================================================
+#include "GRRushers.h"
+
+#include "Animation/AnimSequence.h"
+#include "Camera/CameraComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GRLootOrb.h"
+#include "GrappleRig.h"
+
+namespace
+{
+	const TCHAR* BirdMesh = TEXT("/Game/GrappleRunner/Enemies/Shards/SK_Shard.SK_Shard");
+
+	// Where a bird can pass you, from your eyes: X ahead, Y right, Z up (cm). All within reach of a blade.
+	const FVector Lanes[] = {
+		FVector(95.0, -60.0, -25.0),      // 0: left
+		FVector(95.0, 60.0, -25.0),       // 1: right
+		FVector(95.0, -45.0, 25.0),       // 2: high left
+		FVector(95.0, 45.0, 25.0),        // 3: high right
+		FVector(100.0, 0.0, -10.0) };     // 4: straight at you (either blade)
+	constexpr int32 Both = 5;             // left and right together: the cross-cut
+
+	// Short tunes. Each number is a lane, one per beat, -1 is a rest. Later ones are harder.
+	const TArray<TArray<int32>> Tunes = {
+		{ 0, 1, 0, 1 },
+		{ 1, 1, 0, 0, 4 },
+		{ 0, 1, 2, 3, Both },
+		{ 4, 0, 4, 1, -1, Both },
+		{ 2, 1, 3, 0, 2, 1, Both },
+		{ 0, 1, 0, 1, Both, -1, 3, 2, Both } };
+}
+
+// ======================================================================= one bird
+AGRRusher::AGRRusher()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	Bird = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Bird"));
+	RootComponent = Bird;
+	Bird->SetCollisionEnabled(ECollisionEnabled::NoCollision);      // it can never knock you about
+}
+
+void AGRRusher::Begin(AGrappleRig* InRig, AGRRushWaves* InWaves, const FVector& InLane, float SecondsAway)
+{
+	Rig = InRig;
+	Waves = InWaves;
+	Lane = InLane;
+	Away = SecondsAway;
+	Bird->SetSkeletalMeshAsset(LoadObject<USkeletalMesh>(nullptr, BirdMesh));
+	Bird->SetWorldScale3D(FVector(Size));
+	if (UAnimSequence* Flap = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/GrappleRunner/Enemies/Shards/SK_Shard_Anim.SK_Shard_Anim"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		Bird->PlayAnimation(Flap, true);
+		Bird->SetPlayRate(1.5f);
+	}
+	Tick(0.f);      // stand in the right place before it is first drawn
+}
+
+void AGRRusher::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	AGrappleRig* R = Rig.Get();
+	if (!R || !R->GetEyes() || !Waves.IsValid())
+	{
+		Destroy();
+		return;
+	}
+	Away -= DeltaSeconds;
+	Life += DeltaSeconds;
+	const FVector Eyes = R->GetEyes()->GetComponentLocation();
+	const FVector Ahead = Waves->GetTravel();
+	const FQuat Course = Ahead.Rotation().Quaternion();
+	// It starts nearer the middle and drifts out into its lane, so you can read early which hand it is for.
+	const float Settled = FMath::SmoothStep(0.f, 1.f, FMath::Clamp(Life / 0.9f, 0.f, 1.f));
+	const FVector Beside(Lane.X, Lane.Y * Settled, Lane.Z * Settled + FMath::Sin(Life * 5.f) * 6.f);
+	const FVector Place = Eyes + Course.RotateVector(Beside) + Ahead * (Away * ApproachSpeed);
+	SetActorLocation(Place);
+	SetActorRotation((-Ahead).Rotation() + FRotator(0.f, -90.f, 0.f));      // the model's beak points along +Y, Unreal's forward is +X
+
+	if (Away * ApproachSpeed < -Lane.X - 60.f)                              // behind your head: it got past
+	{
+		Waves->Missed();
+		Destroy();
+	}
+}
+
+bool AGRRusher::TrySlice(const FVector& OldBase, const FVector& OldTip, const FVector& Base, const FVector& Tip)
+{
+	// A blade tip moves up to 30 cm in one frame, so a single check could jump right over a bird. Look at five moments in between.
+	const FVector Me = GetActorLocation();
+	for (int32 k = 0; k <= 4; ++k)
+	{
+		const double T = k / 4.0;
+		const FVector A = FMath::Lerp(OldBase, Base, T), B = FMath::Lerp(OldTip, Tip, T);
+		if (FVector::DistSquared(FMath::ClosestPointOnSegment(Me, A, B), Me) < FMath::Square(HitSize))
+		{
+			if (Waves.IsValid()) Waves->Broke(Me);
+			Destroy();
+			return true;
+		}
+	}
+	return false;
+}
+
+// ======================================================================= the waves
+AGRRushWaves::AGRRushWaves()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Waves"));
+}
+
+void AGRRushWaves::PlanWave(float Metres)
+{
+	// The further you get, the harder the tunes it may pick. The first wave is always the easiest one.
+	const int32 Hardest = FMath::Clamp(static_cast<int32>(Metres / 400.f), 0, Tunes.Num() - 1);
+	Notes = Tunes[WaveNumber == 0 ? 0 : FMath::RandRange(FMath::Max(0, Hardest - 2), Hardest)];
+	++WaveNumber;
+	InWave = LostInWave = 0;
+	NextNote = 0.f;
+}
+
+void AGRRushWaves::Send(int32 Which)
+{
+	for (const int32 L : Which == Both ? TArray<int32>{ 0, 1 } : TArray<int32>{ Which })
+	{
+		AGRRusher* B = GetWorld()->SpawnActor<AGRRusher>(Rig->GetEyes()->GetComponentLocation() + Travel * 5000.0, FRotator::ZeroRotator);
+		if (!B) continue;
+		++Flying;
+		++InWave;
+		B->Begin(Rig.Get(), this, Lanes[L], LeadSeconds);
+	}
+}
+
+void AGRRushWaves::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (!Rig.IsValid())
+	{
+		TActorIterator<AGrappleRig> It(GetWorld());
+		if (!It) return;
+		Rig = *It;
+	}
+	if (!Rig->GetEyes()) return;
+	const FVector Eyes = Rig->GetEyes()->GetComponentLocation();
+	if (!bStarted) { bStarted = true; StartX = Eyes.X; }
+	if (Eyes.X < StartX + 500.0) { WaveNumber = 0; Streak = 0; BrokenThisRun = 0; Quiet = 0.f; Notes.Reset(); }      // back at the start: a new run
+
+	// Which way are you going? Smoothed well, so a sharp turn on the rope doesn't fling the birds sideways.
+	const FVector Going = Rig->GetVelocity();
+	FVector Want = Going.Size() > 300.0 ? Going.GetSafeNormal() : Travel;
+	Want.Z = FMath::Clamp(Want.Z, -0.35, 0.35);
+	Travel = FMath::VInterpTo(Travel, Want.GetSafeNormal(), DeltaSeconds, 1.5f).GetSafeNormal();
+
+	if (Notes.Num() == 0)
+	{
+		if (Flying > 0) return;
+		Quiet += DeltaSeconds;
+		const bool bFar = Eyes.X - StartX > FirstWaveAt, bSwinging = !Rig->IsGrounded() && Going.Size() > 600.0;
+		if (bFar && bSwinging && Quiet > RestSeconds)
+		{
+			// Only with open air ahead. In a cave, or behind a rock, you wouldn't see them coming.
+			FHitResult Hit;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(GRRushView), false, this);
+			if (!GetWorld()->SweepSingleByChannel(Hit, Eyes + Travel * 200.0, Eyes + Travel * 4500.0, FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(80.f), Q))
+			{
+				PlanWave(static_cast<float>((Eyes.X - StartX) / 100.0));
+			}
+			Quiet = FMath::Max(0.f, RestSeconds - 1.f);      // blocked: look again in a second
+		}
+		return;
+	}
+	NextNote -= DeltaSeconds;
+	if (NextNote <= 0.f)
+	{
+		const int32 Note = Notes[0];
+		Notes.RemoveAt(0);
+		if (Note >= 0) Send(Note);
+		const float Faster = FMath::Clamp(static_cast<float>((Eyes.X - StartX) / 200000.0), 0.f, 1.f);      // at 2 km it's as fast as it gets
+		NextNote += FMath::Lerp(Beat, FastestBeat, Faster);
+		if (Notes.Num() == 0) Quiet = 0.f;
+	}
+}
+
+void AGRRushWaves::OneLess()
+{
+	Flying = FMath::Max(0, Flying - 1);
+	if (Flying == 0 && Notes.Num() == 0 && InWave > 0)
+	{
+		if (LostInWave == 0 && Rig.IsValid()) Rig->AddGas(GasWonPerWave);      // a perfect wave fills you up
+		InWave = 0;
+	}
+}
+
+void AGRRushWaves::Broke(const FVector& Where)
+{
+	++Streak;
+	++BrokenThisRun;
+	BestStreak = FMath::Max(BestStreak, Streak);
+	if (Rig.IsValid()) { Rig->Buzz(0, 0.5f); Rig->Buzz(1, 0.5f); }
+	if (Streak % 5 == 0)                                                       // every fifth in a row drops something
+	{
+		if (AGRLootOrb* Drop = GetWorld()->SpawnActor<AGRLootOrb>(Where, FRotator::ZeroRotator)) Drop->Launch(FVector(0.0, 0.0, 500.0) + Travel * 800.0);
+	}
+	OneLess();
+}
+
+void AGRRushWaves::Missed()
+{
+	Streak = 0;
+	++LostInWave;
+	if (Rig.IsValid()) Rig->AddGas(-GasLostPerMiss);
+	OneLess();
+}
+
+int32 AGRRushWaves::SliceAll(UWorld* World, const FVector& OldBase, const FVector& OldTip, const FVector& Base, const FVector& Tip)
+{
+	int32 Count = 0;
+	for (TActorIterator<AGRRusher> It(World); It; ++It)
+	{
+		if (It->TrySlice(OldBase, OldTip, Base, Tip)) ++Count;
+	}
+	return Count;
+}
