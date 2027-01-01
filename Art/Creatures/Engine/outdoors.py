@@ -45,12 +45,14 @@ def through(M, amount=.4, tint=(1.3, 1.5, .55)):
     if L: T.links.new(L[0].from_socket, g.inputs[1])
     else: g.inputs[1].default_value = b.inputs["Base Color"].default_value
     T.links.new(g.outputs[0], t.inputs[0]); o = T.nodes["Material Output"]; s = o.inputs[0].links[0].from_socket; T.links.new(s, mx.inputs[1]); T.links.new(t.outputs[0], mx.inputs[2]); T.links.new(mx.outputs[0], o.inputs[0]); return M
-def photo(path, at, to, lens=70, size=(1200, 900), spp=32, fstop=4., focus=None):
+def photo(path, at, to, lens=70, size=(1200, 900), spp=32, fstop=4., focus=None, take=True):
+    """Puts the camera in place and takes the picture. take=False only puts the camera there, for the Blender file."""
     S = bpy.context.scene; cam = bpy.data.objects.get("Cam") or bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
     if cam.name not in S.collection.objects: S.collection.objects.link(cam)
-    S.camera = cam; cam.location = at; c = cam.data; c.lens = lens; c.clip_end = 300; cam.rotation_euler = (V(to) - V(at)).to_track_quat("-Z", "Y").to_euler(); c.dof.use_dof = True; c.dof.aperture_fstop = fstop; c.dof.focus_distance = (V(focus if focus is not None else to) - V(at)).length; S.cycles.samples = spp; S.render.resolution_x, S.render.resolution_y = size; S.render.filepath = path; bpy.ops.render.render(write_still=True); print("photo", path, flush=True)
+    S.camera = cam; cam.location = at; c = cam.data; c.lens = lens; c.clip_end = 300; cam.rotation_euler = (V(to) - V(at)).to_track_quat("-Z", "Y").to_euler(); c.dof.use_dof = True; c.dof.aperture_fstop = fstop; c.dof.focus_distance = (V(focus if focus is not None else to) - V(at)).length; S.cycles.samples = spp; S.render.resolution_x, S.render.resolution_y = size; S.render.resolution_percentage = 100
+    if take: S.render.filepath = path; bpy.ops.render.render(write_still=True); print("photo", path, flush=True)
 def ready():
     """The file opens painted and lit, looking through the camera's side, with no clutter."""
     for s in bpy.data.screens:
         for a in s.areas:
-            if a.type == "VIEW_3D": sh = a.spaces[0].shading; sh.type = "MATERIAL"; sh.use_scene_lights = sh.use_scene_world = True; a.spaces[0].overlay.show_overlays = False
+            if a.type == "VIEW_3D": a.spaces[0].region_3d.view_perspective = "CAMERA" if bpy.context.scene.camera else "PERSP"; sh = a.spaces[0].shading; sh.type = "MATERIAL"; sh.use_scene_lights = sh.use_scene_world = True; a.spaces[0].overlay.show_overlays = False
