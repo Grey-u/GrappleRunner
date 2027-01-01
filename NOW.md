@@ -29,6 +29,7 @@ Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grap
 
 ## 31 Dec: the player avatar, using the tools from Grey's video. WRITTEN, NOT YET RUN IN UNREAL
 **CHANGED 31 Dec (Grey): the character design dossier is scrapped.** One plain base avatar for everybody (`MH_BaseAvatar`, settings at the top of `Scripts/make_avatar_metahuman.py`). The focus is the species of the world. Nova, the first named character, comes later.
+**Start here (avatar):** Grey double-clicks `Tools/2a_Casting_Photos.bat` (29 faces, no sign-in, about 30 minutes, never run yet) and picks one. Then put that name first in HERO "faces" and run `Tools/2_Make_Avatar.bat` while she is at the PC to sign in.
 **Avatar status, 1 Jan 03:45:** MetaHuman is downloaded and switched on. `MH_BaseAvatar_2` has its body and face (Epic's Cameron) but NO face bones, skin or photos: Epic's sign-in page timed out. **Next: PC free, Unreal open, run `Scripts/make_avatar_metahuman.py` in the Python box, and Grey signs in to Epic within 10 minutes** (it asks 6 times). The hair fix is in but untested. Unreal may also ask for two project settings (16-bit bone index, unlimited bone influences): not switched on yet.
 **Quality rule (Grey, 31 Dec):** nothing gets built that does not look AAA. No people or animals sculpted from code; judge one before making more.
 Video tool list: github.com/mromidev/opus-5.6-workflow. MetaHuman (free, inside Unreal 5.8) makes the person; Kimodo makes movement.

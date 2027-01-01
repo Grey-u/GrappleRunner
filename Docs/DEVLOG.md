@@ -635,3 +635,7 @@ One entry per work session: what was built, what broke, and what was learned. Ne
 - **Light cacao:** the pods are separate models so a player can pick them, but they still have to swing with the ropes. So the list of places also says how far each pod moves when the ropes sway.
 - **Cenote blindray:** a ripple that travels needs only two stored shapes. Shape A is the ripple now and shape B is the same ripple a quarter of the way on; turning a dial round between them makes it move for ever. Cheap enough for a whole shoal in VR.
 - **Axolotl regent:** every point has a number called Mood. Where it is high, one shared colour takes over. So the whole crown changes from a single dial, and the game can turn that dial when the lake is calm, disturbed or hurt.
+
+## 1 Jan 2027: casting photos for the base avatar
+- New `Scripts/casting_photos.py`: photographs Epic's 29 ready-made people with the preview skin, so Grey can pick the base avatar. No Epic sign-in needed. Saves nothing into Content. **Not run yet.**
+- `PC_TURNS.md` on the PC (not on GitHub): the chats sign it so they don't fight over the screen.
