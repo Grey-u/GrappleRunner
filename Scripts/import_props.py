@@ -97,9 +97,11 @@ def still(fbx, folder, name, body, by_slot=None, solid=False, lighter=True):
         except Exception as e: log("lighter copies not made for %s: %s" % (name, e))
     eal.save_loaded_asset(sm); log("%s in, slots: %s" % (name, ", ".join(sm.get_material(i).get_name() for i in range(len(sm.static_materials))))); return sm
 
-def moving(fbx, folder, name, mat, by_slot=None):
+def moving(fbx, folder, name, mat, by_slot=None, keep_normals=False):
     """A model with bones, a walk and extra shapes. The list of slots Unreal hands over is a COPY, so a new list is built and set whole."""
-    ui = unreal.FbxImportUI(); ui.import_mesh, ui.import_as_skeletal, ui.import_animations, ui.import_materials, ui.import_textures, ui.create_physics_asset = True, True, True, False, False, True; ui.mesh_type_to_import = unreal.FBXImportType.FBXIT_SKELETAL_MESH; ui.skeletal_mesh_import_data.set_editor_property("import_morph_targets", True); sk = bring(fbx, folder, name, ui)
+    ui = unreal.FbxImportUI(); ui.import_mesh, ui.import_as_skeletal, ui.import_animations, ui.import_materials, ui.import_textures, ui.create_physics_asset = True, True, True, False, False, True; ui.mesh_type_to_import = unreal.FBXImportType.FBXIT_SKELETAL_MESH; ui.skeletal_mesh_import_data.set_editor_property("import_morph_targets", True);
+    if keep_normals: ui.skeletal_mesh_import_data.set_editor_property("normal_import_method", unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)
+    sk = bring(fbx, folder, name, ui)
     if not isinstance(sk, unreal.SkeletalMesh): log(name + " did not come in as a model with bones"); return None
     new = []
     for s in sk.get_editor_property("materials"): slot = str(s.get_editor_property("material_slot_name")); new.append(unreal.SkeletalMaterial(material_interface=(by_slot or {}).get(slot, mat), material_slot_name=slot))
@@ -123,4 +125,10 @@ KB = "/Game/GrappleRunner/Animals/Knifeback"; s = SRC + "Knifeback_armadillo/"; 
 CA = "/Game/GrappleRunner/Animals/CopalAnt"; s = SRC + "Copal_ant/"; qm = painted(s, CA, "Copal_queen"); qm.set_editor_property("used_with_skeletal_mesh", True); finish(qm); moving(s + "SK_Copal_queen.fbx", CA, "SK_Copal_queen", qm); still(s + "SM_Copal_worker.fbx", CA, "SM_Copal_worker", painted(s, CA, "Copal_worker"))
 # the Strangling vanilla: one bone that never moves, and the shape "Squeeze" (0 = slack, 1 = tight) that the game can push up slowly
 SV = "/Game/GrappleRunner/Plants/Strangling_vanilla"; s = SRC + "Strangling_vanilla/"; vm = painted(s, SV, "Strangling_vanilla"); [vm.set_editor_property(k, True) for k in ("used_with_skeletal_mesh", "used_with_morph_targets", "two_sided")]; finish(vm); moving(s + "SK_Strangling_vanilla.fbx", SV, "SK_Strangling_vanilla", vm)
-[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV)]; log("finished")
+# the Reading spider (walk loop), its burrow, and four single leaves the game can lay in any pattern. Each fur blade carries its own colour and the facing of the skin under it, so normals are imported, not worked out again
+def corner_colour(folder, name):
+    m = fresh(folder, name); m.set_editor_property("two_sided", True); m.set_editor_property("used_with_skeletal_mesh", True); out(node(m, "VertexColor", -400, 0), "", P.MP_BASE_COLOR); out(node(m, "Constant", -400, 200, r=.6), "", P.MP_ROUGHNESS); return finish(m)
+RS = "/Game/GrappleRunner/Animals/ReadingSpider"; s = SRC + "Reading_spider/"; sm = painted(s, RS, "Reading_spider"); sm.set_editor_property("used_with_skeletal_mesh", True); sm.set_editor_property("two_sided", True); finish(sm)      # two-sided for the leaf it carries
+moving(s + "SK_Reading_spider.fbx", RS, "SK_Reading_spider", sm, {"SpiderFurBlades": corner_colour(RS, "M_SpiderFur")}, keep_normals=True); still(s + "SM_Spider_burrow.fbx", RS, "SM_Spider_burrow", painted(s, RS, "Spider_burrow"), {"SilkThreads": corner_colour(RS, "M_Silk")})
+lm = painted(s, RS, "Laid_leaves"); lm.set_editor_property("two_sided", True); finish(lm); [still(s + "SM_Laid_leaf_%s.fbx" % k, RS, "SM_Laid_leaf_" + k, lm, lighter=False) for k in ("Jade", "Pale", "Dry", "Dark")]
+[eal.save_directory(d) for d in (PR, HF, AN, KB, CA, SV, RS)]; log("finished")
