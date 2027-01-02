@@ -85,6 +85,12 @@ struct FGrappleHook
 	bool bDetour = false;                     // flying to a stepping stone first, because rock hides the tunnel
 	float LookAgain = 0.f;                    // seconds until we check the way again
 	float Stalled = 0.f;                      // how long you've hardly moved on this rope, seconds
+	int32 Tries = 0;                          // how many times it has looked for another way past because you were stuck
+	float From = 0.f;                         // how far away the bottom of the swing was when the hook bit (so we know how far down you have come)
+	float PassedFor = 0.f;                    // seconds since you went through the bottom
+	float SlackFor = 0.f;                     // seconds this rope has been hanging loose, doing nothing
+	FVector PassedWay = FVector::ZeroVector;  // which way you were flying (seen from above) as you went through the bottom
+	bool bCounted = false;                    // (for the long test) this rope has already been written down as a whirl or a hang
 	bool bPassed = false;                     // have we been through it yet? (then you're on the way up the other side)
 	bool bOver = false;                       // the hook is lower than you: go over it instead of under it
 	TArray<FVector> Line;                     // hooked a cave: the middle of its tunnel, as a row of points to fly along (empty = not in a cave)
@@ -164,21 +170,27 @@ public:
 	// for open air under or beside the hook, and the rope carries you through THAT in a curve, up
 	// the far side, and lets go at the top so you fly on. Tested first in Tools/swing_model.py.
 	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") bool bArcSwing = true;           // untick for the old straight pull (console: gr.OldSwing 1)
-	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float ArcTopSpeed = 2300.f;      // the rope speeds you up to this (cm/s)
-	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float ArcPull = 1700.f;          // how hard it pulls you along
-	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float ArcSteer = 2.6f;           // how firmly it lines you up with the open way through
-	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float ArcLift = 0.55f;           // how much of gravity the rope carries on the way in (1 = you don't sink at all)
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float ArcTopSpeed = 3600.f;      // your speed at the BOTTOM of a full swing (cm/s). 2300 before 2 Jan
+	// WEIGHT (2 Jan 2027, the same numbers as the browser game, where Grey asked to feel weight): a real swing is slow at
+	// the top and fastest at the bottom. This is the top's share of the bottom speed. 1 = the same all the way, like a rail.
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float ArcSlowStart = 0.5f;
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float ArcPull = 4000.f;          // how hard it pulls you along
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float ArcSteer = 3.2f;           // how firmly it lines you up with the open way through
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float ArcLift = 0.22f;           // how much of gravity the rope carries on the way in (1 = you don't sink at all)
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float CaveSpeed = 2600.f;   // top speed on a rope inside a cave, cm/s (slower: tunnels bend)
 	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float ArcKeepSpeed = 1500.f;     // on the way up the far side, don't get slower than about this
 	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") bool bAutoLetGo = true;          // let go by itself at the top of the arc (letting go early yourself always works)
 	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float LetGoAt = 0.45f;           // how far past the hook that is: 0 = right underneath, 1 = level with it
-	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float FlingBoost = 1.06f;        // letting go past the bottom keeps your speed, and a little more
-	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float FlingUp = 260.f;           // plus this much upwards
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float FlingBoost = 1.10f;        // letting go past the bottom keeps your speed, and a little more
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float FlingUp = 420.f;           // plus this much upwards
 	// Leaning round rock: the game looks this many seconds ahead and bends your flight round anything
 	// in the way. It never stops you landing ON something, or climbing (look at the wall and hold Space / A).
 	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float DodgeSeconds = 0.75f;
-	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float DodgeStrength = 7.f;       // 0 = off
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float DodgeStrength = 9.f;       // 0 = off
 	// Comfort: nothing the rope does may push you harder than this (cm/s^2; 981 = 1 g).
-	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float MaxArcAccel = 4200.f;
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float MaxArcAccel = 8500.f;
+	// Going round and round level with the hook instead of swinging past it? After this many seconds it lets go as soon as you head where you look.
+	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float WhirlSeconds = 1.1f;
 
 	// ---- Swing feel ----
 	// Exaggerates the swing slightly, like a superhero game: while a rope is tight, gravity
@@ -191,9 +203,9 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Grapple|Swing Feel") float WindMaxVolume = 0.9f;    // 1.0 = full volume
 
 	// ---- Physics ----
-	UPROPERTY(EditAnywhere, Category = "Grapple|Physics") float Gravity = 980.f;          // real Earth gravity is 980 cm/s^2
-	UPROPERTY(EditAnywhere, Category = "Grapple|Physics") float AirDragPerSecond = 0.06f; // air resistance: 0.06 = lose 6% of speed per second
-	UPROPERTY(EditAnywhere, Category = "Grapple|Physics") float MaxSpeed = 4500.f;        // speed limit (162 km/h) so physics never explodes
+	UPROPERTY(EditAnywhere, Category = "Grapple|Physics") float Gravity = 1400.f;         // real Earth gravity is 980 cm/s^2. A bit more makes you feel heavy in a swing
+	UPROPERTY(EditAnywhere, Category = "Grapple|Physics") float AirDragPerSecond = 0.04f; // air resistance: 0.04 = lose 4% of speed per second
+	UPROPERTY(EditAnywhere, Category = "Grapple|Physics") float MaxSpeed = 5800.f;        // speed limit (209 km/h) so physics never explodes
 
 	// ---- Gas (the boost) ----
 	UPROPERTY(EditAnywhere, Category = "Grapple|Gas") float GasMax = 100.f;               // full tank
@@ -426,7 +438,6 @@ private:
 	bool bTestPlayer = false;
 	void TestPlayer(float DeltaSeconds, bool (&bHookDown)[2]);
 	float TestHold = 0.f;                                             // how long the pretend player hangs on this time
-	UPROPERTY(EditAnywhere, Category = "Grapple|Arc Swing") float CaveSpeed = 1700.f;   // top speed on a rope inside a cave, cm/s (slower: tunnels bend)
 	int32 LeadHook = 0;                                               // the hook fired last: that one steers the arc
 	float ClearFor(const FVector& From, const FVector& To, float Radius) const;    // 0..1: how much of this way is open air
 	void DodgeRock(const FVector& C, float Dt);                       // leans you round rock in your way
@@ -436,6 +447,14 @@ public:
 	// Only the gear: no day/night clock, planets, extra grass, trees or pollen. For levels that are already finished, like the
 	// load-in area (1 Jan: without this it planted 703,000 clumps of grass in there and halved the speed).
 	UPROPERTY(EditAnywhere, Category = "Grapple") bool bKeepLevelLook = false;
+	// gr.Weight 0 = the swing as it was before 2 Jan 2027 (one speed, little weight, and its three bugs), 1 = the new one. For comparing.
+	static bool bOldFeel;
+	void UseOldFeel();                                                // puts the old numbers back in
+	// For the long test: how often a rope whirled you round, held you against rock in a cave, or hung you under a ledge.
+	static int32 Whirls;
+	static int32 CaveHangs;
+	static int32 LedgeHangs;
+	static int32 Swings;
 	int32 GetRescues() const { return Rescues; }                      // how often the autopilot had to be lifted out of a corner (the long test writes it down)
 private:
 	int32 Rescues = 0;
@@ -447,6 +466,7 @@ private:
 	static FVector PointOn(const TArray<FVector>& Line, float Along); // the point this many cm along the line
 	bool AimThroughCave(FGrappleHook& H, const FVector& C) const;     // picks the next point to fly to on the way through a cave
 	void ChooseArc(int32 Index, const AActor* Bitten);                                      // finds the open way past the hook
+	float SwingLoad(const FGrappleHook& H, const FVector& C) const;   // how hard the rope holds you right now, in newtons
 	void LetGo(int32 Index);                                          // releases a hook, with the fling if you've earned it
 	bool IsArc() const { return bArcSwing && TestTimeLeft <= 0.f; }   // the old scripted tests still measure the old pull
 	int32 AutoHand = 0;            // which hook fires next (they take turns)

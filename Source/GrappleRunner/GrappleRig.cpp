@@ -313,6 +313,7 @@ void AGrappleRig::BeginPlay()
 	}
 
 	Gas = GasMax;   // start with a full tank
+	if (bOldFeel) UseOldFeel();                          // only when comparing with the old swing (gr.Weight 0)
 	MouseSensitivity = GRSettings::MouseSensitivity();   // the player's saved setting
 
 	// Write a note in the Output Log so we can check the rig found everything.
@@ -674,6 +675,10 @@ void AGrappleRig::FireHook(int32 Index)
 	// looking straight down onto it from 15 m above. If there's a flat-enough top, the rope
 	// will carry you up and over onto it (see Simulate) instead of you hanging underneath.
 	H.bVault = false;
+	H.Stalled = H.PassedFor = H.SlackFor = 0.f;
+	H.Tries = 0;
+	H.bCounted = false;
+	++Swings;
 	if (Point.Z < BodyCenter().Z - VaultBelow)
 	{
 		FHitResult TopHit;
@@ -685,8 +690,9 @@ void AGrappleRig::FireHook(int32 Index)
 		if (GetWorld()->LineTraceSingleByChannel(TopHit, Point + FVector(0.f, 0.f, 1500.f), Point - FVector(0.f, 0.f, 60.f), ECC_Visibility, Q)
 			&& TopHit.ImpactNormal.Z > 0.6f && TopHit.ImpactPoint.Z > Point.Z - 20.f)
 		{
-			H.bVault = true;
 			H.VaultTarget = TopHit.ImpactPoint + FVector(0.f, 0.f, BodyHalfHeight + 40.f);   // body centre, just above the top
+			// Only if nothing is in the way. (2 Jan: it used to go for it even with rock in between, and left you hanging under the edge.)
+			H.bVault = bOldFeel || ClearFor(BodyCenter(), H.VaultTarget, 40.f) > 0.9f;
 		}
 	}
 	Pulse(Index, 0.7f);   // strong buzz: the hook has bitten
@@ -694,6 +700,7 @@ void AGrappleRig::FireHook(int32 Index)
 	{
 		H.Length = FMath::Max(MinRopeLength, static_cast<float>(FVector::Dist(BodyCenter(), Point)));   // no yank: the arc does the pulling
 		ChooseArc(Index, Bitten);
+		H.From = static_cast<float>(FVector::Dist(H.Pass, BodyCenter()));
 		if (bGrounded)
 		{
 			Velocity.Z = FMath::Max(Velocity.Z, 420.0);   // standing on an island: hop, so your feet don't drag along the ground
@@ -960,6 +967,29 @@ void AGrappleRig::ChooseArc(int32 Index, const AActor* Bitten)
 			if (Score > Best) { Best = Score; H.Pass = P; }
 		}
 	}
+}
+
+// How hard the rope is holding you, in newtons: the force that bends you round the hook (mass x speed squared / rope length)
+// plus the part of your weight that hangs on it. Light at the top, heaviest at the bottom. The controllers rumble with it.
+float AGrappleRig::SwingLoad(const FGrappleHook& H, const FVector& C) const
+{
+	const FVector D = H.Anchor - C;
+	const double Long = FMath::Max(300.0, D.Size());
+	const FVector N = D / Long;
+	const double Out = FVector::DotProduct(Velocity, N);
+	const double Round = FMath::Max(0.0, Velocity.SizeSquared() - Out * Out) / Long;
+	return static_cast<float>(PlayerMass * (Round + FMath::Max(0.0, N.Z) * Gravity) / 100.0);
+}
+
+bool AGrappleRig::bOldFeel = false;
+int32 AGrappleRig::Whirls = 0;
+int32 AGrappleRig::CaveHangs = 0;
+int32 AGrappleRig::LedgeHangs = 0;
+int32 AGrappleRig::Swings = 0;
+void AGrappleRig::UseOldFeel()
+{
+	ArcTopSpeed = 2300.f; ArcPull = 1700.f; ArcSteer = 2.6f; ArcLift = 0.55f; FlingBoost = 1.06f; FlingUp = 260.f; DodgeStrength = 7.f;
+	MaxArcAccel = 4200.f; Gravity = 980.f; AirDragPerSecond = 0.06f; MaxSpeed = 4500.f; CaveSpeed = 1700.f;
 }
 
 // Let go of a rope. If it has carried you through the bottom of the arc, you keep your speed and a bit more.
@@ -1332,6 +1362,7 @@ void AGrappleRig::Simulate(float Dt)
 	{
 		const FVector Dir = Camera.IsValid() ? Camera->GetForwardVector() : Pawn->GetActorForwardVector();
 		Velocity += Dir * BoostAccel * Dt;
+		if (!bOldFeel) Velocity.Z += Gravity * 0.35f * Dt;   // the jets also carry a third of your weight
 		Gas = FMath::Max(0.f, Gas - GasUsePerSecond * GRSettings::GasDrainScale() * Dt);
 	}
 
@@ -1353,6 +1384,10 @@ void AGrappleRig::Simulate(float Dt)
 			// VAULT: fly to just above the top of what you hooked, then let go and land on it.
 			const FVector ToTop = H.VaultTarget - C;
 			const float D = ToTop.Size();
+			// Hardly moving? You're caught under the edge: let go rather than hang there.
+			H.Stalled = Velocity.SizeSquared() < 245.0 * 245.0 ? H.Stalled + Dt : 0.f;
+			if (H.Stalled > 1.f && !H.bCounted) { H.bCounted = true; ++LedgeHangs; }
+			if (H.Stalled > 0.45f && !bOldFeel) { bVaultDone[i] = true; continue; }
 			// Keep the rope long enough that it never drags you below the top.
 			H.Length = FMath::Max(H.Length, static_cast<float>(FVector::Dist(H.VaultTarget, H.Anchor)));
 			// Steer toward the top: faster when far, easing off as you arrive. A little lift
@@ -1390,7 +1425,11 @@ void AGrappleRig::Simulate(float Dt)
 				Velocity -= (Velocity - U * FVector::DotProduct(Velocity, U)) * FMath::Min(1.f, ArcSteer * 1.6f * Dt);   // lined up more firmly than outside
 				Velocity.Z += Gravity * Dt;                              // the rope takes your weight
 				H.Length = FMath::Max(MinRopeLength, Dist);              // and never drags you back
-				StepTension[i] += PlayerMass * ArcPull * ReelPower / 100.f;
+				StepTension[i] += bOldFeel ? PlayerMass * ArcPull * ReelPower / 100.f : SwingLoad(H, C);
+				// Pressed against the rock and hardly moving: let go rather than hang there.
+				H.Stalled = Velocity.SizeSquared() < 200.0 * 200.0 ? H.Stalled + Dt : 0.f;
+				if (H.Stalled > 1.f && !H.bCounted) { H.bCounted = true; ++CaveHangs; }
+				if (H.Stalled > 0.7f && !bOldFeel) { H.Stalled = 0.f; H.Line.Reset(); bVaultDone[i] = true; continue; }
 				if (FVector::DistSquared(C, H.Line.Last()) < FMath::Square(500.0)) { H.bPassed = true; bVaultDone[i] = true; }   // out the far end: fling
 				else if (bAutoLetGo && FVector::DotProduct(D / FMath::Max(Dist, 1.f), U) > 0.7) bVaultDone[i] = true;             // the hook is behind you now: time for the next one
 				continue;
@@ -1401,22 +1440,52 @@ void AGrappleRig::Simulate(float Dt)
 			if (!H.bPassed && (Far < 260.f || (Far < 900.f && FVector::DotProduct(ToPass, Velocity) < 0.0)))
 			{
 				H.bPassed = true;      // through the gap: now the rope swings you up the far side
+				H.PassedWay = FVector(Velocity.X, Velocity.Y, 0.0).GetSafeNormal();
+				if (!bOldFeel && CaveAround(C))
+				{
+					// That gap was a cave's mouth: from here on the rope follows the tunnel. (2 Jan: it used to leave you
+					// on a loose rope as long as the cave, which did nothing until you let go yourself.)
+					ChooseArc(i, nullptr);
+					H.From = static_cast<float>(FVector::Dist(H.Pass, C));
+					if (H.Line.Num() > 1) continue;
+					H.bPassed = true;  // no tunnel after all: carry on as before
+				}
 			}
 			// Hardly moving for half a second? Something is in the way: look for another way past from here.
 			H.Stalled = Velocity.SizeSquared() < 300.0 * 300.0 ? H.Stalled + Dt : 0.f;
-			if (H.Stalled > 0.5f) { H.Stalled = 0.f; ChooseArc(i, nullptr); }
+			if (H.Stalled > 0.5f)
+			{
+				H.Stalled = 0.f;
+				if (++H.Tries > 2 && !bOldFeel) { bVaultDone[i] = true; continue; }   // tried twice and still stuck: let go
+				ChooseArc(i, nullptr);
+				H.From = static_cast<float>(FVector::Dist(H.Pass, C));
+				if (H.Line.Num() > 1) continue;                                       // it found a tunnel instead: that is steered further up
+			}
 			if (!H.bPassed)
 			{
 				// THE WAY IN: pulled towards the open gap, lined up with it, sinking a little so it curves.
 				const FVector U = ToPass / FMath::Max(Far, 1.f);
 				const float Along = static_cast<float>(FVector::DotProduct(Velocity, U));
-				const float Want = FMath::Max(Along, FMath::Min(ArcTopSpeed * FMath::Lerp(0.6f, 1.f, ReelPower), 700.f + Far * 0.9f));
-				Velocity += U * FMath::Min((Want - Along) * 3.f, ArcPull * ReelPower) * Dt;
+				float Want, Grip;
+				if (bOldFeel)
+				{
+					Want = FMath::Max(Along, FMath::Min(ArcTopSpeed * FMath::Lerp(0.6f, 1.f, ReelPower), 700.f + Far * 0.9f));
+					Grip = 3.f;
+				}
+				else
+				{
+					// WEIGHT: Down = how far down the swing you are, 0 at the top and 1 at the bottom. The speed it aims for
+					// climbs with it, gently at both ends. That change of speed is what your body reads as weight.
+					const float Down = 1.f - FMath::Min(1.f, Far / FMath::Max(600.f, H.From));
+					Want = FMath::Max(Along * 0.985f, ArcTopSpeed * FMath::Lerp(0.6f, 1.f, ReelPower) * FMath::Lerp(ArcSlowStart, 1.f, Down * Down * (3.f - 2.f * Down)));
+					Grip = 4.5f;
+				}
+				Velocity += U * FMath::Min((Want - Along) * Grip, ArcPull * ReelPower) * Dt;
 				Velocity -= (Velocity - U * FVector::DotProduct(Velocity, U)) * FMath::Min(1.f, ArcSteer * Dt);
 				Velocity.Z += Gravity * ArcLift * Dt;
 				H.Length = FMath::Min(H.Length, FMath::Max(Dist, PassLength));
 				H.Length = FMath::Max(H.Length - 300.f * Dt, FMath::Max(PassLength, Dist - ReelStallStretch));
-				StepTension[i] += PlayerMass * ArcPull * ReelPower / 100.f;
+				StepTension[i] += bOldFeel ? PlayerMass * ArcPull * ReelPower / 100.f : SwingLoad(H, C);
 			}
 			else
 			{
@@ -1424,10 +1493,27 @@ void AGrappleRig::Simulate(float Dt)
 				H.Length = PassLength;
 				const FVector N = D / FMath::Max(Dist, 1.f);
 				const FVector Along = Velocity - N * FVector::DotProduct(Velocity, N);
-				if (Along.Size() < ArcKeepSpeed) Velocity += Along.GetSafeNormal() * 700.0 * Dt;
+				if (Along.Size() < ArcKeepSpeed) Velocity += Along.GetSafeNormal() * (bOldFeel ? 700.0 : 1200.0) * Dt;
 				const FVector Flat = FVector(Velocity.X, Velocity.Y, 0.0).GetSafeNormal();
 				const bool bTop = FVector::DotProduct(N, Flat) > LetGoAt && Velocity.Z > 0.0;
-				if (H.bOver || (bAutoLetGo && bTop)) bVaultDone[i] = true;      // (let go further down, once this step is finished)
+				// Whirling round the hook instead of swinging past it? Let go as soon as you are heading where you look.
+				H.PassedFor += Dt;
+				const FVector Eyes = Camera.IsValid() ? Camera->GetForwardVector() : Pawn->GetActorForwardVector();
+				const double OnLook = FVector::DotProduct(Flat, FVector(Eyes.X, Eyes.Y, 0.0).GetSafeNormal());   // 1 = flying where you look, 0 = sideways, -1 = backwards
+				bool bWhirl = false;
+				if (!bOldFeel)
+				{
+					// Turning away from where you were going AND from where you look? Nobody wants to go that way: let go before it
+					// takes you backwards. (If you look round the corner, it takes that as meaning to turn, and carries you round.)
+					if (FVector::DotProduct(Flat, H.PassedWay) < 0.35 && OnLook < 0.5 && OnLook > -0.3) bWhirl = true;
+					if (H.PassedFor > WhirlSeconds && Velocity.Z > -300.0 && OnLook > 0.8) bWhirl = true;
+					if (H.PassedFor > WhirlSeconds * 1.6f && OnLook > 0.3) bWhirl = true;      // long enough: any way forwards will do
+					// A loose rope does nothing. Let go of it, so the hook is free again.
+					H.SlackFor = Dist < PassLength * 0.7f ? H.SlackFor + Dt : 0.f;
+					if (H.SlackFor > 0.5f) bWhirl = true;
+				}
+				if (H.PassedFor > 2.f && !H.bCounted) { H.bCounted = true; ++Whirls; }
+				if (H.bOver || (bAutoLetGo && (bTop || bWhirl))) bVaultDone[i] = true;      // (let go further down, once this step is finished)
 			}
 			continue;
 		}
@@ -1564,7 +1650,7 @@ void AGrappleRig::DodgeRock(const FVector& C, float Dt)
 	if (DodgeStrength <= 0.f || bGrounded || bClimbing || Speed < 300.f || Hooks[0].bVault || Hooks[1].bVault) return;
 	if (Hooks[LeadHook].bAttached && Hooks[LeadHook].Line.Num() > 1) return;    // inside a cave the rope already steers down the middle
 	const FVector Going = Velocity / Speed;
-	const float Look = FMath::Clamp(Speed * DodgeSeconds, 350.f, 1500.f);
+	const float Look = FMath::Clamp(Speed * DodgeSeconds, 350.f, bOldFeel ? 1500.f : 2400.f);   // faster = look further ahead
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(GRDodge), false, this);
 	if (Pawn.IsValid()) Q.AddIgnoredActor(Pawn.Get());
 	FHitResult H;
@@ -1777,6 +1863,8 @@ void AGrappleRig::RecordTelemetry(float DeltaSeconds)
 			Gravity, AirDragPerSecond, MaxSpeed, ReelSpeed, ReelPullAccel, BoostAccel, MaxFireRange, MinRopeLength, BodyRadius, BodyHalfHeight, bVR ? 1 : 0);
 		Telemetry += FString::Printf(TEXT("# SoftRope=%d, RopeStiffness=%.1f, RopeDampingRatio=%.2f, MaxRopeStretch=%.0f cm, ReelStallStretch=%.0f cm, RopeProgressiveStretch=%.0f cm, SwingExaggeration=%.2f, AutoPull=%d\n"),
 			bSoftRope ? 1 : 0, RopeStiffness, RopeDampingRatio, MaxRopeStretch, ReelStallStretch, RopeProgressiveStretch, SwingExaggeration, bAutoPull ? 1 : 0);
+		Telemetry += FString::Printf(TEXT("# Swing: %s, top speed %.0f, pull %.0f, lift %.2f, slow start %.2f, fling %.2f + %.0f, cave speed %.0f, limit %.0f\n"),
+			bOldFeel ? TEXT("OLD") : TEXT("weight"), ArcTopSpeed, ArcPull, ArcLift, ArcSlowStart, FlingBoost, FlingUp, CaveSpeed, MaxArcAccel);
 		Telemetry += TEXT("time_s,frame_ms,x_cm,y_cm,z_cm,vx,vy,vz,speed_cms,grounded,hookL,ropeL_len,ropeL_dist,hookR,ropeR_len,ropeR_dist,reel,boost,gas,last_hit,hit_started_inside,test,tensionL_N,tensionR_N\n");
 	}
 	TelemetryClock += DeltaSeconds;
@@ -2650,6 +2738,21 @@ void AGrappleRig::TestPlayer(float Dt, bool (&bHookDown)[2])
 	}
 	if (bGrounded) { Velocity.Z = JumpSpeed; bGrounded = false; }
 }
+
+// gr.Weight 0 = the lighter swing from before 2 Jan 2027, for comparing. It restarts nothing: try it in the middle of a run.
+static FAutoConsoleCommandWithWorldAndArgs GRWeightCmd(TEXT("gr.Weight"), TEXT("gr.Weight 1: the swing with weight. 0: the one before it"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		AGrappleRig::bOldFeel = Args.Num() > 0 && FCString::Atoi(*Args[0]) == 0;
+		for (TActorIterator<AGrappleRig> It(World); World && It; ++It)
+		{
+			if (AGrappleRig::bOldFeel) { It->UseOldFeel(); continue; }
+			const AGrappleRig* New = GetDefault<AGrappleRig>();         // the numbers written in GrappleRig.h
+			It->ArcTopSpeed = New->ArcTopSpeed; It->ArcPull = New->ArcPull; It->ArcSteer = New->ArcSteer; It->ArcLift = New->ArcLift;
+			It->FlingBoost = New->FlingBoost; It->FlingUp = New->FlingUp; It->DodgeStrength = New->DodgeStrength; It->MaxArcAccel = New->MaxArcAccel;
+			It->Gravity = New->Gravity; It->AirDragPerSecond = New->AirDragPerSecond; It->MaxSpeed = New->MaxSpeed; It->CaveSpeed = New->CaveSpeed;
+		}
+	}));
 
 // gr.OldSwing 1 = the straight pull from before, 0 = the arc swing. For comparing the two.
 static FAutoConsoleCommandWithWorldAndArgs GROldSwingCmd(TEXT("gr.OldSwing"), TEXT("gr.OldSwing 1: the old straight pull. 0: the arc swing"),

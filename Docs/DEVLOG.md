@@ -759,3 +759,19 @@ Now they come beak first in a shallow dive, with a small lamp so they stand out 
 - **Words that bite:** `long` is a reserved word in shader code. The snow and embers did not show until it was renamed.
 - **Not proven yet:** how fast it runs, and whether it is comfortable, on a real Quest 2.
 
+## 2 Jan 2027, night: the PC swing gets weight
+- **Made:** the browser game's swing in Unreal. Slower at the top, fastest at the bottom, heavier gravity (14 m/s2), stronger fling. The controllers now rumble with the real load on the rope. `gr.Weight 0` in the console brings the old swing back to compare.
+- **Fixed:** whirling round the hook, hanging under a ledge, being held against cave rock, and a loose rope after passing a cave's mouth.
+- **Tested** in the standalone game, old against new, without drawing (`Tools/0a_Swing_Test.bat`), about 30 minutes of play each:
+
+| | Clumsy player, old | new | Autopilot, old | new |
+|---|---|---|---|---|
+| Whirled round | 11 | 0 | 3 | 0 |
+| Average speed, m/s | 16.9 | 23.6 | 17.3 | 24.4 |
+| Hooks that hit rock | 5% | 4% | 1% | 0% |
+| Falls | 3 | 4 | 0 | 0 |
+| Hardest pull (99%), g | 6.4 | 12.7 | 6.0 | 8.7 |
+
+- **Not proven:** the cave-hang never happened in any run and the ledge-hang only once, so those two fixes are in but hardly tested.
+- **Watch in the headset:** the pull is up to twice as hard. If it makes you queasy, lower `MaxArcAccel` (8500) first, then `ArcTopSpeed` (3600).
+- **Learned:** my first copy of the browser fix made whirling worse (21). The comparison run caught it. New settings (UPROPERTY) mean the standalone game must be fully packaged, not only compiled, or it crashes while loading.

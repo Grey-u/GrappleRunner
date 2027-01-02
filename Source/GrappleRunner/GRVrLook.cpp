@@ -205,6 +205,8 @@ static FAutoConsoleCommand GRSoakCmd(TEXT("gr.Soak"), TEXT("gr.Soak 20: play by 
 				UE_LOG(LogTemp, Display, TEXT("SOAK %.1f ms a frame, worst %.0f ms, memory %.0f MB, actors %d, distance %.0f m, falls %d, rescues %d"), 1000.f * SoakTime / SoakFrames, 1000.f * SoakWorst,
 					FPlatformMemory::GetStats().UsedPhysical / 1048576.0, Actors, X, Falls, Rescues);
 				if (UWorld* W = Level()) for (TActorIterator<AGRChaser> It(W); It; ++It) UE_LOG(LogTemp, Display, TEXT("SOAK dragon %.0f m behind, beaten %d, nearest ever %.0f cm"), It->GetGap() / 100.f, It->Beaten, It->NearestEver);
+				UE_LOG(LogTemp, Display, TEXT("SOAK swing (%s): %d hooks, whirled %d, held against cave rock %d, hung under a ledge %d"), AGrappleRig::bOldFeel ? TEXT("OLD") : TEXT("weight"),
+					AGrappleRig::Swings, AGrappleRig::Whirls, AGrappleRig::CaveHangs, AGrappleRig::LedgeHangs);
 				SoakFrames = 0; SoakTime = 0.f; SoakWorst = 0.f;
 				if (FPlatformTime::Seconds() > SoakEnd) { Finish(); return false; }
 			}
