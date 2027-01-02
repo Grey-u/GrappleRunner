@@ -112,7 +112,11 @@ export function plantMaterial(map, { leaf = false, sway = 1, card = false } = {}
       #ifdef LEAF
         if (t.a < .36) discard;
       #endif
-      vec3 c = t.rgb * vL + vG * (.25 + dot(t.rgb, vec3(.45))); gl_FragColor = vec4(c * vF.a + vF.rgb, 1.); }` });
+      vec3 c = t.rgb * vL + vG * (.25 + dot(t.rgb, vec3(.45)));
+      #ifdef CARD
+        float pale = smoothstep(.30, .80, dot(t.rgb, vec3(.33))); c *= mix(1.25, .46, pale);          // far trees: leaves a little lighter, pale bark much darker, so they match the near ones
+      #endif
+      c = mix(c, .66 + .30 * (1. - exp(-(c - .66) * 3.)), step(.66, c)); gl_FragColor = vec4(c * vF.a + vF.rgb, 1.); }` });
 }
 /* ------------------------------------------------ grass: real blades, no see-through pictures. One colour set per biome: root, tip, seed heads */
 const GRASS = [[V4(.13, .19, .06, 1), V4(.52, .60, .22, 1), V4(.78, .50, .56, 1)], [V4(.34, .25, .13, 1), V4(.86, .70, .40, 1), V4(.98, .88, .66, 1)], [V4(.10, .09, .09, 1), V4(.30, .24, .22, 1), V4(.6, .2, .1, 1)], [V4(.5, .55, .6, 1), V4(.8, .88, .95, 1), V4(1, 1, 1, 1)], [V4(.06, .13, .05, 1), V4(.30, .50, .17, 1), V4(.62, .72, .36, 1)], [V4(.03, .07, .09, 1), V4(.13, .34, .36, 1), V4(.30, .75, .80, 1)]];

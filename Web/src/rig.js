@@ -38,7 +38,7 @@ export class Rig {
     const h = this.aim(from, dir); if (!h) { this.pulse(i, .15); this.event('miss', i); return false; }
     if (this.gas < T.gasHook) { this.pulse(i, .1); return false; }
     this.gas -= T.gasHook; const H = this.hooks[i], C = this.C;
-    Object.assign(H, { on: true, anchor: h.point, len: Math.max(T.minRope, C.distanceTo(h.point)), passed: false, over: false, vault: null, line: null, detour: false, again: 0, stalled: 0, tries: 0, born: this.time, rock: h.rock, from: 0 });
+    Object.assign(H, { on: true, was: null, anchor: h.point, len: Math.max(T.minRope, C.distanceTo(h.point)), passed: false, over: false, vault: null, line: null, detour: false, again: 0, stalled: 0, tries: 0, born: this.time, rock: h.rock, from: 0 });
     if (h.point.y < C.y - 1.5) {                      // hooked something lower: land on top of it
       const t = this.w.ray(h.point.clone().addScaledVector(UP, 15), new V3(0, -1, 0), 15.6); if (t && t.normal.y > .6 && t.point.y > h.point.y - .2) { const top = t.point.clone().addScaledVector(UP, 1.25); if (this.w.clear(C, top, .4) > .9) H.vault = top; }          // only if nothing is in the way
     }
@@ -117,6 +117,8 @@ export class Rig {
         const fl = new V3(V.x, 0, V.z).normalize(); if (H.over || (N.dot(fl) > T.letGoAt && V.y > 0)) done[i] = true;
         // whirling round the hook instead of swinging past it? Let go as soon as you are heading where you look
         else if (this.time - H.since > 1.1) { const l = new V3(this.look.x, 0, this.look.z).normalize(); if (fl.dot(l) > .8 && V.y > -3) done[i] = true; }
+        // three quarters of the way round one hook is a whirl, not a swing: let go (the PC game has the same rule)
+        { const d = C.clone().sub(H.anchor).normalize(); if (H.was) { H.turn.add(H.was.clone().cross(d)); H.was.copy(d); } else { H.was = d; H.turn = new V3(); } if (H.turn.length() > 4.4) done[i] = true; }
       }
     }
     const om = Math.sqrt(T.stiff), dm = 2 * T.damp * om;     // the rope gives a little, like a spring, so it never jolts
