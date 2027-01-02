@@ -776,3 +776,9 @@ Now they come beak first in a shallow dive, with a small lamp so they stand out 
 - **Not proven:** the cave-hang never happened in any run and the ledge-hang only once, so those two fixes are in but hardly tested.
 - **Watch in the headset:** the pull is up to twice as hard. If it makes you queasy, lower `MaxArcAccel` (8500) first, then `ArcTopSpeed` (3600).
 - **Learned:** my first copy of the browser fix made whirling worse (21). The comparison run caught it. New settings (UPROPERTY) mean the standalone game must be fully packaged, not only compiled, or it crashes while loading.
+
+## 2 Jan 2027: a Halfsong light enough for the Quest
+- **Made** (`Web/prepare/halfsong/`): from 97,000 triangles and about 270 joints to 17,800 and 59, with the same movements and all 12 attacks. The detail is baked on to a picture.
+- **Checked** next to the full dragon in Blender, and in three.js, which is what the browser game uses. Not on a Quest yet.
+- **Learned:** bake each small part alone in empty space, or spikes get painted with their neighbours. Thin parts need sharp edges, or they shade black. Hair needs clean strips, not simplified ones, all facing outwards.
+

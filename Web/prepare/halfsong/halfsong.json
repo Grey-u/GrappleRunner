@@ -1,0 +1,247 @@
+{
+ "joints": 59,
+ "fps": 24,
+ "units": "metres, full size; the PC game shows him at the same size as its BodyScale says",
+ "attacks": [
+  {
+   "name": "SideBite",
+   "side": 1,
+   "joint": "head",
+   "tell": 0.95,
+   "hit": 1.167,
+   "length": 2.167,
+   "stand": [
+    13.63,
+    1.93,
+    3.28
+   ],
+   "nearest": [
+    3.02,
+    33,
+    "head"
+   ],
+   "at_hit": 4.03,
+   "frames": 53
+  },
+  {
+   "name": "RisingBite",
+   "side": -1,
+   "joint": "head",
+   "tell": 1.05,
+   "hit": 1.292,
+   "length": 2.292,
+   "stand": [
+    -0.84,
+    0.96,
+    17.59
+   ],
+   "nearest": [
+    3.02,
+    36,
+    "jaw"
+   ],
+   "at_hit": 3.95,
+   "frames": 56
+  },
+  {
+   "name": "DropBite",
+   "side": 1,
+   "joint": "head",
+   "tell": 1.05,
+   "hit": 1.25,
+   "length": 2.25,
+   "stand": [
+    3.4,
+    8.06,
+    0.33
+   ],
+   "nearest": [
+    3.01,
+    32,
+    "head"
+   ],
+   "at_hit": 4.24,
+   "frames": 55
+  },
+  {
+   "name": "ClawRake",
+   "side": -1,
+   "joint": "hand.L",
+   "tell": 0.9,
+   "hit": 1.125,
+   "length": 2.083,
+   "stand": [
+    -5.55,
+    -0.61,
+    1.45
+   ],
+   "nearest": [
+    3.0,
+    44,
+    "wingThumb1.L"
+   ],
+   "at_hit": 3.38,
+   "frames": 51
+  },
+  {
+   "name": "ClawSlam",
+   "side": 1,
+   "joint": "hand.R",
+   "tell": 1.1,
+   "hit": 1.333,
+   "length": 2.458,
+   "stand": [
+    2.14,
+    2.3,
+    0.33
+   ],
+   "nearest": [
+    3.03,
+    34,
+    "hand.R"
+   ],
+   "at_hit": 3.8,
+   "frames": 60
+  },
+  {
+   "name": "HornScythe",
+   "side": -1,
+   "joint": "head",
+   "tell": 0.95,
+   "hit": 1.208,
+   "length": 2.208,
+   "stand": [
+    -12.23,
+    3.83,
+    4.19
+   ],
+   "nearest": [
+    3.01,
+    1,
+    "wingPointer3.L"
+   ],
+   "at_hit": 3.84,
+   "frames": 54
+  },
+  {
+   "name": "TailWhip",
+   "side": 1,
+   "joint": "bell",
+   "tell": 1.05,
+   "hit": 1.333,
+   "length": 2.417,
+   "stand": [
+    18.52,
+    -36.13,
+    3.73
+   ],
+   "nearest": [
+    3.0,
+    36,
+    "bell"
+   ],
+   "at_hit": 4.42,
+   "frames": 59
+  },
+  {
+   "name": "BellHammer",
+   "side": -1,
+   "joint": "bell",
+   "tell": 1.25,
+   "hit": 1.542,
+   "length": 2.75,
+   "stand": [
+    -4.92,
+    -8.92,
+    13.66
+   ],
+   "nearest": [
+    3.01,
+    44,
+    "bell"
+   ],
+   "at_hit": 3.08,
+   "frames": 67
+  },
+  {
+   "name": "WingSlash",
+   "side": 1,
+   "joint": "wingThumb2.R",
+   "tell": 0.95,
+   "hit": 1.208,
+   "length": 2.208,
+   "stand": [
+    10.0,
+    -1.78,
+    -3.6
+   ],
+   "nearest": [
+    3.01,
+    31,
+    "wingPointer2.R"
+   ],
+   "at_hit": 4.47,
+   "frames": 54
+  },
+  {
+   "name": "RoarBlast",
+   "side": -1,
+   "joint": "head",
+   "tell": 1.15,
+   "hit": 1.458,
+   "length": 2.667,
+   "stand": [
+    -4.12,
+    14.1,
+    4.81
+   ],
+   "nearest": [
+    5.68,
+    37,
+    "head"
+   ],
+   "at_hit": 6.5,
+   "frames": 65
+  },
+  {
+   "name": "CoilTrap",
+   "side": 1,
+   "joint": "bell",
+   "tell": 1.2,
+   "hit": 1.667,
+   "length": 2.833,
+   "stand": [
+    -1.6,
+    -11.52,
+    8.31
+   ],
+   "nearest": [
+    3.01,
+    27,
+    "wingRing2.R"
+   ],
+   "at_hit": 4.71,
+   "frames": 69
+  },
+  {
+   "name": "CorkDrill",
+   "side": -1,
+   "joint": "head",
+   "tell": 1.1,
+   "hit": 1.417,
+   "length": 2.5,
+   "stand": [
+    -3.61,
+    13.62,
+    4.1
+   ],
+   "nearest": [
+    3.35,
+    35,
+    "head"
+   ],
+   "at_hit": 3.71,
+   "frames": 61
+  }
+ ]
+}
