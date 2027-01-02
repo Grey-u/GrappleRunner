@@ -6,7 +6,8 @@ Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grap
 - **Link:** https://grey-u.github.io/GrappleRunner/?v=6 . A button on the page turns Halfsong off. `?region=0` to `5` picks a biome.
 - **What Grey said about 5.3:** his movement is "horridly stiff", "the ik bones should be many so it feels like a real animal"; he flies under you instead of lunging, biting or clawing; you should take damage; the game ends too quickly, no chance to attack him; the lava part is impossible to pass; "would anyone pay for this game?"
 - **Done in version 6:** live body with 131 joints (`Web/src/body.js`), fights face to face with real reach (`Web/src/beast.js`), health for you and for him, falls cost health instead of the run, lava biome recoloured and its cave cleared, aim help no longer pulls you back into a cave.
-- **Not known:** the speed on her Quest 2. Ask for the "Last run" line.
+- **Not known:** the speed on her Quest 2. Ask for the "Last run" line. (`cost.mjs`: his whole body takes 0.08 ms per picture on the test computer, so the joints are not what would slow it down.)
+- **Next for him:** his mane looks like paper strips from arm's length, and his jaw hangs too wide while he is dazed.
 - **Gaps:** the Frost has no plants (species chat), no animals, no body below the sleeves, no music, sand and snow look plain up close.
 - **Licence:** the downloaded dragon's wings and back legs are NOT in the browser version or the repo's current files (still in its history, commit 4c12e0b). The full PC model still has them.
 - **LESSON: test from the player's eyes.** `film.mjs` films what a player looking ahead sees, and `clumsy.mjs` plays badly on purpose and says what ends the run. Version 5.3 was only checked with the camera pointed at the dragon, and that hid everything Grey complained about.
