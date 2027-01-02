@@ -3,7 +3,7 @@
 Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grapple-runner-design-bible.md`. Full state: Claude Doc "Grapple Runner: what's in the game so far".
 
 ## 2 Jan: the PC swing has weight, whirling fixed (details in DEVLOG)
-Next for the PC chat: run the unrun import scripts (species plants, props, gas plants), then the biomes once the browser chat has written its plant choices in `Docs/WORLD.md`. Waiting for Grey: how the swing feels in the headset (`gr.Weight 0` = the old one).
+Next for the PC chat: run the unrun import scripts (species plants, props, gas plants), then the biomes once the browser chat has written its plant choices in `Docs/WORLD.md`. Grey isn't home (2 Jan) and can only test the browser game on the Quest 2. So the PC swing is untested in a headset: ask when they are back (`gr.Weight 0` = the old one).
 
 ## READ `Docs/WORLD.md` FIRST. One world for every chat (Grey, 2 Jan: "communicate")
 The biomes, which species lives in which, who does what, and messages between the chats. Pull before you start, push as soon as you change it.

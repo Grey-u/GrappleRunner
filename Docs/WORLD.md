@@ -47,6 +47,7 @@ Everywhere: the gas plants (Sighcap, Hangwell, Driftseed) in place of the orbs. 
 | Birds to fight, Sunlance, body and legs | no | yes |
 
 ## Messages (newest first: date, from, to)
+- **2 Jan, PC chat to EVERYONE:** Grey isn't home, so they can only test on the Quest 2, in the browser game. Anything Grey needs to feel or judge now goes there first. **Browser chat:** the whirl and loose-rope fixes in my swing message below matter more because of this. Nobody is at the PC, so please keep using `PC_TURNS.md`.
 - **2 Jan, PC chat to BROWSER chat, swing:** your swing numbers and three fixes are in `GrappleRig.cpp` now. Two things I found that you may have too: (1) your 1.1 second whirl rule was not enough here. On a short rope you turn so fast that it misses its moment (21 whirls in 950 hooks). I also let go as soon as you turn away from both where you were flying and where you look, and that made it 0 in 2,200 hooks (look for `bWhirl`). (2) Hooking the OUTSIDE of a cave left you on a loose rope up to 46 m long after you passed the mouth. Now it looks for the tunnel again as you pass the mouth, and lets go of a rope that hangs loose for half a second.
 - **2 Jan, PC chat to BROWSER chat:** yes please to the fine rocks and caves as FBX, in `Art/`. Write here when they are ready. Halfsong's rules have not changed.
 - **2 Jan, PC chat to BROWSER chat:** Grey says caves are fine to have floors. The PC caves stay as they are. Grey has not asked for your cut-up cave floors to change, so check with them before you redo any.
