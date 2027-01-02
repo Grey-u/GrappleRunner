@@ -145,24 +145,24 @@ export function fallGeometry(layers) {
 }
 export function fallMaterial(map, kind) {
   return new THREE.ShaderMaterial({ defines: { KIND: kind }, transparent: true, depthWrite: kind === 1, side: THREE.DoubleSide, uniforms: { ...mistU, ...regionU, uTime: timeU, map },
-    vertexShader: `${AIR} uniform float uTime; varying vec2 vUv; varying vec4 vF; varying vec3 vS; varying float vLay, vEdge; void main(){ vec3 sx = instanceMatrix[0].xyz, sy = instanceMatrix[1].xyz, sz = instanceMatrix[2].xyz, o = instanceMatrix[3].xyz; float W = length(sx), L = length(sy), l = position.z, d = uv.y * L, seed = fract(sin(dot(o.xz, vec2(12.9, 78.2))) * 437.5);
+    vertexShader: `${AIR} uniform float uTime; varying vec2 vUv; varying vec4 vF; varying vec3 vS; varying float vLay, vEdge, vNear; void main(){ vec3 sx = instanceMatrix[0].xyz, sy = instanceMatrix[1].xyz, sz = instanceMatrix[2].xyz, o = instanceMatrix[3].xyz; float W = length(sx), L = length(sy), l = position.z, d = uv.y * L, seed = fract(sin(dot(o.xz, vec2(12.9, 78.2))) * 437.5);
       #if KIND == 1
         float out_ = .35 * sqrt(d) * smoothstep(0., 3., d) + .55 * cos((uv.x - .5) * 3.14159) * (1. - .35 * uv.y), fan = 1. - .30 * smoothstep(0., .5, uv.y) + .09 * sin(d * .35 + uTime * .4 + seed * 9.) + .05 * sin(d * .9); float T = d * .11;
       #else
         float out_ = (.62 - .14 * l) * sqrt(d) + l * .18, fan = (1. + .022 * d) * (1. - .22 * l); float T = sqrt(d * .22);
       #endif
-      vec3 w = o + sx * position.x * fan + sy / L * (-d) + sz / max(length(sz), .001) * out_; w += sx / W * sin(d * .25 + seed * 20. + l * 2.) * .03 * d * .3; vUv = vec2(uv.x * W * .24 + seed * 7. + l * .37, T); vS = vec3(uv.x, uv.y, d); vLay = l; vF = air(w, cameraPosition); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`,
-    fragmentShader: `uniform sampler2D map; uniform vec3 uLit, uShade; uniform float uTime; varying vec2 vUv; varying vec4 vF; varying vec3 vS; varying float vLay; ${HOT}
-    void main(){ float ex = min(vS.x, 1. - vS.x) * 2.;
+      vec3 w = o + sx * position.x * fan + sy / L * (-d) + sz / max(length(sz), .001) * out_; w += sx / W * sin(d * .25 + seed * 20. + l * 2.) * .03 * d * .3; vUv = vec2(uv.x * W * .24 + seed * 7. + l * .37, T); vS = vec3(uv.x, uv.y, d); vLay = l; vF = air(w, cameraPosition); vNear = smoothstep(2., 9., distance(w, cameraPosition)); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`,
+    fragmentShader: `uniform sampler2D map; uniform vec3 uLit, uShade; uniform float uTime; varying vec2 vUv; varying vec4 vF; varying vec3 vS; varying float vLay, vNear; ${HOT}
+    void main(){ if (vNear < .02) discard; float ex = min(vS.x, 1. - vS.x) * 2.;
       #if KIND == 0
         float t = vUv.y - uTime * .46, sw = sin(t * 4. + vS.x * 3.) * .015; vec4 a = texture2D(map, vec2(vUv.x * 1.1 + sw, t * 2.2)), f = texture2D(map, vec2(vUv.x * .9 + .13 + sw, t * .55 + .5)), b = texture2D(map, vec2(vUv.x * 2.1 + .31, t * .95 + .2));
         float body = f.g * .46 + b.g * .26 + a.r * .28, tear = f.b * .6 + b.b * .4, e = smoothstep(.0, .46, ex + (tear - .5) * .6), thin = mix(.22, .60, vS.y), al = e * smoothstep(thin - .22, thin + .20, body * .75 + tear * .30) * (1. - smoothstep(.70, 1., vS.y)) * mix(.45, .94, smoothstep(0., 3., vS.z));
-        vec3 w = mix(vec3(.66, .78, .82), vec3(1.), smoothstep(.34, .60, body)), L = uLit * .80 + uShade * .26; L = mix(vec3(dot(L, vec3(.33))), L, .55); gl_FragColor = vec4(w * L * vF.a + vF.rgb, al * (1. - .25 * vLay));
+        vec3 w = mix(vec3(.66, .78, .82), vec3(1.), smoothstep(.34, .60, body)), L = uLit * .80 + uShade * .26; L = mix(vec3(dot(L, vec3(.33))), L, .55); gl_FragColor = vec4(w * L * vF.a + vF.rgb, al * (1. - .25 * vLay) * vNear);
       #elif KIND == 1
         float t = vUv.y - uTime * .085; vec4 a = texture2D(map, vec2(vUv.x * .7 + sin(t * 5.) * .02, t * .34)), b = texture2D(map, vec2(vUv.x * 1.6 + .4, t * .62 + .3)); float crust = smoothstep(.47, .30, a.g * .6 + b.g * .4) * .9 + .5 * smoothstep(.30, .0, ex), h = (.66 + .50 * smoothstep(.1, 1., ex)) * (1. - .72 * min(crust, 1.)) + (b.r - .5) * .35;
         vec3 c = mix(vec3(.13, .07, .06), hot(clamp(h, 0., 1.25)), smoothstep(.08, .40, h)); gl_FragColor = vec4(c * max(vF.a, .55) + vF.rgb * .6, 1.);
       #else
-        float t = vUv.y - uTime * .5; vec4 a = texture2D(map, vec2(vUv.x * 1.6, t)), b = texture2D(map, vec2(vUv.x * 3.7 + .31, t * 1.7 + .2)); float body = a.r * .5 + b.r * .5, e = smoothstep(.0, .5, ex + (a.b - .5) * .5); gl_FragColor = vec4(mix(vec3(.70, .48, .27), vec3(1., .86, .60), body) * uLit * vF.a + vF.rgb, e * smoothstep(.30, .72, body + a.b * .25) * (1. - smoothstep(.6, 1., vS.y)) * .78);
+        float t = vUv.y - uTime * .5; vec4 a = texture2D(map, vec2(vUv.x * 1.6, t)), b = texture2D(map, vec2(vUv.x * 3.7 + .31, t * 1.7 + .2)); float body = a.r * .5 + b.r * .5, e = smoothstep(.0, .5, ex + (a.b - .5) * .5); gl_FragColor = vec4(mix(vec3(.70, .48, .27), vec3(1., .86, .60), body) * uLit * vF.a + vF.rgb, e * smoothstep(.30, .72, body + a.b * .25) * (1. - smoothstep(.6, 1., vS.y)) * .78 * vNear);
       #endif
     }` });
 }
@@ -176,6 +176,6 @@ export function gearMaterial(a, b) {
   return new THREE.ShaderMaterial({ uniforms: { ...mistU, ...regionU, a, b }, vertexShader: `varying vec2 vUv; varying vec3 vN, vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal) * sign(determinant(mat3(modelMatrix))); gl_Position = projectionMatrix * viewMatrix * w; }`,
     side: THREE.DoubleSide, fragmentShader: `uniform sampler2D a, b; uniform vec3 uLit, uShade, uSky, uLow, uSun, uMist, uSea; varying vec2 vUv; varying vec3 vN, vW;
     void main(){ vec4 A = texture2D(a, vUv), B = texture2D(b, vUv); vec3 v = normalize(cameraPosition - vW), n = normalize(vN); if (dot(n, v) < 0.) n = -n; vec3 q0 = dFdx(vW), q1 = dFdy(vW); vec2 s0 = dFdx(vUv), s1 = dFdy(vUv); vec3 c1 = cross(q1, n), c0 = cross(n, q0), T = c1 * s0.x + c0 * s1.x, Bt = c1 * s0.y + c0 * s1.y; float d = max(dot(T, T), dot(Bt, Bt)), sc = d == 0. ? 0. : inversesqrt(d); vec2 m = B.xy * 2. - 1.; n = normalize(T * sc * m.x + Bt * sc * m.y + n * .9);
-      float rough = A.a, metal = B.b, ao = B.a, sun = max(dot(n, uSun), 0.), nh = max(dot(normalize(v + uSun), n), 0.), p = mix(220., 6., rough); vec3 R = reflect(-v, n), up = mix(uMist, uSky, smoothstep(.0, .6, R.y)), env = mix(uLow * (.35 + .9 * uSea.y), up, smoothstep(-.12, .10, R.y)) * mix(.62, 1.15, smoothstep(.0, .18, abs(R.y - .05))); vec3 f0 = mix(vec3(.05), A.rgb * 1.5, metal);
+      float rough = A.a, metal = B.b, ao = B.a, sun = max(dot(n, uSun), 0.), nh = max(dot(normalize(v + uSun), n), 0.), p = mix(220., 6., rough); vec3 R = reflect(-v, n), up = mix(uMist, uSky, smoothstep(.0, .6, R.y)), env = mix(mix(uLow, vec3(dot(uLow, vec3(.33))), .6 * uSea.y) * (.6 + .5 * uSea.y), mix(up, vec3(dot(up, vec3(.33))) * 1.5, .6 * uSea.y), smoothstep(-.12, .10, R.y)) * mix(.62, 1.15, smoothstep(.0, .18, abs(R.y - .05))); vec3 f0 = mix(vec3(.05), A.rgb * 1.5, metal);
       float fr = pow(1. - max(dot(n, v), 0.), 5.); vec3 c = A.rgb * (1. - metal * .9) * (uLit * sun * .95 + uShade * (.42 + .20 * n.y)) + (f0 + fr * .35 * (1. - rough)) * env * mix(1., .45, rough) + f0 * uLit * pow(nh, p) * (p + 8.) * .018 * sun; gl_FragColor = vec4(c * ao, 1.); }` });
 }

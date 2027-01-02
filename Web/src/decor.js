@@ -26,6 +26,8 @@ const PROPS = { basalt: [18, 220, .6, 1.3], column: [10, 200, .8, 1.5], gate: [4
 const TREES = { bark: 1, rubber: 1, honey: 1, ahue: 1 }, CARDS = 130, GRASS_NEAR = 110, GRASS_FAR = 230;
 const NONE = [0, 0, 0, 0], NONE3 = [0, 0, 0], M4 = new THREE.Matrix4(), real = o => { M4.fromArray(o.m); const e = M4.elements; e[3] = e[7] = e[11] = 0; return M4; };          // the two riders taken out again
 const SKY = { twist0: [[-20, 4, 1], [7.5, 9.8, 1.7]], arch0: [[1.5, 8, 0]] };          // holes in the cave roofs, in the cave's own metres
+// how far is a spot from the middle line of a cave, looking down on it?
+const flatAway = (line, p) => { let m = 1e9; for (let i = 0; i + 1 < line.length; i++) { const a = line[i], b = line[i + 1], x = b.x - a.x, z = b.z - a.z, t = Math.min(1, Math.max(0, ((p.x - a.x) * x + (p.z - a.z) * z) / (x * x + z * z || 1))); m = Math.min(m, Math.hypot(p.x - a.x - x * t, p.z - a.z - z * t)); } return m; };
 export class Decor {
   constructor(scene, gl, tex) { Object.assign(this, { scene, gl, tex, puffs: new Map(), rocks: new Map(), sets: {}, r: rng(99), again: 0, bursts: [], quality: 1, todo: [], near: [], posts: [], trees: [] }); }
   async load(renderer, pix) {
@@ -132,7 +134,7 @@ export class Decor {
     const pour = (k, p, w, L, yaw, b) => { push(k, p, face.setFromAxisAngle(UP, yaw), w, L, 1, L, b); if (k === 'sandfall') return; const n = k === 'water' ? 3 : 1; for (let i = 0; i < n; i++) { const z = k === 'water' ? w * 1.5 + 1.5 + i : w * 3.2, o = push('spray', k === 'water' ? p.clone().add(new V3(Math.sin(yaw) * (i ? 2.6 : .5), i ? -L * (.5 + i * .2) : -.4, Math.cos(yaw) * (i ? 2.6 : .5))) : p.clone().add(new V3(0, -2.5, 0)), q.identity(), z, z, z, z, b); o.m[7] = k === 'water' ? 0 : 1; } };
     if (!home && rim.length) { const t = pick(rim), b = bio(t), [k, chance] = FALL[b] || ['', 0]; if (R() < chance) { const p = at(t); pour(k, p, (k === 'lavafall' ? 2.8 : 2.6) + R() * 2.8, k === 'lavafall' ? Math.max(20, p.y + 112) : 24 + R() * 22, Math.atan2(t.n.x, t.n.z), b); } }
     const deep = cave ? K.deep ||= drops.filter(t => t.open) : [];          // most of it pours through the gaps in the floor, down into the drop
-    if (cave && drops.length) for (let i = 0; i < 6; i++) { const t = pick(i < 4 && deep.length ? deep : drops), b = bio(t), F = FALL[b]; if (!F || b === OPEN) continue; const p = at(t); pour(F[0], p, (F[0] === 'lavafall' ? 1.5 : 1) + R() * 1.6, t.open && F[0] === 'lavafall' ? p.y + 112 : t.L * s, R() * 6.28, b); }
+    if (cave && drops.length) for (let i = 0; i < 6; i++) { const t = pick(i < 4 && deep.length ? deep : drops), b = bio(t), F = FALL[b]; if (!F || b === OPEN) continue; const p = at(t); if (r.line && flatAway(r.line, p) < 6.5) continue; pour(F[0], p, (F[0] === 'lavafall' ? 1.5 : 1) + R() * 1.6, t.open && F[0] === 'lavafall' ? p.y + 112 : t.L * s, R() * 6.28, b); }
     for (const [x, y, z] of SKY[r.name] || []) { const L = 26 * s, p = new V3(x, y, z).multiplyScalar(s).add(r.pos); if (this.biomeAt(p.x) !== SANDS) continue; for (let k = 0; k < 2; k++) push('shaft', p.clone().add(new V3(R() * 2, 4 * s, R() * 2)), q.setFromUnitVectors(UP, new V3(-.3, 1, -.3).normalize()), 3.4 - k, L, 3.2 - k, L); }          // sunlight through the holes in the roof
     this.rocks.set(r, r);
   }

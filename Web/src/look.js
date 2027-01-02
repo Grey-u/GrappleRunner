@@ -34,8 +34,9 @@ export const REGIONS = [
     rock: [R4(1, 1, 1, 1), R4(.4, .4, .4, 0), R4(0, 0, 0, 0), R4(.25, .62, .60, 0), R4(.62, .70, .69, 1), R4(0, 0, 0, 0)], mote: null, gas: 0 },
   { name: 'The Burning Sands', lit: C(1.14, 1.02, .86), shade: C(1.02, .86, .74), mist: C(.84, .70, .52), sun: C(1.0, .90, .72), low: C(.86, .69, .47), sky: C(.98, .82, .58), pull: .70, leaf: C(1.05, .92, .66), stars: 0, glow: 0, light: 3.0, amb: 1.2, env: .62, dense: .0054, blaze: 1, sea: C(0, 0, 1), snow: 0, heat: 1,
     rock: [R4(1.30, .93, .62, .30), R4(.90, .68, .42, 1), R4(0, 1, 0, 1), R4(1.0, .44, .12, 0), R4(.98, .66, .38, 0), R4(.34, .21, .09, 0)], mote: { vel: C(8, .5, 2.2), col: R4(.96, .80, .55, .55), size: .055, long: 3.2 }, gas: 1 },
-  { name: 'The Ember Reach', lit: C(.94, .86, .80), shade: C(.62, .58, .60), mist: C(.19, .10, .075), sun: C(.46, .22, .13), low: C(.36, .11, .045), sky: C(.33, .165, .115), pull: .94, leaf: C(.80, .74, .74), stars: 0, glow: 0, light: 1.3, amb: .7, env: .34, dense: .0050, blaze: 0, sea: C(0, 1, 0), snow: 0, heat: 1,
-    rock: [R4(.58, .56, .61, .06), R4(.20, .19, .205, .75), R4(1, 1, 0, 0), R4(1.0, .20, .035, 1), R4(.42, .24, .20, 0), R4(.60, .125, .015, 0)], mote: { vel: C(.7, 2.0, .4), col: R4(1, .36, .07, 0), size: .042, long: 1 }, gas: 1 },
+  // (the rock is cold blue-grey on purpose: everything you can hook has to stand out from the lava)
+  { name: 'The Ember Reach', lit: C(1.16, 1.02, .90), shade: C(.70, .74, .86), mist: C(.155, .135, .155), sun: C(.52, .30, .20), low: C(.34, .12, .06), sky: C(.30, .215, .225), pull: .90, leaf: C(.96, .90, .84), stars: 0, glow: 0, light: 1.9, amb: 1.0, env: .50, dense: .0042, blaze: 0, sea: C(0, 1, 0), snow: 0, heat: 1,
+    rock: [R4(.80, .88, 1.04, .05), R4(.30, .30, .335, .8), R4(.42, 1, 0, 0), R4(1.0, .24, .05, 1), R4(.46, .44, .50, 0), R4(.30, .062, .010, 0)], mote: { vel: C(.7, 2.0, .4), col: R4(1, .36, .07, 0), size: .042, long: 1 }, gas: 1 },
   { name: 'The Frost', lit: C(1.02, 1.04, 1.08), shade: C(.72, .84, 1.04), mist: C(.66, .76, .86), sun: C(.90, .92, .95), low: C(.78, .86, .94), sky: C(.80, .90, 1.0), pull: .50, leaf: C(.66, .84, .90), stars: 0, glow: .2, light: 2.1, amb: 1.25, env: .55, dense: .0058, blaze: 0, sea: C(1, 0, 0), snow: 1, heat: 0,
     rock: [R4(.78, .88, 1.02, .22), R4(.76, .82, .90, 1), R4(0, 0, 1, 0), R4(.30, .66, 1.0, 0), R4(.52, .74, .92, 0), R4(.05, .09, .13, 0)], mote: { vel: C(1.6, -1.7, .7), col: R4(1, 1, 1, .9), size: .05, long: 1 }, gas: 0 },
   { name: 'The Falls', lit: C(.88, .97, .90), shade: C(.62, .80, .79), mist: C(.45, .59, .60), sun: C(.70, .79, .75), low: C(.60, .71, .71), sky: C(.78, .89, .88), pull: .46, leaf: C(.80, .84, .74), stars: 0, glow: .3, light: 1.7, amb: 1.0, env: .42, dense: .0048, blaze: 0, sea: C(1, 0, 0), snow: 0, heat: 0,
@@ -118,10 +119,10 @@ export function ropeMesh() {
 export function veilMesh() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   const m = new THREE.ShaderMaterial({
-    transparent: true, depthTest: false, depthWrite: false, uniforms: { amount: { value: 0 }, fade: { value: 0 }, tint: mistU.uMist },
+    transparent: true, depthTest: false, depthWrite: false, uniforms: { amount: { value: 0 }, fade: { value: 0 }, red: { value: 0 }, tint: mistU.uMist },
     vertexShader: `varying vec2 vS; void main(){ vec4 c = vec4(position.xy, 0., 1.); vS = vec2((position.x + projectionMatrix[2][0]) / projectionMatrix[0][0], (position.y + projectionMatrix[2][1]) / projectionMatrix[1][1]); gl_Position = c; }`,
-    fragmentShader: `uniform float amount, fade; uniform vec3 tint; varying vec2 vS;
-    void main(){ float r = atan(length(vS)); float a = smoothstep(mix(1.1, .48, amount), mix(1.3, .86, amount), r) * min(1., amount * 3.) * .92; vec3 c = mix(vec3(.02, .025, .04), tint, fade); gl_FragColor = vec4(c, max(a, fade)); }` });
+    fragmentShader: `uniform float amount, fade, red; uniform vec3 tint; varying vec2 vS;
+    void main(){ float r = atan(length(vS)); float a = smoothstep(mix(1.1, .48, amount), mix(1.3, .86, amount), r) * min(1., amount * 3.) * .92; vec3 c = mix(vec3(.02, .025, .04), tint, fade); float b = red * smoothstep(.16, .80, r) * .85; c = mix(c, vec3(.62, .02, .02), b * (1. - fade)); gl_FragColor = vec4(c, max(max(a, fade), b)); }` });          // red from the edges when something hurts you
   const v = new THREE.Mesh(g, m); v.frustumCulled = false; v.renderOrder = 999; v.visible = false; return v;
 }
 // Little signs and the wrist panel: drawn with the 2D canvas

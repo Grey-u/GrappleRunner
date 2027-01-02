@@ -2,13 +2,14 @@
 
 Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grapple-runner-design-bible.md`. Full state: Claude Doc "Grapple Runner: what's in the game so far".
 
-## 2 Jan, night: browser version 5.3 is online, with the bible plants and HALFSONG. Grey hasn't tried it yet
-- **Link:** https://grey-u.github.io/GrappleRunner/ (add `?v=53` if the headset shows an old one). A button on the page turns Halfsong off, to compare speed. `?region=0` to `5` picks a biome, `?res=.8` forces a softer picture.
-- **What Grey asked for after version 4, and what was done:** tiling rock: every rock and cave has its own sculpted skin plus a close-up stone layer. Clipping: rocks and trunks are solid. Leaves: you tear through, twigs and leaves fall. Mushrooms: gone, only bible plants. Lavafalls, waterfalls, grass: new. Slow: about a third fewer triangles, squashed pictures, sharpness that learns from the last run. Dragon: in.
-- **Not known:** the speed on a real Quest 2. Ask for the "Last run" line on the page after leaving VR.
-- **Gaps:** the Frost has no plants (species chat is making four). No animals. Body below the sleeves, birds to fight, music.
-- **Licence:** the downloaded dragon's wings and back legs are NOT in the browser version and no longer in the repo's current files (they are still in its history, commit 4c12e0b). The full PC model still has them.
-- **Next:** her feedback, Frost plants when they arrive, a few animals, more in the desert. Avatars (four characters) are paused.
+## 2 Jan, late: browser version 6 is online. Waiting for Grey to try it
+- **Link:** https://grey-u.github.io/GrappleRunner/?v=6 . A button on the page turns Halfsong off. `?region=0` to `5` picks a biome.
+- **What Grey said about 5.3:** his movement is "horridly stiff", "the ik bones should be many so it feels like a real animal"; he flies under you instead of lunging, biting or clawing; you should take damage; the game ends too quickly, no chance to attack him; the lava part is impossible to pass; "would anyone pay for this game?"
+- **Done in version 6:** live body with 131 joints (`Web/src/body.js`), fights face to face with real reach (`Web/src/beast.js`), health for you and for him, falls cost health instead of the run, lava biome recoloured and its cave cleared, aim help no longer pulls you back into a cave.
+- **Not known:** the speed on her Quest 2. Ask for the "Last run" line.
+- **Gaps:** the Frost has no plants (species chat), no animals, no body below the sleeves, no music, sand and snow look plain up close.
+- **Licence:** the downloaded dragon's wings and back legs are NOT in the browser version or the repo's current files (still in its history, commit 4c12e0b). The full PC model still has them.
+- **LESSON: test from the player's eyes.** `film.mjs` films what a player looking ahead sees, and `clumsy.mjs` plays badly on purpose and says what ends the run. Version 5.3 was only checked with the camera pointed at the dragon, and that hid everything Grey complained about.
 
 ## 2 Jan: the PC swing has weight, whirling fixed (details in DEVLOG)
 Next for the PC chat: run the unrun import scripts (species plants, props, gas plants), then the biomes once the browser chat has written its plant choices in `Docs/WORLD.md`. Grey isn't home (2 Jan) and can only test the browser game on the Quest 2. So the PC swing is untested in a headset: ask when they are back (`gr.Weight 0` = the old one).

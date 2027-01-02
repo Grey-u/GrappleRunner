@@ -25,8 +25,8 @@ export class Rig {
   aim(from, dir) {
     const h = this.w.ray(from, dir, T.range); if (h) return h;
     let best = Math.cos(T.assist * Math.PI / 180), out = null; const to = new V3();
-    for (const r of this.w.rocks) {
-      to.copy(r.centre).sub(from); const d = to.length(); if (d < 1 || d > T.range + r.radius) continue; to.divideScalar(d); const c = to.dot(dir);
+    for (const r of this.w.rocks) {          // (never help you aim at a cave you are inside: on the way out that pulled you back in)
+      to.copy(r.centre).sub(from); const d = to.length(); if (d < r.radius * .9 || d > T.range + r.radius) continue; to.divideScalar(d); const c = to.dot(dir);
       // big rocks: aim at the side of them nearest to where you point, not only at the middle
       const ang = Math.acos(clamp(c, -1, 1)), size = Math.asin(Math.min(1, r.radius * .55 / d)), c2 = Math.cos(Math.max(0, ang - size)); if (c2 <= best) continue;
       const side = dir.clone().multiplyScalar(d).sub(to.clone().multiplyScalar(d)); clampLen(side, r.radius * .45);
@@ -49,7 +49,7 @@ export class Rig {
   caveAround(C) { for (const r of this.w.rocks) if (r.line && r.centre.distanceTo(C) < r.radius && along(r.line, C).away < 7.5 * r.scale) return r; return null; }
   aimCave(H, C) {
     const a = along(H.line, C), out = a.at > .75 * a.long;
-    for (let s = Math.min(a.at + 18, a.long); s >= Math.max(out ? a.at + 1.5 : a.at - 25, 0); s -= 2.5) { const p = pointOn(H.line, s); if (this.w.clear(C, p, 1.1) > .97) { H.pass.copy(p); H.detour = false; return true; } }
+    for (let s = Math.min(a.at + 18, a.long); s >= (out ? a.at + 1.5 : a.at + 1); s -= 2.5) { const p = pointOn(H.line, s); if (this.w.clear(C, p, 1.1) > .97) { H.pass.copy(p); H.detour = false; return true; } }
     if (H.detour && H.pass.distanceTo(C) > 3) return true;
     const beside = a.at > .3 * a.long, end = H.line[H.line.length - 1], toEnd = C.distanceTo(end), st = new V3(); let best = 1e9;
     for (const far of [5, 10, 20, 32]) {

@@ -3,7 +3,7 @@
 // HOW TO READ IT (beginner notes)
 // - path(x) is an invisible winding line through the sky. Rocks are placed around it, never on it, so there is always a way through.
 // - grow() adds one gap at a time: a rock to hook overhead on one side, often one to land on lower down on the other side,
-//   a gas cloud every second gap, and a cave every seventh. trim() removes what is behind you, so the game never fills up.
+//   a gas cloud every second gap, and a cave every tenth (so there are about 200 metres of open sky between caves, enough for a whole fight). trim() removes what is behind you, so the game never fills up.
 // - rng(seed) makes random numbers that come out the same every time for the same seed: that is how a route can be tested again.
 import * as THREE from 'three';
 const V3 = THREE.Vector3;
@@ -19,8 +19,8 @@ export class Level {
   grow(upTo) {
     while (this.x < upTo) {
       const r = this.r, p = this.path(this.x); this.n++;
-      if (this.n % 7 === 4) {                         // a cave to fly through: a short one in the middle of a biome, a long one at its end
-        const name = (this.n / 7 | 0) % 2 ? 'twist0' : 'arch0', s = name === 'arch0' ? 1.75 : 1.7, half = (name === 'arch0' ? 18 : 36) * s, at = this.path(this.x + half + 14); if (name === 'twist0') this.borders.push(at.x); const cave = this.put(name, at, s); for (let i = 0; i < 3; i++) this.can(at.clone().add(new V3((i - 1) * half * .45, name === 'twist0' ? (i - 1) * 4 : 0, 0))); this.x += half * 2 + 34;
+      if (this.n % 10 === 6) {                         // a cave to fly through: a short one in the middle of a biome, a long one at its end
+        const name = (this.n / 10 | 0) % 2 ? 'twist0' : 'arch0', s = name === 'arch0' ? 1.75 : 1.7, half = (name === 'arch0' ? 18 : 36) * s, at = this.path(this.x + half + 14); if (name === 'twist0') this.borders.push(at.x); const cave = this.put(name, at, s); for (let i = 0; i < 3; i++) this.can(at.clone().add(new V3((i - 1) * half * .45, name === 'twist0' ? (i - 1) * 4 : 0, 0))); this.x += half * 2 + 34;
         // never leave a cave into nothing: one rock hangs just past the way out, and a second leads back to the path
         const out = cave.line[cave.line.length - 1], next = this.path(this.x + 8), q = next.z > out.z ? 1 : -1;
         this.put(this.pick(['hangA0', 'hangB0', 'hangC0']), out.clone().add(new V3(10 + r() * 4, 13 + r() * 3, q * 5)), 1.35);
