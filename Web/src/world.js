@@ -30,7 +30,7 @@ export class World {
     }
     this.rocks.push(r); return r;
   }
-  remove(r) { this.rocks.splice(this.rocks.indexOf(r), 1); }
+  remove(r) { const i = this.rocks.indexOf(r); if (i >= 0) this.rocks.splice(i, 1); }
   gather(c, reach) { this.near = this.rocks.filter(r => r.centre.distanceTo(c) < r.radius + reach); }
   // an invisible laser: what does it hit first?
   ray(from, dir, far, list = this.rocks) {

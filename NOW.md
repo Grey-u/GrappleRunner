@@ -1,6 +1,14 @@
-# NOW (updated 1 Jan 2027)
+# NOW (updated 2 Jan 2027)
 
 Handover: Claude project docs `claude/grapple-runner-handover.md` + `claude/grapple-runner-design-bible.md`. Full state: Claude Doc "Grapple Runner: what's in the game so far".
+
+## 2 Jan, night: browser version 5.2 is online, with the bible plants and HALFSONG. Grey hasn't tried it yet
+- **Link:** https://grey-u.github.io/GrappleRunner/ (add `?v=52` if the headset shows an old one). A button on the page turns Halfsong off, to compare speed. `?region=0` to `5` picks a biome, `?res=.8` forces a softer picture.
+- **What Grey asked for after version 4, and what was done:** tiling rock: every rock and cave has its own sculpted skin plus a close-up stone layer. Clipping: rocks and trunks are solid. Leaves: you tear through, twigs and leaves fall. Mushrooms: gone, only bible plants. Lavafalls, waterfalls, grass: new. Slow: about a third fewer triangles, squashed pictures, sharpness that learns from the last run. Dragon: in.
+- **Not known:** the speed on a real Quest 2. Ask for the "Last run" line on the page after leaving VR.
+- **Gaps:** the Frost has no plants (species chat is making four). No animals. Body below the sleeves, birds to fight, music.
+- **Licence:** the downloaded dragon's wings and back legs are NOT in the browser version and no longer in the repo's current files (they are still in its history, commit 4c12e0b). The full PC model still has them.
+- **Next:** her feedback, Frost plants when they arrive, a few animals, more in the desert. Avatars (four characters) are paused.
 
 ## 2 Jan: the PC swing has weight, whirling fixed (details in DEVLOG)
 Next for the PC chat: run the unrun import scripts (species plants, props, gas plants), then the biomes once the browser chat has written its plant choices in `Docs/WORLD.md`. Grey isn't home (2 Jan) and can only test the browser game on the Quest 2. So the PC swing is untested in a headset: ask when they are back (`gr.Weight 0` = the old one).

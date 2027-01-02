@@ -11,13 +11,17 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { World, Kind, along, pointOn } from './world.js';
 import { Rig, T } from './rig.js';
 import { Level } from './level.js';
-import { rockMaterial, skyMaterial, ropeMesh, veilMesh, sign, mistU, timeU, detailU, groundU, SUN, REGIONS, setAir, setBorder, regionU } from './look.js';
+import { skyMaterial, ropeMesh, veilMesh, sign, mistU, timeU, detailU, stoneU, closeU, groundU, SUN, REGIONS, setAir, setBorder, regionU } from './look.js';
+import { Halfsong } from './beast.js';
 import { Sound } from './sound.js';
 import { Decor } from './decor.js';
+import { rockMaterial } from './skin.js';
+import { pix, pumpPix, pixInfo, probe, model } from './pix.js';
 
 const V3 = THREE.Vector3, Q = new URLSearchParams(location.search), AUTO = Q.has('auto'), $ = id => document.getElementById(id), clamp = THREE.MathUtils.clamp;
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: Q.has('auto'), powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight); renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor'); renderer.xr.setFramebufferScaleFactor(+(Q.get('res') || 1.35)); renderer.setClearColor(0xd5d8df);
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight); renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor'); let sharp = 1; try { sharp = +localStorage.getItem('gr_sharp') || 1; } catch (e) { /* fine */ } renderer.xr.setFramebufferScaleFactor(+(Q.get('res') || sharp));          // how many dots each eye gets. It learns: a smooth run earns a sharper picture next time, a slow one a softer picture
+renderer.setClearColor(0xd5d8df);;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, .05, 900), dolly = new THREE.Group(); dolly.add(camera); scene.add(dolly); dolly.rotation.y = -Math.PI / 2; camera.position.y = 1.6;
 addEventListener('resize', () => { if (renderer.xr.isPresenting) return; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
@@ -26,23 +30,29 @@ addEventListener('resize', () => { if (renderer.xr.isPresenting) return; camera.
 const NAMES = ['cragA0', 'cragB0', 'cragA1', 'cragB1', 'hangA0', 'hangB0', 'hangB1', 'hangC0', 'arch0', 'twist0'];
 // the middle line of each tunnel, in the cave's own metres (from make_caves_v2.py; left-right is mirrored for the web's axes)
 const LINES = { arch0: [[-9, 0, 0], [9, 0, 0]], twist0: [[-26, 0, -3], [-14, -4, -1], [-3, 3, 2], [8, -3, 4], [18, 3, 5], [26, 0, 6]] };
-const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), kinds = {}, drawn = {}; let level, world, rig, decor, skyTex; const sound = new Sound();
+const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), kinds = {}, drawn = {}; let level, world, rig, decor, skyTex; const sound = new Sound(), beast = new Halfsong(scene, sound);
 const tex = (url, o = {}) => new Promise(ok => tl.load(url, t => { t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.anisotropy = 4; Object.assign(t, o); ok(t); }, undefined, () => ok(null)));
 let doneBits = 0; const bit = p => p.then(r => { doneBits++; $('bar').style.width = Math.min(100, doneBits / 26 * 100) + '%'; return r; });
 const MAX = 72, plain = new THREE.DataTexture(new Uint8Array([104, 90, 70, 255]), 1, 1); plain.needsUpdate = true;
 async function load() {
+  await probe(renderer);
   await Promise.all([...NAMES.map(async n => {
-    const [g, t] = await Promise.all([bit(gl.loadAsync(`a/${n}.glb`)), bit(tex(`a/${n}.jpg`))]); g.scene.updateMatrixWorld(true); let vis, col;
+    const c = pix(renderer, n + '_c', { small: true }), b = pix(renderer, n + '_n', { small: true }), [g] = await Promise.all([bit(model(gl, n)), bit(c.ready), b.ready]); g.scene.updateMatrixWorld(true); let vis, col;
     g.scene.traverse(o => { if (!o.isMesh) return; const ge = o.geometry.clone().applyMatrix4(o.matrixWorld); if (o.name.includes('_col') || o.parent?.name.includes('_col')) col = ge; else vis = ge; });
     for (const k of Object.keys(col.attributes)) if (k !== 'position') col.deleteAttribute(k); 
     kinds[n] = new Kind(n, col, LINES[n]?.map(([x, y, z]) => new V3(x, z, -y)));
-    const m = new THREE.InstancedMesh(vis, rockMaterial(t || plain, LINES[n] ? 1 : 0), LINES[n] ? 9 : MAX); m.frustumCulled = false; m.count = 0; scene.add(m); drawn[n] = { mesh: m, list: [], tris: vis.index.count / 3, map: m.material };
+    kinds[n].vis = vis; drawn[n] = { geo: vis, c, b, cave: !!LINES[n], list: [], slots: {}, tris: vis.index.count / 3 };
   }), bit(tex('a/sky.jpg', { wrapS: THREE.RepeatWrapping, flipY: true })).then(t => { if (!t) return; skyTex = t; const s = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), skyMaterial(t)); s.frustumCulled = false; s.renderOrder = 50; scene.add(s); }),
   bit(tex('a/ground.webp', { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping })).then(t => { if (t) groundU.value = t; }),
   bit(tex('a/rock.webp', { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping })).then(t => { if (t) detailU.value = t; }), sound.load('a/wind.mp3')]);
-  decor = new Decor(scene, gl, tex); await bit(decor.load());
-  for (const [k, g] of Object.entries(decor.far)) { const d = drawn[k.replace('_far', '')]; g.deleteAttribute('color'); d.far = new THREE.InstancedMesh(g, d.map, MAX); d.far.frustumCulled = false; d.far.count = 0; scene.add(d.far); d.farTris = g.index.count / 3; }
+  const st = pix(renderer, 'stone'); st.ready.then(() => { stoneU.value = st.value; }).catch(e => console.warn('close-up stone: ' + e.message));          // the close-up rock may arrive a moment late: nobody has to wait for it
+  const far = await bit(model(gl, 'far')); far.scene.updateMatrixWorld(true); far.scene.traverse(o => { if (!o.isMesh) return; const d = drawn[o.name.replace('_far', '')]; if (d) { d.farGeo = o.geometry.clone().applyMatrix4(o.matrixWorld); d.farTris = d.farGeo.index.count / 3; } });
+  decor = new Decor(scene, gl, tex); await bit(decor.load(renderer, pix)); const bare = g => { const b = g.clone(); for (const k of Object.keys(b.attributes)) if (k !== 'position') b.deleteAttribute(k); return b; };
+  for (const [k, g] of Object.entries(decor.solidGeo)) { kinds[k] = new Kind(k, bare(g)); kinds[k].prop = k !== 'ahue'; }          // ruins, basalt and the giant tree: solid and hookable
+  for (const k of Object.values(kinds)) if (!k.prop && k.name !== 'ahue') { decor.spots(k); await new Promise(r => setTimeout(r, 0)); }          // look for planting places now, not while you are flying
 }
+// one drawing list per kind of rock, near or far, and biome. Made the first time it is needed
+function slot(d, bio, far) { const k = (d.cave ? 9 : bio) + (far ? 'f' : ''); if (d.slots[k]) return d.slots[k]; const max = d.cave ? 9 : far ? 40 : 20, m = new THREE.InstancedMesh(far && d.farGeo || d.geo, rockMaterial(d.c, d.b, bio, { far, cave: d.cave }), max); m.frustumCulled = false; m.count = 0; scene.add(m); return d.slots[k] = { m, max, tris: far && d.farTris || d.tris, n: 0 }; }
 
 /* ------------------------------------------------ things you carry */
 const env = new THREE.Scene(); scene.environmentIntensity = 1.1;
@@ -63,11 +73,11 @@ const panel = sign(512, 224, .17, (x, w, h, d) => {     // the wrist panel: same
   x.fillStyle = 'rgba(6,9,14,.86)'; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 26); x.fill(); x.strokeStyle = 'rgba(255,255,255,.14)'; x.lineWidth = 3; x.stroke(); x.fillStyle = '#9fb0c4'; x.font = '600 26px system-ui'; x.fillText('GAS', 30, 48); x.textAlign = 'center'; x.fillStyle = '#35d6ff'; x.fillText(d.region.toUpperCase(), w / 2, 48); x.fillStyle = '#9fb0c4'; x.textAlign = 'right'; x.fillText(Math.round(d.gas) + '%', w - 30, 48); x.textAlign = 'left';
   x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(30, 62, w - 60, 20); x.fillStyle = d.gas < 25 ? '#ff5a3c' : '#ffa21f'; x.fillRect(30, 62, (w - 60) * d.gas / 100, 20); x.fillStyle = '#fff'; x.font = '700 64px system-ui'; x.fillText(fmt(d.dist) + ' m', 30, 152); x.textAlign = 'right'; x.font = '600 34px system-ui'; x.fillText(Math.round(d.speed * 3.6) + ' km/h', w - 30, 148); x.textAlign = 'left'; x.fillStyle = '#9fb0c4'; x.font = '600 24px system-ui'; x.fillText('BEST ' + fmt(d.best) + ' m', 30, 196); x.textAlign = 'right'; x.fillStyle = d.fps < 68 ? '#ff5a3c' : '#7ee0a0'; x.font = '800 40px system-ui'; x.fillText(d.fps + ' fps', w - 30, 200); x.textAlign = 'left';
 });
-const help = sign(1024, 640, 2.3, (x, w, h, d) => {
+const help = sign(1024, 716, 2.3, (x, w, h, d) => {
   x.fillStyle = 'rgba(6,9,14,.84)'; x.beginPath(); x.roundRect(6, 6, w - 12, h - 12, 44); x.fill(); x.fillStyle = '#ffa21f'; x.font = '800 54px system-ui'; x.fillText(d.title, 60, 96); x.fillStyle = '#fff'; x.font = '600 38px system-ui';
-  d.lines.forEach((l, i) => { const y = 176 + i * 74; if (Array.isArray(l)) { x.fillStyle = '#35d6ff'; x.fillText(l[0], 60, y); x.fillStyle = '#fff'; x.fillText(l[1], 330, y); } else { x.fillStyle = '#c9d4e2'; x.fillText(l, 60, y); } });
+  d.lines.forEach((l, i) => { const y = 176 + i * 73; if (Array.isArray(l)) { x.fillStyle = '#35d6ff'; x.fillText(l[0], 60, y); x.fillStyle = '#fff'; x.fillText(l[1], 330, y); } else { x.fillStyle = '#c9d4e2'; x.fillText(l, 60, y); } });
 }); scene.add(help); help.visible = false;
-const HOW = [['Trigger', 'point at a rock and hold: rope'], ['Let go', 'on the way up, to fling'], ['A or X', 'gas boost where you look'], ['Grip', 'rope stops pulling, just swing'], ['Sticks', 'left walks, right turns'], ['Y', 'jump to the next biome']];
+const HOW = [['Trigger', 'point at a rock and hold: rope'], ['Let go', 'on the way up, to fling'], ['A or X', 'gas boost where you look'], ['Grip', 'rope stops pulling, just swing'], ['Sticks', 'left walks, right turns'], ['Y', 'jump to the next biome'], ['Halfsong', 'hunts you. White ring? Slash it!']];
 const veil = veilMesh(); camera.add(veil);
 
 /* ------------------------------------------------ the run */
@@ -76,11 +86,12 @@ const head = new V3(), headQ = new THREE.Quaternion(), look = new V3(), lastHead
 function newRun() {
   for (const d of Object.values(drawn)) d.list.length = 0; decor.clear(); world = new World(); rig = new Rig(world);
   rig.pulse = (i, s) => { for (const h of hands) if (i === 2 || h.i === i) h.src?.gamepad?.hapticActuators?.[0]?.pulse?.(s, s > .5 ? 70 : 35); }; rig.event = onEvent;
-  level = new Level(world, kinds, Q.get('seed') ? +Q.get('seed') : 7 + runs, S.first); decor.biomeAt = x => level.biome(x) % REGIONS.length; runs++; level.onAdd = r => { drawn[r.name].list.push(r); decor.dress(r, world); }; level.onRemove = r => { const l = drawn[r.name].list; l.splice(l.indexOf(r), 1); decor.undress(r); }; level.onCan = c => decor.can(c); level.onCanGone = c => decor.canGone(c);
-  for (const r of world.rocks) level.onAdd(r); level.grow(330);
+  level = new Level(world, kinds, Q.get('seed') ? +Q.get('seed') : 7 + runs, S.first); decor.biomeAt = x => level.biome(x) % REGIONS.length; runs++; rig.posts = decor.posts; decor.addSolid = (k, p, z) => world.add(kinds[k], p, z); decor.dropSolid = e => world.remove(e);
+  level.onAdd = r => { drawn[r.name]?.list.push(r); decor.later(r); }; level.onRemove = r => { const l = drawn[r.name]?.list; if (l) l.splice(l.indexOf(r), 1); decor.undress(r); }; level.onCan = c => decor.can(c); level.onCanGone = c => decor.canGone(c);
+  for (const r of [...world.rocks]) level.onAdd(r); level.grow(330); decor.finish();
   const g = world.ray(new V3(1.5, 30, 0), new V3(0, -1, 0), 60); rig.C.set(1.5, g.point.y + .9, 0); rig.safe.copy(rig.C); S.startX = 1.5; S.dist = 0; S.state = 'run'; S.fade = 1; S.ending = 0; bot.next = 1.2; bot.held = [0, 0];
-  help.redraw({ title: runs > 1 ? `${fmt(S.last)} m   ·   best ${fmt(S.best)} m` : 'HOOK, SWING, LET GO', lines: HOW }); help.visible = true; help.position.set(4.6, rig.C.y + .75, -2.7); help.rotation.y = -Math.PI / 2 + .5; for (const h of hands) { h.rope.visible = h.claw.visible = false; h.was = false; }
-  place();
+  help.redraw({ title: S.why ? `${S.why}   ·   ${fmt(S.last)} m` : runs > 1 ? `${fmt(S.last)} m   ·   best ${fmt(S.best)} m` : 'HOOK, SWING, LET GO', lines: HOW }); help.visible = true; help.position.set(4.6, rig.C.y + .75, -2.7); help.rotation.y = -Math.PI / 2 + .5; for (const h of hands) { h.rope.visible = h.claw.visible = false; h.was = false; h.tip0 = null; }
+  S.why = ''; beast.reset(); place();
 }
 function onEvent(e, i) { const h = hands[i]; if (e === 'hook') { h.tip = 0; h.shot = h.from.clone(); sound.fire(); setTimeout(() => sound.bite(), 60); } else if (e === 'miss') sound.miss(); else if (e === 'fling') sound.fling(); else if (e === 'land') sound.thud(.5); else if (e === 'bump') sound.thud(.8); }
 // Your body is where your head is; the play space moves with it
@@ -97,7 +108,7 @@ const mouse = { yaw: 0, pitch: 0, keys: {}, b: [0, 0] }, bot = { next: 1, held: 
 renderer.domElement.addEventListener('mousedown', e => { if (!playing) return; if (document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock?.(); mouse.b[e.button === 2 ? 1 : 0] = 1; }); addEventListener('mouseup', e => mouse.b[e.button === 2 ? 1 : 0] = 0); addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('mousemove', e => { if (document.pointerLockElement) { mouse.yaw -= e.movementX * .0022; mouse.pitch = clamp(mouse.pitch - e.movementY * .0022, -1.4, 1.4); } }); addEventListener('keydown', e => mouse.keys[e.code] = 1); addEventListener('keyup', e => mouse.keys[e.code] = 0);
 function readHands(dt) {
-  const xr = renderer.xr.isPresenting; rig.look.copy(look); rig.move.set(0, 0, 0); let boost = false; const wasA = hands.some(h => h.A);
+  const xr = renderer.xr.isPresenting; rig.look.copy(look); rig.move.set(0, 0, 0); rig.eyeUp = xr ? clamp(lastHead.y - .85, .3, 1.05) : .78; let boost = false; const wasA = hands.some(h => h.A);
   if (xr && !AUTO) for (const h of hands) {
     const g = h.src?.gamepad; if (!g) { h.trig = 0; continue; } h.ray.updateMatrixWorld(); h.from.setFromMatrixPosition(h.ray.matrixWorld); h.dir.set(0, 0, -1).transformDirection(h.ray.matrixWorld);
     h.trig = g.buttons[0]?.value || 0; h.grab = !!g.buttons[1]?.pressed; h.A = !!g.buttons[4]?.pressed; const B = !!g.buttons[5]?.pressed; if (B && !h.B && h.i === 1 && S.state === 'run' && S.dist > 5) end(); if (B && !h.B && h.i === 0 && S.state === 'run') { S.first = (S.region + 1) % REGIONS.length; end(); S.ending = .1; } h.B = B; h.x = g.axes[2] || 0; h.y = g.axes[3] || 0;
@@ -126,7 +137,7 @@ function autopilot(dt) {
   let best = -1e9, pick = null; const fw = new V3(to.x, 0, to.z).normalize(), sd = new V3(-fw.z, 0, fw.x), P = new V3(); const inCave = rig.caveAround(C);
   if (inCave) { const a = along(inCave.line, C); if (a.long - a.at > 8) for (const up of [.55, .35, .8, .15, 1.2]) for (const s of [22, 14, 30]) { const q = pointOn(inCave.line, Math.min(a.at + s, a.long)).sub(C).normalize(); q.y += up; q.normalize(); const g = world.ray(C, q, T.range); if (!g || g.point.distanceTo(C) < 5) continue; const score = -Math.abs(g.dist - 20) / 20 - Math.abs(up - .5) + (g.point.clone().sub(C).dot(fw) > 4 ? 1 : -2); if (score > best) { best = score; pick = q.clone(); } } }
   if (!pick)
-  for (const r of world.rocks) { const d = r.centre.distanceTo(C) - r.radius; if (d > 50 || r.centre.x + r.radius * .5 < C.x + 8 || r === level.home) continue;
+  for (const r of world.rocks) { const d = r.centre.distanceTo(C) - r.radius; if (d > 50 || r.centre.x + r.radius * .5 < C.x + 8 || r === level.home || r.scenery) continue;
     for (const [k, u] of [[0, 0], [0, .5], [.5, .2], [-.5, .2], [0, -.4], [0, .9]]) { P.copy(r.centre).addScaledVector(sd, k * r.radius * .6).addScaledVector(fw, -r.radius * .2); P.y += u * r.radius * .6; const q = P.sub(C).normalize(); if (q.dot(fw) < .25) continue; const g = world.ray(C, q, T.range); if (!g || g.dist < 5) continue;
       const gx = g.point.x - C.x, hi = g.point.y - C.y, want = level.path(g.point.x).y + 10; let s = -Math.abs(gx - 30) / 20 - Math.abs(g.point.y - want) / 14 - Math.abs(g.point.z - level.path(g.point.x).z) / 20; if (hi < 1) s -= 2.5; if (gx < 9) s -= 3; if (r.line) s += 1.2; if (s > best) { best = s; pick = q.clone(); } } }
   if (pick) { bot.hand ^= 1; const h = hands[bot.hand]; h.from.copy(C); h.dir.copy(pick); h.was = false; h.trig = 1; bot.next = .2; } else if (!rig.grounded && V.y < -5) hands[1].A = true;
@@ -142,23 +153,29 @@ function update(dt) {
   // WEIGHT. rig.load is how hard the rope pulls, in g. Your body sinks a little under it, like knees giving way, and the hand on the rope shakes.
   { const want = -clamp((rig.load - 1) * .009, -.006, .038); S.dipV = (S.dipV || 0) + ((want - (S.dip || 0)) * 90 - (S.dipV || 0) * 13) * dt; S.dip = (S.dip || 0) + S.dipV * dt; S.shake = (S.shake || 0) - dt;
     if (S.shake <= 0) { S.shake = .045; const k = clamp((rig.load - 1.15) / 4.2, 0, 1); if (k > .03) for (const h of hands) { const on = rig.hooks[h.i].on && rig.lead === h.i, a = (on ? .15 + .85 * k : .35 * k * k); if (a > .04) h.src?.gamepad?.hapticActuators?.[0]?.pulse?.(a, 60); } } }
-  place(); S.dist = Math.max(S.dist, rig.C.x - S.startX); level.grow(rig.C.x + 330); level.trim(rig.C.x);
+  place(); hunted(dt); S.dist = Math.max(S.dist, rig.C.x - S.startX); level.grow(rig.C.x + 330); level.trim(rig.C.x);
   for (const c of level.cans) if (!c.got && c.pos.distanceTo(rig.C) < 2.6) { c.got = true; rig.gas = Math.min(100, rig.gas + 40); rig.pulse(2, .6); sound.can(); decor.canTaken(c); }
   if (S.state === 'run' && rig.C.y < level.path(rig.C.x).y - 62) end(); if (S.state === 'over') { S.ending -= dt; S.fade = Math.min(1, S.fade + dt * 2.2); if (S.ending <= 0 && S.fade >= 1) newRun(); } else S.fade = Math.max(0, S.fade - dt * 1.4);
   if (help.visible && rig.C.distanceTo(help.position) > 45) help.visible = false;
 }
+// Halfsong: tell him where you are, and tell him when a blade swings at him
+const eyes = new V3(), tipA = new V3(), tipB = new V3(), tipL = new V3();
+function hunted(dt) {
+  eyes.copy(rig.C); eyes.y += rig.eyeUp; beast.safe = (AUTO || !playing) && !S.hold; beast.update(dt, { rig, world, eyes, running: S.state === 'run', lose: () => { S.why = 'HALFSONG GOT YOU'; end(); } });
+  for (const h of hands) { if (!h.gear || !decor.blade) continue; h.gear.updateWorldMatrix(true, false); tipA.setFromMatrixPosition(h.gear.matrixWorld); tipB.copy(decor.blade).applyMatrix4(h.gear.matrixWorld); dolly.worldToLocal(tipL.copy(tipB)); const fast = h.tip0 ? tipL.distanceTo(h.tip0) / Math.max(dt, .001) : 0; (h.tip0 ||= new V3()).copy(tipL); if ((fast > 2.6 || (!renderer.xr.isPresenting && mouse.keys.KeyE)) && beast.slash(tipA, tipB)) sound.snap(1); }          // a real swing, not just holding the blade there. (Without a headset: the E key)
+}
 function frame(t) {
-  clock.update(t); const raw = clock.getDelta(), dt = Math.min(.05, raw); frames++; fpsT += raw; if (fpsT > 1) { S.fps = Math.round(frames / fpsT); frames = fpsT = 0; if (decor && renderer.xr.isPresenting && !window.__xr) { const aim = renderer.xr.getSession()?.frameRate || 72; if (S.fps < aim - 4) { if (S.fov < 1) { S.fov = Math.min(1, S.fov + .25); renderer.xr.setFoveation(S.fov); } else decor.quality = Math.max(.3, decor.quality - .15); } else if (S.fps > aim - 2) decor.quality = Math.min(1, decor.quality + .03); } } if (!level) return; update(dt);
+  clock.update(t); const raw = clock.getDelta(), dt = Math.min(.05, raw); frames++; fpsT += raw; if (fpsT > 1) { S.fps = Math.round(frames / fpsT); if (renderer.xr.isPresenting) { S.secs = (S.secs || 0) + 1; if (S.secs > 8) { S.allT = (S.allT || 0) + fpsT; S.allN = (S.allN || 0) + frames; } } frames = fpsT = 0; if (decor && renderer.xr.isPresenting && !window.__xr) { const aim = renderer.xr.getSession()?.frameRate || 72; if (S.fps < aim - 4) { if (S.fov < 1) { S.fov = Math.min(1, S.fov + .25); renderer.xr.setFoveation(S.fov); } else decor.quality = Math.max(.3, decor.quality - .15); } else if (S.fps > aim - 2) decor.quality = Math.min(1, decor.quality + .03); closeU.value = 30 * decor.quality; } } if (!level) return; update(dt);
   // BIOMES: the stone changes exactly at the border (the middle of a long cave); light and air change little by little as you fly through it
   { const B = level.borders, x = rig.C.x, N = REGIONS.length, R = i => REGIONS[(level.first + i) % N]; let i = 0; while (i < B.length && B[i] < x - 130) i++; setBorder(R(i), R(i + 1), B[i] ?? 1e6);
     let j = 0; while (j < B.length && B[j] + 42 < x) j++; let k = B[j] === undefined ? 0 : clamp((x - B[j] + 42) / 84, 0, 1); k = k * k * (3 - 2 * k); const n = setAir(R(j), R(j + 1), k), me = k > .5 ? j + 1 : j; S.region = (level.first + me) % N; decor.air(S.region, Math.abs(2 * k - 1)); sound.place(regionU.uHeat.value, regionU.uSea.value.y);
-    sunLight.intensity = n.light; hemi.intensity = n.amb; decor.steel.envMapIntensity = n.env; if (decor.armM) decor.armM.envMapIntensity = n.env * .9; sunLight.color.setRGB(...regionU.uLit.value.toArray().map(v => Math.min(1.2, v))); hemi.groundColor.copy(hemiG).lerp(lavaG, regionU.uSea.value.y); }
+    sunLight.intensity = n.light; hemi.intensity = n.amb; sunLight.color.setRGB(...regionU.uLit.value.toArray().map(v => Math.min(1.2, v))); hemi.groundColor.copy(hemiG).lerp(lavaG, regionU.uSea.value.y); }
   const sp = rig.V.length(), v = veil.material.uniforms, want = renderer.xr.isPresenting ? clamp((sp - 18) / 34, 0, .7) : 0; v.amount.value += (want - v.amount.value) * Math.min(1, dt * 5); v.fade.value = S.fade; veil.visible = v.amount.value > .03 || S.fade > .005;
   for (const h of hands) drawHand(h, dt); sound.air(sp, S.boosting, rig.load); panelT -= dt; if (panelT <= 0) { panelT = .2; panel.redraw({ gas: rig.gas, dist: S.dist, speed: sp, best: S.best, fps: S.fps, region: REGIONS[S.region || 0].name }); if (!renderer.xr.isPresenting) $('hud').textContent = playing || AUTO ? `${fmt(S.dist)} m   ${Math.round(sp * 3.6)} km/h   gas ${Math.round(rig.gas)}%` : ''; }
   if (!renderer.xr.isPresenting) for (const h of hands) { if (!h.gear) continue; if (h.gear.parent !== camera) { camera.add(h.gear); } const k = h.i ? 1 : -1; h.gear.position.set(k * .34, -.34, -.45); h.gear.rotation.set(.75, k * .22, 0); }
   else for (const h of hands) if (h.gear && h.xr && h.gear.parent !== h.xr) { h.xr.add(h.gear); h.gear.position.set(0, 0, 0); h.gear.rotation.set(0, 0, 0); }
   { const h = hands[0]; h.gear.updateWorldMatrix(true, false); tmp.setFromMatrixPosition(h.gear.matrixWorld); panel.position.copy(tmp); tmp.sub(eye).normalize(); panel.position.addScaledVector(tmp, -.07); panel.position.y -= .10; panel.lookAt(eye); panel.visible = renderer.xr.isPresenting; }
-  decor.arms(hands, headQ, eye, dt, renderer.xr.isPresenting); drawRocks(); decor.frame(dt, fr, eye, rig, look); S.all = S.tris + (decor.tris || 0); renderer.render(scene, camera);
+  decor.arms(hands, headQ, eye, dt, renderer.xr.isPresenting); drawRocks(); sound.ear(eye, headQ); beast.show(fr, headQ); if (S.state === 'run') decor.brush(rig, dt, v => { sound.snap(v); rig.pulse(2, .25 + v * .5); }); decor.frame(dt, fr, eye, rig, look); S.all = S.tris + (decor.tris || 0); renderer.render(scene, camera);
 }
 function drawHand(h, dt) {
   const H = rig.hooks[h.i], aimOn = !H.on && S.state === 'run' && (playing || AUTO); h.aimT = (h.aimT || 0) - dt; if (aimOn && h.aimT <= 0) { h.aimT = .04; h.target = rig.aim(h.from, h.dir); }
@@ -168,27 +185,38 @@ function drawHand(h, dt) {
 }
 function drawRocks() {                                  // only send the headset what is in front of you, nearest first
   const c = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera; camera.updateMatrixWorld(true); eye.setFromMatrixPosition(camera.matrixWorld); const P = renderer.xr.isPresenting && c.projectionMatrix.elements[0] ? c.projectionMatrix : camera.projectionMatrix; pm.copy(camera.matrixWorld).invert().premultiply(P); fr.setFromProjectionMatrix(pm); S.tris = 0;
-  for (const [n, d] of Object.entries(drawn)) { const k = kinds[n]; let i = 0; for (const r of d.list) { const s = r.scale; if (!r.c) r.c = k.centre.clone().multiplyScalar(s).add(r.pos); sph.set(r.c, k.radius * s * 1.1 + 1.5); r.d = r.c.distanceTo(eye); r.v = fr.intersectsSphere(sph) && r.d < (r.giant ? 620 : 420); } d.list.sort((a, b) => a.d - b.d); let j = 0; for (const r of d.list) { if (!r.v) continue; sc.setScalar(r.scale); const light = d.far && r.d - k.radius * r.scale > 24 * (decor.quality || 1); if (light && j < MAX) d.far.setMatrixAt(j++, mat.compose(r.pos, one, sc)); else if (i < d.mesh.instanceMatrix.count) d.mesh.setMatrixAt(i++, mat.compose(r.pos, one, sc)); } d.mesh.count = i; d.mesh.visible = i > 0; d.mesh.instanceMatrix.needsUpdate = true; if (d.far) { d.far.count = j; d.far.visible = j > 0; d.far.instanceMatrix.needsUpdate = true; S.tris += j * d.farTris; } S.tris += i * d.tris; }
+  for (const [n, d] of Object.entries(drawn)) { const k = kinds[n]; for (const t of Object.values(d.slots)) t.n = 0;
+    for (const r of d.list) { const s = r.scale; sph.set(r.centre, k.radius * s * 1.05 + 1.5); r.d = r.centre.distanceTo(eye); r.v = fr.intersectsSphere(sph) && r.d < (r.giant ? 620 : 420); if (r.bio === undefined) r.bio = decor.biomeAt(r.centre.x); } d.list.sort((a, b) => a.d - b.d);
+    for (const r of d.list) { if (!r.v) continue; const near = r.d - k.radius * r.scale < (r.giant ? 70 : d.cave ? 60 : r.scenery ? 14 : 26) * (.5 + .5 * decor.quality), t = slot(d, r.bio, !near); if (t.n >= t.max) continue; t.m.setMatrixAt(t.n++, mat.compose(r.pos, one, sc.setScalar(r.scale))); }
+    for (const t of Object.values(d.slots)) { t.m.count = t.n; t.m.visible = t.n > 0; if (t.n) t.m.instanceMatrix.needsUpdate = true; S.tris += t.n * t.tris; } }
 }
 
 /* ------------------------------------------------ start */
 const say = t => $('say').textContent = t;
+// after a run: was it smooth? Then give each eye more dots next time. Was it slow? Then fewer
+function learn(aim) {
+  if (!S.allT || S.allT < 15) return; const avg = S.allN / S.allT, was = sharp; if (avg > aim - 2 && decor.quality > .9 && S.fov < .6) sharp = Math.min(1.3, sharp + .1); else if (avg < aim - 6) sharp = Math.max(.7, sharp - .12);
+  try { localStorage.setItem('gr_sharp', sharp.toFixed(2)); } catch (e) { /* fine */ } setTimeout(() => { try { renderer.xr.setFramebufferScaleFactor(+(Q.get('res') || sharp)); } catch (e) { /* next time */ } }, 400); say(`Last run: ${Math.round(avg)} pictures a second at ${Math.round(was * 100)}% sharpness. Next run: ${Math.round(sharp * 100)}%.`);
+}
+const DRAGON = ['roar', 'strike', 'snap', 'breathout', 'breathin', 'stomp', 'land', 'rubble', 'wingbeat', 'song'].map(n => 'hs_' + n);
 async function enter() {
   try {
-    sound.start(); const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['bounded-floor'] }); mouse.yaw = mouse.pitch = 0; playing = true; await renderer.xr.setSession(s); renderer.xr.setFoveation(.25); S.fov = .25; try { const r = s.supportedFrameRates; if (r && s.updateTargetFrameRate) await s.updateTargetFrameRate([...r].includes(72) ? 72 : r[0]); } catch (e) { /* keep the headset's own rate */ }
-    document.body.classList.add('in'); headKnown = false; runs = 0; newRun(); s.addEventListener('end', () => { playing = false; headKnown = false; camera.position.set(0, 1.6, 0); document.body.classList.remove('in'); newRun(); });
+    sound.start().then(() => sound.ready(DRAGON)); const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['bounded-floor'] }); mouse.yaw = mouse.pitch = 0; playing = true; await renderer.xr.setSession(s); S.fov = .35; renderer.xr.setFoveation(S.fov); S.secs = S.allT = S.allN = 0; try { const r = s.supportedFrameRates; if (r && s.updateTargetFrameRate) await s.updateTargetFrameRate([...r].includes(72) ? 72 : r[0]); } catch (e) { /* keep the headset's own rate */ }
+    document.body.classList.add('in'); headKnown = false; runs = 0; newRun(); s.addEventListener('end', () => { learn(s.frameRate || 72); playing = false; headKnown = false; camera.position.set(0, 1.6, 0); document.body.classList.remove('in'); newRun(); });
   } catch (e) { say('The headset said no: ' + e.message); }
 }
 (async () => {
   const ok = navigator.xr && await navigator.xr.isSessionSupported('immersive-vr').catch(() => false);
   try { await load(); } catch (e) { say('Something did not load: ' + e.message); throw e; }
-  if (skyTex) decor.reflect(renderer, skyTex);
   hands.forEach(h => { h.gear = decor.gear(h.i); if (h.xr) h.xr.add(h.gear); });
-  newRun(); renderer.setAnimationLoop(frame); $('load').remove(); const b = $('go'); b.hidden = false;
+  newRun(); renderer.setAnimationLoop(frame); $('load').remove(); pumpPix(renderer);
+  // Halfsong is big, so he loads last and joins in when he is ready. You can switch him off on the page
+  try { beast.on = Q.get('dragon') !== '0' && localStorage.getItem('gr_dragon') !== '0'; } catch (e) { /* fine */ } const db = $('dragon'), tell = () => { db.textContent = `Halfsong hunts you: ${beast.on ? 'yes' : 'no'}`; db.setAttribute('aria-pressed', beast.on); }; tell(); db.hidden = false; db.onclick = () => { beast.on = !beast.on; try { localStorage.setItem('gr_dragon', beast.on ? '1' : '0'); } catch (e) { /* fine */ } tell(); beast.reset(); };
+  beast.load(renderer, pix, model, gl).catch(e => console.warn('Halfsong did not load: ' + e.message)); const b = $('go'); b.hidden = false;
   if (ok) { b.textContent = 'Enter VR'; b.onclick = enter; say('Put both controllers in your hands first.'); }
-  else { b.textContent = 'Play with a mouse'; b.onclick = () => { playing = true; sound.start(); mouse.yaw = mouse.pitch = 0; document.body.classList.add('in'); runs = 0; newRun(); }; say('To play in VR, open this same page in the Browser app on your Quest.'); }
+  else { b.textContent = 'Play with a mouse'; b.onclick = () => { playing = true; sound.start().then(() => sound.ready(DRAGON)); mouse.yaw = mouse.pitch = 0; document.body.classList.add('in'); runs = 0; newRun(); }; say('To play in VR, open this same page in the Browser app on your Quest.'); }
   document.querySelectorAll('#pick button').forEach((e, i) => { e.textContent = REGIONS[i].name.replace('The ', ''); const on = () => document.querySelectorAll('#pick button').forEach((x, j) => x.setAttribute('aria-pressed', j === S.first)); on(); e.onclick = () => { S.first = i; on(); runs = 0; newRun(); }; }); $('pick').hidden = false;
-  window.GR = { S, get rig() { return rig; }, get level() { return level; }, get world() { return world; }, renderer, hands, newRun, scene, mouse, camera, dolly, decor, ready: true, draw: () => frame(performance.now()),
+  window.GR = { S, beast, pix: pixInfo, stone: stoneU, close: closeU, drawn, get rig() { return rig; }, get level() { return level; }, get world() { return world; }, renderer, hands, newRun, scene, mouse, camera, dolly, decor, ready: true, draw: () => frame(performance.now()),
     // play a stretch without drawing it: proof that it can be crossed, and how long the thinking takes
     sim(secs, draw) { const out = { runs: [], gas: [], worst: 0, slow: 0 }; let x = 0, airT = 0, hooks = 0, was = 0, top = 0, sum = 0; const n = secs * 72; for (let i = 0; i < n; i++) { const a = performance.now(); camera.rotation.set(mouse.pitch, mouse.yaw, 0, 'YXZ'); update(1 / 72); const ms = performance.now() - a; sum += ms; out.worst = Math.max(out.worst, ms); if (ms > 4) out.slow++; top = Math.max(top, rig.V.length()); const on = rig.hooks.some(h => h.on); if (on && !was) hooks++; was = on; if (S.state === 'over' && x >= 0) { out.runs.push(Math.round(S.dist) + 'm@' + Math.round(i / 72) + 's ' + [rig.C.x, rig.C.y, rig.C.z].map(Math.round)); x = -1; } if (S.state === 'run') x = S.dist; if (i % 720 === 0) out.gas.push(Math.round(rig.gas)); } out.now = Math.round(S.dist); out.hooks = hooks; out.top = Math.round(top); out.mean = +(sum / n).toFixed(2); out.worst = Math.round(out.worst); return out; } };
 })();

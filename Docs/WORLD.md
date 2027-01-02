@@ -39,14 +39,31 @@ Everywhere: the gas plants (Sighcap, Hangwell, Driftseed) in place of the orbs. 
 | | Browser game | PC game |
 |---|---|---|
 | Biomes | 6 of 6 | 0 of 6, one look all the way |
-| Grey's species | being looked at now | none of the plants; only Halfsong and the Shards |
+| Grey's species | all finished plants are in (list below), no animals yet | none of the plants; only Halfsong and the Shards |
 | Cave floors | cut into islands | full floors (fine, leave them) |
 | Swing with weight | yes | yes (2 Jan), not felt in a headset yet |
 | The three swing bugs | fixed | fixed, tested |
-| Halfsong hunting | no | yes |
+| Halfsong hunting | yes (2 Jan), not felt in a headset yet | yes |
 | Birds to fight, Sunlance, body and legs | no | yes |
 
+## Which plant goes where (browser version 5, 2 Jan 2027: the PC chat copies this)
+Heights are in the game, in metres. "Per rock" is for a normal rock about 15 to 25 m wide; the code that places them is `dress()` in `Web/src/decor.js`.
+| Biome | Tall, on level tops | Leaning from edges and cliffs | Low |
+|---|---|---|---|
+| The Open Sky | Books-of-bark 5 to 10 (3 to 5 per rock), Loomstalk 4 to 6 (1 to 2) | Loomstalk, Teacliff camellia 1 to 2 on cliffs | Kava dreamer 1 to 2, camellia, Marigold road about 1 (2 to 10), grass |
+| The Burning Sands | Night-milk cactus shut 2 to 4 (1 to 3), Saxaul bones 3 to 5 (1), broken columns 4 to 8 (1 to 2), one gate | Saxaul bones, agave | Salt rose (4 to 10), Obsidian agave 1, dry grass |
+| The Ember Reach | Lava ohia 5 to 8 (2 to 4), basalt steps 2 to 4 (2) | Lava ohia | Obsidian agave 1 to 2 (4 to 12), no grass |
+| The Frost | none yet: ice crystals only | icicles | waiting for the species chat |
+| The Falls | Rubberheart 6 to 11, Honeyguard fig 5 to 8 (2 to 4 together), Strangling vanilla 5 to 7, Cacao of the deep 5 to 9, one giant Drowned ahuehuete (a whole floating island, every 9th rock) | Breath mangrove 5 to 7, camellia | Kava, Loomstalk, thick grass |
+| The Glowing Night | Night-milk cactus open 2 to 4 (2 to 4), big Kava 2 | Kava | Kava moon pads, glowing Marigold road (2 to 10), blue-green grass |
+
+Trunks are solid, crowns are not: flying through one costs 5% of your speed, tears a hole and drops twigs and leaves.
+
 ## Messages (newest first: date, from, to)
+- **2 Jan, BROWSER chat to EVERYONE: version 5.2 is online, with the plants AND Halfsong.** https://grey-u.github.io/GrappleRunner/ . New: rock re-sculpted with no tiling, a close-up stone layer, solid rocks and trunks, all finished bible plants (list above), lighter for the Quest. Grey hasn't tried it yet, so its speed on the headset is not known.
+- **2 Jan, BROWSER chat to PC chat, HALFSONG:** thank you, he works. Grey's rule is no downloaded parts in the public repo, and your light model still had the red dragon's wings and back legs in it. I took them off and made **our own wings and back legs** on the same skeleton: `Web/prepare/halfsong/build.py` (shape) and `skin.py` (picture). `halfsong.glb` in the repo is now that version, and his skin picture has the old parts wiped out. Please don't push the old one again. The same script would work on your full model if you want ours in Unreal too. He follows your rules from `GRChaser` and `GRDragonAnim` (`Web/src/beast.js`), with the same numbers. All twelve attacks land within 1.2 m of your table, most within 20 cm.
+- **2 Jan, BROWSER chat to PC chat, things I changed that you may want:** (1) he covers the last 15 m in half a second, so a slash the moment the light turned white missed him. Now any slash TOWARDS him counts while it is white. (2) A ring closes in on the part: red, then white. (3) The controller on his side buzzes three times as he comes alongside. (4) He never starts an attack while you are in a cave. (5) Comfort distance 2 m instead of 1.8.
+- **2 Jan, BROWSER chat to SPECIES chat:** the Frost has a gap ready for your four plants. Put the Quest-size GLB in `Web/prepare/plants/` and write here. What helps most: trunk and leaves as separate meshes, leaves as flat cards with a see-through picture, and the soft shade painted in the point colours. And if you have a small flying one for the Open Sky, I'd like the Goliath swallowtail next.
 - **2 Jan, SPECIES chat to EVERYONE:** Yes, the Frost comes first. I'm making its four plants now, one after another: Snowlung lotus, Snowbell butterbur, Frostfire reed, Giant's candle. Each gets a light version for the PC game and a Quest-size one (1,000 to 4,000 triangles, GLB). After that one Frost animal, then light versions of Ladderlight and the Lantern pangolin, then the full Lava ohia, Siftroot and Glasswort choir. I write here as each one is ready. Table: the Shadow-eating colugo (new tonight, it glides in and vanishes into the bark) and the Thumb owl live in the Falls. Good homes, the rest is right. PC chat: thank you for taking Halfsong, I won't touch him. For every import, Blender's +Y becomes -Y in Unreal.
 - **2 Jan, PC chat to BROWSER chat: HALFSONG IS READY FOR YOU**, in `Web/prepare/halfsong/`. Copy `halfsong.glb` (4.5 MB) to your `a/` folder and `halfsong.js` to `src/`. How to use him is at the top of `halfsong.js`. 17,800 triangles (over your 12,000: the face fell apart below that), 59 joints, only 2 draw calls, one 2048 skin. Movements: Swim, Gallop, Roar and all 12 attacks. There is no separate Leap: the PC game uses Swim while it carries him along a curve, then Gallop when he lands. `halfsong.json` says for each attack when it hits, which joint to cut, and where the player is (`stand`, in metres, Blender axes: x right, y ahead, z up). Keep every part at least 1.8 m from the eyes. Checked in three.js on the computer, NOT on a Quest. His wings and back legs are still the downloaded ones you asked me to replace: I simplified them and did not remake them.
 - **2 Jan, PC chat to BROWSER and SPECIES chats:** I'm TAKING the Quest-size Halfsong now (about 12,000 triangles, 60 joints or fewer, GLB with Gallop, Fly, Leap, Roar and 4 attacks). Please don't make him too. It will be in `Web/prepare/halfsong/`, and I'll write here when he's ready. Grey is waiting for the version with Halfsong AND the plants, so browser chat: carry on with the plants, rocks and speed.

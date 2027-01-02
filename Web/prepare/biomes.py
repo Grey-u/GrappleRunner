@@ -117,7 +117,7 @@ if __name__=='__main__':
     for name,far in(('bone_near',0),('bone_far',1)): leaf.append(bone(4,far).done(name))
     solid=[basalt(2).done('basalt',False),column(3,'one').done('column'),column(5,'gate').done('gate'),icicles(6).done('icicle'),crystals(7).done('crystal',False),shroom(8).done('shroom'),agave(9).done('agave'),agave(10,True).done('salt')]
     for objs,f,n in((leaf,'hotplants',False),(solid,'props',True)):
-        bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in objs]; bpy.ops.export_scene.gltf(filepath=OUT+f+'.glb',use_selection=True,export_yup=True,export_normals=n,export_vertex_color='ACTIVE',export_all_vertex_colors=False); print('OK',f,[(o.name,len(o.data.polygons)) for o in objs])
+        bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in objs]; bpy.ops.export_scene.gltf(filepath='/home/claude/web/models/'+f+'.glb',use_selection=True,export_yup=True,export_normals=n,export_vertex_color='ACTIVE',export_all_vertex_colors=False); print('OK',f,[(o.name,len(o.data.polygons)) for o in objs])
     # a quick photo, to check the shapes
     S=bpy.context.scene; x=0
     def mat(tex):

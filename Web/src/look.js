@@ -53,80 +53,22 @@ export function setAir(a, b, k) {                    // light, mist and sky: par
   L(mistU.uMist, 'mist'); L(mistU.uMistSun, 'sun'); L(mistU.uDense, 'dense'); for (const n of ['light', 'amb', 'env']) now[n] = a[n] + (b[n] - a[n]) * k; return now;
 }
 // how hot stone glows: dull red, then orange, then nearly white
-const HOT = `vec3 hot(float h){ return vec3(1.15, .20, .02) * smoothstep(.0, .55, h) + vec3(.35, .42, .05) * smoothstep(.45, .95, h) + vec3(.1, .35, .30) * smoothstep(.85, 1.25, h); }`;
+export const HOT = `vec3 hot(float h){ return vec3(1.15, .20, .02) * smoothstep(.0, .55, h) + vec3(.35, .42, .05) * smoothstep(.45, .95, h) + vec3(.1, .35, .30) * smoothstep(.85, 1.25, h); }`;
 // hot air: far things shiver
-const SHIVER = `uniform float uHeat, uTime; vec3 shiver(vec3 w, vec3 eye){ float d = distance(w, eye); float k = uHeat * smoothstep(22., 130., d) * .30; w.x += sin(w.y * 1.15 + uTime * 4.3 + w.z * .2) * k; w.z += sin(w.y * 1.6 - uTime * 5.1 + w.x * .2) * k; return w; }`;
+export const SHIVER = `uniform float uHeat, uTime; vec3 shiver(vec3 w, vec3 eye){ float d = distance(w, eye); float k = uHeat * smoothstep(22., 130., d) * .30; w.x += sin(w.y * 1.15 + uTime * 4.3 + w.z * .2) * k; w.z += sin(w.y * 1.6 - uTime * 5.1 + w.x * .2) * k; return w; }`;
 const grey = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); grey.needsUpdate = true;
-export const detailU = { value: grey }, groundU = { value: grey };
-// Rock. Its own picture holds the big light and shade. On top goes a close-up picture of stone (cracks, layers, grain) that is laid
-// over the rock from whichever side it faces, and lit live by the sun. Without it, rock turns to blur when you fly close.
-export function rockMaterial(map, cave = 0) {
-  return new THREE.ShaderMaterial({
-    uniforms: { ...mistU, ...regionU, ...bioU, map: { value: map }, detail: detailU, ground: groundU, uCave: { value: cave } },
-    vertexShader: `${SHIVER} varying vec2 vUv; varying vec3 vW; varying vec3 vN;
-    void main(){ vUv = uv; vN = normal; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); w.xyz = shiver(w.xyz, cameraPosition); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform sampler2D map, detail, ground; uniform float uCave, uGlow, uTime, uBorder; uniform vec3 uLit, uShade; uniform vec4 uA[6], uB[6]; varying vec2 vUv; varying vec3 vW; varying vec3 vN; ${MIST} ${HOT}
-    void main(){
-      vec3 c = texture2D(map, vUv).rgb; float far = distance(vW, cameraPosition), L0 = dot(c, vec3(.33)); vec3 n = normalize(vN);
-      float side = smoothstep(-14., 14., vW.x - uBorder + sin(vW.y * .7) * 3. + sin(vW.z * .5 + vW.y * .3) * 4.);          // which biome does this bit of stone stand in?
-      vec4 R = mix(uA[0], uB[0], side), K = mix(uA[1], uB[1], side), F = mix(uA[2], uB[2], side), G = mix(uA[3], uB[3], side), D = mix(uA[4], uB[4], side), U = mix(uA[5], uB[5], side);
-      float inside = uCave * smoothstep(.42, .10, L0), teal = uCave * smoothstep(.02, .14, min(c.g, c.b) - c.r), moss = smoothstep(.015, .07, c.g - max(c.r, c.b));
-      c = mix(c, vec3(L0), teal * .9);
-      vec3 stone = mix(vec3(L0), c, R.w) * R.rgb; c = mix(stone, mix(K.rgb * (.25 + 1.7 * L0), c, D.w), moss);                        // the stone's own colour; moss stays only where it can live
-      c = mix(c, sqrt(max(c, 0.)) * D.rgb, inside * .82);                                                                           // no black holes inside caves: your eyes get used to the dark
-      vec3 dx = dFdx(vW), dy = dFdy(vW); float cover = smoothstep(.42, .70, n.y) * K.w, crack = 0., wide = 0.;
-      if (far < 130.) {
-        vec3 w = abs(n); vec3 T, B; vec2 q, gx, gy;
-        if (w.y > .74) { T = vec3(1., 0., 0.); B = vec3(0., 0., 1.); q = vW.xz; gx = dx.xz; gy = dy.xz; }
-        else if (w.x > w.z) { T = vec3(0., 0., 1.); B = vec3(0., 1., 0.); q = vW.zy; gx = dx.zy; gy = dy.zy; }
-        else { T = vec3(1., 0., 0.); B = vec3(0., 1., 0.); q = vW.xy; gx = dx.xy; gy = dy.xy; }
-        vec4 a = textureGrad(detail, q * .185, gx * .185, gy * .185), m = textureGrad(detail, q.yx * .047 + .37, gx.yx * .047, gy.yx * .047);
-        float near = smoothstep(130., 30., far), fine = smoothstep(60., 14., far);
-        cover = smoothstep(.40, .66, n.y + (m.b - .5) * .7 + (a.a - .8) * .35) * K.w; float soft = max(moss * D.w, cover);
-        float band = sin(vW.y * 1.7 + (m.r - .5) * 7.) * .6 + sin(vW.y * 5.3 + (m.g - .5) * 6.) * .4; c *= 1. + F.w * (1. - cover) * band * vec3(.13, .19, .24);
-        float ripple = sin((vW.x * .8 + vW.z * .45) * 8.5 + (m.r - .5) * 11. + sin(vW.z * .7) * 2.);
-        c = mix(c, K.rgb * (.34 + 1.35 * sqrt(L0)) * (1. + .10 * ripple * fine * F.w), cover);
-        vec2 d = ((a.rg - .5) * mix(1.25, .45, soft) + (m.gr - .5) * mix(1.0, .5, soft)) * near; vec3 k = normalize(n + T * d.x + B * d.y);
-        float lit = smoothstep(.20, .52, L0), sun = (max(dot(k, uSun), 0.) + .22) / (max(dot(n, uSun), 0.) + .22), sky = 1. + .75 * (k.y - n.y) + .3 * dot(k - n, vec3(.3, .2, .8));
-        float shade = clamp(mix(sky, sun, lit * .85), .42, 1.75), depth = mix(1., a.a * 1.32 * (m.a * .5 + .62), near * mix(.55, .30, soft));
-        c *= shade * depth * mix(1., .62 + .76 * a.b, near * mix(.6, mix(1.2, .35, cover), soft)); c = mix(c, c * vec3(1.08, 1.0, .90), (m.b - .5) * 1.6 * near * (1. - cover));
-        wide = smoothstep(.74, .46, m.a) * smoothstep(.40, .58, m.b + .10 * sin(vW.y * .23 + vW.x * .1)); crack = smoothstep(.72, .42, a.a) * fine * smoothstep(.44, .60, m.b);
-        // ice: a cold shine, and blue light coming through the edges
-        if (F.z > .01) { vec3 v = normalize(cameraPosition - vW); float ice = F.z * (1. - cover) * smoothstep(.75, .1, n.y) * (.45 + .55 * smoothstep(.45, .65, m.b)); float rim = pow(1. - max(dot(v, k), 0.), 3.); c = mix(c, vec3(.36, .60, .80) * (.35 + 1.3 * L0), ice * .55); c += ice * (vec3(.45, .70, .90) * rim * .45 + vec3(1.) * pow(max(dot(reflect(-v, k), uSun), 0.), 40.) * .55); }
-      }
-      float day = smoothstep(.16, .50, dot(c, vec3(.33))); c *= mix(mix(uShade, uLit, day), vec3(1.), inside * .5);
-      float beat = .82 + .18 * sin(uTime * .9 + vW.x * .13 + vW.y * .21);
-      c += U.rgb * (.18 + .82 * smoothstep(.25, -.75, n.y)) * (.30 + 1.1 * L0) * (1. - .6 * inside);                                  // light thrown up from what lies below
-      c += G.rgb * inside * (.05 + .30 * smoothstep(.2, -.8, n.y) + .55 * teal) * mix(1., beat, F.y) * mix(.6, 1.15, F.y + uGlow * .4);          // and from inside the cave
-      float low = mix(.12, 1., smoothstep(20., -16., vW.y + 9. * sin(vW.x * .11 + vW.z * .07)) * .85 + .15 * inside); wide *= low; crack *= low * smoothstep(.25, .6, low + wide); c *= 1. - .35 * F.x * smoothstep(.0, .5, wide);
-      c += hot(max(wide * .95, crack * .60)) * F.x * beat * (1. - cover * .5) * smoothstep(300., 60., far);
-      if (G.w > .01 && uCave > .5) {                                                                                                // a cave floor that runs with lava: darker than the sea below, so you can see where the island ends
-        float floorK = smoothstep(.50, .72, n.y) * smoothstep(.56, .34, dot(texture2D(map, vUv, 4.5).rgb, vec3(.33))) * G.w; if (floorK > .01) { vec2 p = vW.xz * .055; vec2 fl = vec2(uTime * .012, sin(uTime * .05) * .03); vec4 g1 = texture2D(ground, p + fl), g2 = texture2D(ground, p * 2.7 - fl * 1.7 + .3); float h = g1.r * .62 + g2.r * .30; c = mix(c, vec3(.15, .125, .12) * (.35 + g2.g) + hot(h * beat), floorK); } }
-      c = mix(c, .72 + .30 * (1. - exp(-(c - .72) * 3.)), step(.72, c));                                                                // bright stone levels off softly instead of burning out to white
-      gl_FragColor = vec4(mist(c, vW, cameraPosition), 1.); }` });
-}
+export const detailU = { value: grey }, stoneU = { value: new THREE.DataTexture(new Uint8Array([128, 128, 137, 140]), 1, 1) }, closeU = { value: 30 }, groundU = { value: grey }; stoneU.value.needsUpdate = true;
 // Things that stand on the rock: columns, basalt, ice, mushrooms. Every corner knows its colour, how much it glows and how icy it is
 export function propMaterial() {
   return new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexColors: true, uniforms: { ...mistU, ...regionU, ...bioU, detail: detailU },
-    vertexShader: `${SHIVER} varying vec3 vC, vW, vN; varying vec2 vG; void main(){ vC = color.rgb; vG = uv; vN = normalize(mat3(instanceMatrix) * normal); vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); w.xyz = shiver(w.xyz, cameraPosition); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    vertexShader: `${SHIVER} varying vec3 vC, vW, vN; varying vec2 vG; void main(){ vC = color.rgb; vG = uv; vN = normalize(mat3(instanceMatrix) * normal); float seen = instanceMatrix[0][3]; vec3 o = instanceMatrix[3].xyz, w = o + mat3(instanceMatrix) * position * (1. - smoothstep(seen * .88, seen, distance(o, cameraPosition))); if (uHeat > 0.) w = shiver(w, cameraPosition); vW = w; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`,
     fragmentShader: `uniform sampler2D detail; uniform vec3 uLit, uShade; uniform float uGlow, uTime, uBorder; uniform vec4 uA[6], uB[6]; varying vec3 vC, vW, vN; varying vec2 vG; ${MIST}
-    void main(){ float gap = distance(vW, cameraPosition); if (gap < 2.2) { vec2 f = floor(mod(gl_FragCoord.xy, 4.)); float dot4 = fract(f.x * .25 + f.y * .4375 + .03); if (smoothstep(.7, 2.2, gap) < dot4) discard; }          // melts away when you brush past it
-      vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; float side = step(uBorder, vW.x); vec4 K = mix(uA[1], uB[1], side), U = mix(uA[5], uB[5], side), F = mix(uA[2], uB[2], side); vec3 v = normalize(cameraPosition - vW); float far = distance(vW, cameraPosition), stone = (1. - vG.y) * (1. - smoothstep(.02, .1, vG.x));
-      vec3 w = abs(n); vec2 q = w.y > .7 ? vW.xz : w.x > w.z ? vW.zy : vW.xy; vec4 a = texture2D(detail, q * .31); float near = smoothstep(90., 15., far) * stone; vec3 T = w.x > w.z ? vec3(0., 0., 1.) : vec3(1., 0., 0.); vec3 k = normalize(n + (T * (a.r - .5) + (w.y > .7 ? vec3(0., 0., 1.) : vec3(0., 1., 0.)) * (a.g - .5)) * 1.1 * near);
-      float s = max(dot(k, uSun), 0.); vec3 c = vC * (uLit * s * 1.15 + uShade * (.42 + .22 * k.y)); c *= mix(1., (.55 + .9 * a.b) * (a.a * .7 + .42), near);
-      float cov = smoothstep(.55, .80, n.y + (a.b - .5) * .6) * K.w * stone; c = mix(c, K.rgb * (uLit * s * .95 + uShade * .42), cov * .92); c += vC * U.rgb * (.5 - .5 * n.y) * 1.6;
+    void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; float side = step(uBorder, vW.x); vec4 K = mix(uA[1], uB[1], side), U = mix(uA[5], uB[5], side); vec3 v = normalize(cameraPosition - vW); float far = distance(vW, cameraPosition), stone = (1. - vG.y) * (1. - smoothstep(.02, .1, vG.x)); vec3 k = n, c = vC; float gr = .5;
+      if (far < 60.) { vec3 w = abs(n); vec2 q = w.y > .7 ? vW.xz : w.x > w.z ? vW.zy : vW.xy; vec4 a = texture2D(detail, q * .31); float near = smoothstep(60., 15., far) * stone; vec3 T = w.x > w.z ? vec3(0., 0., 1.) : vec3(1., 0., 0.); k = normalize(n + (T * (a.r - .5) + (w.y > .7 ? vec3(0., 0., 1.) : vec3(0., 1., 0.)) * (a.g - .5)) * 1.1 * near); c *= mix(1., (.55 + .9 * a.b) * (a.a * .7 + .42), near); gr = a.b; }
+      float s = max(dot(k, uSun), 0.); c *= uLit * s * 1.15 + uShade * (.42 + .22 * k.y);
+      float cov = smoothstep(.55, .80, n.y + (gr - .5) * .6) * K.w * stone; c = mix(c, K.rgb * (uLit * s * .95 + uShade * .42), cov * .92); c += vC * U.rgb * (.5 - .5 * n.y) * 1.6;
       float rim = pow(1. - max(dot(v, n), 0.), 2.5), gl = pow(max(dot(reflect(-v, n), uSun), 0.), 36.); c += vG.y * (vec3(.5, .72, .92) * rim * .5 + uLit * gl * .9);
       c += vC * vG.x * mix(.35, 1.9, uGlow) * (.85 + .15 * sin(uTime * 1.3 + vW.x)); gl_FragColor = vec4(mist(c, vW, cameraPosition), 1.); }` });
-}
-// Leaves and grass: see-through pictures on cards, swaying a little
-export function leafMaterial(map, sway = .05, dye = null) {
-  return new THREE.ShaderMaterial({
-    side: THREE.DoubleSide, uniforms: { ...mistU, ...regionU, map: { value: map }, uTime: timeU, uSway: { value: sway }, uDye: { value: dye || new THREE.Vector4(1, 1, 1, 0) } }, vertexColors: true,
-    vertexShader: `uniform float uTime; uniform float uSway; varying vec2 vUv; varying vec3 vW; varying vec3 vC;
-    void main(){ vUv = uv; vC = color.rgb; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); float k = uSway * abs(position.y); w.x += sin(uTime * 1.7 + w.x * .35 + w.z * .2) * k; w.z += cos(uTime * 1.3 + w.z * .4) * k * .6; vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform sampler2D map; varying vec2 vUv; varying vec3 vW; varying vec3 vC; ${MIST}
-    uniform vec3 uLeaf, uLit, uShade; uniform vec4 uDye; uniform float uSnow;
-    void main(){ vec4 t = texture2D(map, vUv); vec2 g = fwidth(vUv) * 1024.; float a = t.a * (1. + .22 * max(0., log2(max(g.x, g.y)))); if (a < .42) discard; vec3 c = t.rgb * vC * mix(uLeaf, vec3(1.), uDye.w) * uDye.rgb * 1.18; c = mix(c, vec3(.88, .94, 1.) * (.35 + 1.1 * vC.g), uSnow * smoothstep(.30, .62, vC.g) * step(.05, t.g - t.r)); c *= mix(uShade, uLit, smoothstep(.12, .42, c.g)); gl_FragColor = vec4(mist(c, vW, cameraPosition), 1.); }` });
 }
 // Gas: a round cloud of drifting glowing seeds, drawn on one card that always faces you
 export function puffMaterial() {
@@ -195,18 +137,6 @@ export function planetMaterial(map, ring) {
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: ring ? THREE.DoubleSide : THREE.FrontSide, uniforms: { map: { value: map }, uSun: { value: SUN } },
     vertexShader: `varying vec2 vUv; varying vec3 vN; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
     fragmentShader: `uniform sampler2D map; uniform vec3 uSun; varying vec2 vUv; varying vec3 vN; void main(){ vec4 t = texture2D(map, vUv); ${ring ? 'float l = .85; float a = t.a * .55;' : 'float l = smoothstep(-.12, .75, dot(normalize(vN), uSun)); float a = smoothstep(-.02, .5, l) * .80;'} vec3 k = mix(vec3(dot(t.rgb, vec3(.33))), t.rgb, .45); gl_FragColor = vec4(mix(vec3(.40, .53, .74), k * .92, .46) * (.45 + .62 * l), a * .86); }` });
-}
-// Falling water: streaks that run down a ribbon and turn to mist at the end
-export function waterMaterial(kind = 0) {          // 0 water, 1 lava, 2 sand
-  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...mistU, ...regionU, uTime: timeU, uKind: { value: kind } },
-    vertexShader: `uniform float uTime; varying vec2 vUv; varying vec3 vW; varying float vS; void main(){ vUv = uv; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); float d = 1. - uv.y; vS = fract(instanceMatrix[3].x * .173); w.xz += vec2(sin(uTime * 1.1 + d * 5. + vS * 9.), cos(uTime * .9 + d * 4.)) * d * d * .5; vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform float uTime, uKind; uniform vec3 uLit; varying vec2 vUv; varying vec3 vW; varying float vS; ${MIST} ${HOT}
-    float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + 1.), f.x), f.y); }
-    void main(){ float d = 1. - vUv.y; float run = uTime * (uKind == 1. ? .28 : uKind == 2. ? 1.1 : 1.5) + vS * 20.; float a = n(vec2(vUv.x * 11. + vS * 50., sqrt(d + .02) * 11. - run)); float b = n(vec2(vUv.x * 26. + 9., sqrt(d + .02) * 17. - run * 1.35)); float k = a * .62 + b * .48;
-      float edge = smoothstep(0., .22 + .2 * d, vUv.x) * smoothstep(1., .78 - .2 * d, vUv.x); float al = smoothstep(.34, .78, k) * edge * smoothstep(0., .02, d) * smoothstep(1., .45, d); vec3 c = mix(vec3(.62, .76, .88), vec3(.98, 1., 1.), k * 1.15) * (uLit * .8 + .2);
-      if (uKind == 1.) { float h = smoothstep(.25, .85, k) + .25 - d * .25; c = mix(vec3(.10, .05, .04), hot(h), smoothstep(.1, .35, h)); al = edge * smoothstep(1., .82, d) * smoothstep(.16, .34, k); }
-      if (uKind == 2.) { c = mix(vec3(.72, .50, .28), vec3(1., .84, .58), k * 1.2) * uLit; al *= .85; }
-      gl_FragColor = vec4(mist(c, vW, cameraPosition), al * .92); }` });
 }
 // Soft shade under trees and bushes, so they stand on the ground instead of floating on it
 export function shadeMaterial() {

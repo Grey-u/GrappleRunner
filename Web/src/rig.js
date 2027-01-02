@@ -19,7 +19,7 @@ export class Rig {
   constructor(world) {
     this.w = world; this.C = new V3(); this.V = new V3(); this.look = new V3(1, 0, 0); this.move = new V3(); this.gas = 100; this.grounded = false; this.boost = false; this.climbing = false; this.wallTime = -9; this.wallN = new V3(); this.time = 0; this.lead = 0;
     this.hooks = [0, 1].map(() => ({ on: false, anchor: new V3(), len: 0, pass: new V3(), passed: false, over: false, vault: null, line: null, detour: false, again: 0, stalled: 0, born: 0, rock: null }));
-    this.reel = [true, true]; this.pulse = () => {}; this.event = () => {}; this.safe = new V3(); this.tension = [0, 0]; this.wantUp = false; this.load = 1;
+    this.reel = [true, true]; this.pulse = () => {}; this.event = () => {}; this.safe = new V3(); this.tension = [0, 0]; this.wantUp = false; this.load = 1; this.eyeUp = .78; this.posts = [];
   }
   // what would this hand's hook hit? Straight ahead first; if that misses, the rock nearest to where you point
   aim(from, dir) {
@@ -139,7 +139,8 @@ export class Rig {
   bump(to) {                                          // move the body without passing through rock
     const C = this.C, V = this.V, R = .36, d = to.clone().sub(C), L = d.length(); if (L > .0001) { d.divideScalar(L); const h = this.w.ray(C, d, L + R, this.w.near); if (h) to.copy(C).addScaledVector(d, Math.max(0, h.dist - R)); }
     let ground = false; const s = new V3(), n = new V3();
-    for (let it = 0; it < 3; it++) { let hit = false; for (const oy of [-.49, 0, .5]) for (const r of this.w.near) { s.copy(to); s.y += oy; if (s.distanceTo(r.centre) > r.radius + R) continue; const c = this.w.closest(r, s, R); if (!c || c.dist >= R || c.dist < 1e-5) continue; n.copy(s).sub(c.point).divideScalar(c.dist); to.addScaledVector(n, R - c.dist + .002); hit = true; const into = V.dot(n); if (n.y > .65) { ground = true; if (V.y < 0) { if (V.y < -6) this.event('land', -V.y); V.y = 0; } } else { this.wallTime = this.time; this.wallN.copy(n); if (into < 0) { V.addScaledVector(n, -into * (into < -6 ? 1.35 : 1)); if (into < -6) { this.pulse(2, .5); this.event('bump', -into); } } } } if (!hit) break; }
+    for (let it = 0; it < 3; it++) { let hit = false; for (const oy of [-.49, 0, .5, this.eyeUp]) for (const r of this.w.near) { s.copy(to); s.y += oy; if (s.distanceTo(r.centre) > r.radius + R) continue; const c = this.w.closest(r, s, R); if (!c || c.dist >= R || c.dist < 1e-5) continue; n.copy(s).sub(c.point).divideScalar(c.dist); to.addScaledVector(n, R - c.dist + .002); hit = true; const into = V.dot(n); if (n.y > .65) { ground = true; if (V.y < 0) { if (V.y < -6) this.event('land', -V.y); V.y = 0; } } else { this.wallTime = this.time; this.wallN.copy(n); if (into < 0) { V.addScaledVector(n, -into * (into < -6 ? 1.35 : 1)); if (into < -6) { this.pulse(2, .5); this.event('bump', -into); } } } } if (!hit) break; }
+    for (const t of this.posts) { s.copy(to).sub(t.p); const dy = Math.max(-.7, Math.min(.8, -s.y)); s.y += dy; const d2 = s.length(), lim = t.r + R * .8; if (d2 >= lim || d2 < 1e-4) continue; s.y *= .3; s.normalize(); to.addScaledVector(s, lim - d2); const into = V.dot(s); if (into < 0) { V.addScaledVector(s, -into * 1.15); if (into < -6) { this.pulse(2, .6); this.event('bump', -into); } } }          // tree trunks and cactus
     if (!ground && this.grounded && V.y <= 0) { const f = to.clone(), h = this.w.ray(f, new V3(0, -1, 0), 1.15, this.w.near); if (h && h.normal.y > .6) { to.y = h.point.y + .85; ground = true; } }
     if (ground) { if (V.y <= .1) { if (!this.grounded) V.multiplyScalar(.6); this.grounded = true; this.safe.copy(to); } } else this.grounded = false; C.copy(to);
   }

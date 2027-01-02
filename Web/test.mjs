@@ -6,5 +6,5 @@ const mode = process.argv[2] || 'auto', url = (process.env.URL || 'http://localh
 const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
 const p = await b.newPage(); await p.setViewport({ width: +(process.env.W || 1100), height: +(process.env.H || 700) }); const errs = []; p.on('console', m => { if (['error', 'warn'].includes(m.type())) errs.push(m.text().slice(0, 500)); }); p.on('pageerror', e => errs.push('PAGE ' + (e.stack || e.message).slice(0, 600)));
 if (mode === 'vr') { await p.evaluateOnNewDocument(fs.readFileSync('node_modules/iwer/build/iwer.min.js', 'utf8') + ';window.__xr=new IWER.XRDevice(IWER.metaQuest2);__xr.installRuntime({forceInstall:true});__xr.stereoEnabled=true;__xr.ipd=.063;'); }
-await p.goto(url); await p.waitForFunction('window.GR&&GR.ready', { timeout: 90000 }).catch(e => errs.push('not ready')); 
+await p.goto(url); await p.waitForFunction(process.argv[1].match(/shots|inside|vr|ybutton|bench/) ? 'window.GR&&GR.ready&&GR.pix.waiting===0' : 'window.GR&&GR.ready', { timeout: 120000 }).catch(e => errs.push('not ready')); 
 export { p, b, srv, errs, mode };
