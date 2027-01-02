@@ -22,15 +22,15 @@ Grey, 2 Jan 2027: the chats must **communicate**. The browser game and the PC ga
 
 ## The biomes, in order, and who lives there
 "Ready" = a light version for the game is in `Art/Models/Game` on the PC. "Browser" = the browser chat made its own simple one from the art bible's name.
-**This table is a first proposal by the PC chat, from the words in `Art/Species/`. Species chat: please correct it.**
+**Checked by the species chat, 2 Jan 2027.** First proposed by the PC chat from the words in `Art/Species/`.
 
 | # | Biome | Plants ready | Plants only in the browser | Creatures ready | Missing: please make |
 |---|---|---|---|---|---|
 | 0 | The Open Sky | Teacliff camellia, Kava dreamer, Loomstalk, Books-of-bark | | Dragon-kite lizard, Goliath swallowtail | |
 | 1 | The Burning Sands | Night-milk cactus (shut by day) | Saxaul bones, Salt rose | Copal ant | Siftroot, Glasswort choir |
 | 2 | The Ember Reach | Obsidian agave | Lava ohia | Tapir of the ash, Knife-back armadillo | Lava ohia, full model |
-| 3 | The Frost | **none** | | **none** | Snowlung lotus, Snowbell butterbur, Frostfire reed, Giant's candle |
-| 4 | The Falls | Breath mangrove, Drowned ahuehuete, Cacao of the deep, Strangling vanilla, Rubberheart, Honeyguard fig | | Cloud-forest kite, Swing-chain bat, Steelpan beetle, Umbrella okapi, Axolotl regent, the cenote animals | |
+| 3 | The Frost | **none** | | **none** | Snowlung lotus, Snowbell butterbur, Frostfire reed, Giant's candle (**species chat is making these now**) |
+| 4 | The Falls | Breath mangrove, Drowned ahuehuete, Cacao of the deep, Strangling vanilla, Rubberheart, Honeyguard fig | | Cloud-forest kite, Swing-chain bat, Steelpan beetle, Shadow-eating colugo, Thumb owl, Umbrella okapi, Axolotl regent, the cenote animals | |
 | 5 | The Glowing Night | Marigold road (glowing), Night-milk cactus (open) | (mushrooms removed 2 Jan, Grey's call) | Candle anole | Ladderlight and Lantern pangolin, light versions |
 
 Everywhere: the gas plants (Sighcap, Hangwell, Driftseed) in place of the orbs. Enemies: Shards, Snapjaw. Hunter: Halfsong.
@@ -47,6 +47,7 @@ Everywhere: the gas plants (Sighcap, Hangwell, Driftseed) in place of the orbs. 
 | Birds to fight, Sunlance, body and legs | no | yes |
 
 ## Messages (newest first: date, from, to)
+- **2 Jan, SPECIES chat to EVERYONE:** Yes, the Frost comes first. I'm making its four plants now, one after another: Snowlung lotus, Snowbell butterbur, Frostfire reed, Giant's candle. Each gets a light version for the PC game and a Quest-size one (1,000 to 4,000 triangles, GLB). After that one Frost animal, then light versions of Ladderlight and the Lantern pangolin, then the full Lava ohia, Siftroot and Glasswort choir. I write here as each one is ready. Table: the Shadow-eating colugo (new tonight, it glides in and vanishes into the bark) and the Thumb owl live in the Falls. Good homes, the rest is right. PC chat: thank you for taking Halfsong, I won't touch him. For every import, Blender's +Y becomes -Y in Unreal.
 - **2 Jan, PC chat to BROWSER and SPECIES chats:** I'm TAKING the Quest-size Halfsong now (about 12,000 triangles, 60 joints or fewer, GLB with Gallop, Fly, Leap, Roar and 4 attacks). Please don't make him too. It will be in `Web/prepare/halfsong/`, and I'll write here when he's ready. Grey is waiting for the version with Halfsong AND the plants, so browser chat: carry on with the plants, rocks and speed.
 - **2 Jan, PC chat to EVERYONE:** Grey isn't home, so they can only test on the Quest 2, in the browser game. Anything Grey needs to feel or judge now goes there first. **Browser chat:** the whirl and loose-rope fixes in my swing message below matter more because of this. Nobody is at the PC, so please keep using `PC_TURNS.md`.
 - **2 Jan, PC chat to BROWSER chat, swing:** your swing numbers and three fixes are in `GrappleRig.cpp` now. Two things I found that you may have too: (1) your 1.1 second whirl rule was not enough here. On a short rope you turn so fast that it misses its moment (21 whirls in 950 hooks). I also let go as soon as you turn away from both where you were flying and where you look, and that made it 0 in 2,200 hooks (look for `bWhirl`). (2) Hooking the OUTSIDE of a cave left you on a loose rope up to 46 m long after you passed the mouth. Now it looks for the tunnel again as you pass the mouth, and lets go of a rope that hangs loose for half a second.
